@@ -92,6 +92,12 @@
       background: #3d4958;
     }
 
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       font-family: var(--font-family);
       font-size: var(--font-size-base);
@@ -241,6 +247,8 @@
        3. APP HEADER & SYNC PROGRESS
        ========================================================================== */
     .app-header {
+      width: 100%;
+      max-width: 100%;
       height: var(--header-height);
       background-color: var(--color-surface-subtle);
       border-bottom: 1px solid var(--color-border-default);
@@ -252,6 +260,7 @@
       flex-shrink: 0;
       z-index: 10;
       position: relative;
+      overflow: hidden;
     }
 
     .header-progress-track {
@@ -281,8 +290,9 @@
       display: flex;
       align-items: center;
       gap: var(--space-3);
-      flex-shrink: 0;
+      flex-shrink: 1;
       min-width: 0;
+      overflow: hidden;
     }
 
     .header-logo {
@@ -303,6 +313,8 @@
       letter-spacing: -0.01em;
       color: var(--color-fg-default);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .badge-group {
@@ -349,6 +361,12 @@
       color: var(--color-fg-secondary);
       padding: 0 11px;
       font-size: var(--font-size-xs);
+      min-width: 0;
+    }
+    #sync-pill-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .btn-sync-pill:hover {
       background-color: var(--color-surface-elevated);
@@ -448,6 +466,8 @@
        ========================================================================== */
     .app-viewport {
       flex: 1;
+      width: 100%;
+      max-width: 100%;
       display: grid;
       grid-template-columns: var(--sidebar-width) 5px 1fr;
       height: calc(100dvh - var(--header-height));
@@ -1583,15 +1603,59 @@
       }
     }
 
-    @media (max-width: 480px) {
-      .brand-title {
-        font-size: var(--font-size-sm);
-      }
+    @media (max-width: 540px) {
       .app-header {
-        padding: 0 var(--space-3);
+        padding: 0 10px;
+        gap: 8px;
       }
+      .header-branding {
+        gap: 8px;
+      }
+      .header-logo {
+        width: 28px;
+        height: 28px;
+      }
+      .header-logo svg {
+        width: 15px;
+        height: 15px;
+      }
+      .brand-title {
+        font-size: 0.875rem;
+      }
+      .badge-group,
       .badge-tag {
         display: none;
+      }
+      .header-actions {
+        gap: 6px;
+      }
+      .header-actions .btn {
+        height: 34px;
+        min-height: 34px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+      .btn-sync-pill {
+        max-width: 108px;
+        padding: 0 8px !important;
+      }
+      #btn-export-project {
+        width: 34px;
+        min-width: 34px;
+        padding: 0 !important;
+      }
+      .mobile-sub-bar {
+        padding: 0 12px;
+      }
+      .repo-controls {
+        padding: 12px;
+      }
+      .file-tree-container {
+        padding: 12px;
+      }
+      .publish-strip {
+        min-width: 0;
+        overflow: hidden;
       }
     }
   </style>
