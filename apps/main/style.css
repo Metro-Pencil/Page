@@ -1,0 +1,64 @@
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: radial-gradient(circle at top, #162032 0%, #0b0f14 65%);
+  color: #f0f6fc;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+.card {
+  border: 1px solid #29323e;
+  padding: 2.25rem;
+  border-radius: 16px;
+  background: rgba(18, 23, 31, 0.88);
+  text-align: center;
+  max-width: 440px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+.pill {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #3fb950;
+  background: rgba(63, 185, 80, 0.14);
+  border: 1px solid rgba(63, 185, 80, 0.3);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+h1 {
+  color: #f0f6fc;
+  margin: 0 0 0.65rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+}
+p {
+  color: #8b949e;
+  line-height: 1.6;
+  margin: 0 0 1.5rem;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+button {
+  background: #238636;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+button:hover { background: #2ea043; }
+.count {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: #58a6ff;
+}
