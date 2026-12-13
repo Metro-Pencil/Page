@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gh-pages-runner-v2.2.0';
+const CACHE_NAME = 'gh-pages-runner-v2.4.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -25,15 +25,22 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never cache GitHub API calls — always hit live network
-  if (url.hostname === 'api.github.com') return;
+  // Never cache GitHub API calls or version.json — always check live network
+  if (url.hostname === 'api.github.com' || url.pathname.endsWith('/version.json') || url.pathname === 'version.json') {
+    return;
+  }
 
-  // Network-first for HTML navigation, cache-first for static assets & JSZip
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(req)

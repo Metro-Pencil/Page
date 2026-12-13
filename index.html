@@ -344,6 +344,50 @@
       background-color: var(--color-accent-subtle);
       color: var(--color-accent);
       border: 1px solid rgba(88, 166, 255, 0.3);
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .badge-tag:hover {
+      background-color: rgba(88, 166, 255, 0.22);
+      border-color: var(--color-accent);
+    }
+    .badge-tag[data-update="deploying"] {
+      background-color: var(--color-warning-bg-subtle);
+      color: var(--color-warning-fg);
+      border-color: rgba(227, 179, 65, 0.45);
+    }
+    .badge-tag[data-update="available"] {
+      background-color: var(--color-success-bg-subtle);
+      color: var(--color-success-fg);
+      border-color: rgba(63, 185, 80, 0.5);
+    }
+
+    .update-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px var(--space-4);
+      background: linear-gradient(90deg, rgba(63, 185, 80, 0.16), rgba(88, 166, 255, 0.14));
+      border-bottom: 1px solid rgba(63, 185, 80, 0.35);
+      font-size: var(--font-size-xs);
+      color: var(--color-fg-default);
+      flex-shrink: 0;
+    }
+    .update-banner.visible {
+      display: flex;
+    }
+    .update-banner-text {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .update-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .badge-cache {
@@ -1729,9 +1773,12 @@
       .brand-title {
         font-size: 0.875rem;
       }
-      .badge-group,
+      .badge-cache {
+        display: none !important;
+      }
       .badge-tag {
-        display: none;
+        font-size: 10px;
+        padding: 2px 6px;
       }
       .header-actions {
         gap: 6px;
@@ -1783,8 +1830,8 @@
       </div>
       <span class="brand-title">Pages Studio</span>
       <div class="badge-group">
-        <span id="app-version-badge" class="badge badge-tag">v2.2.0</span>
-        <span id="cache-badge" class="badge badge-cache">cache: gh-pages-runner-v2.2.0</span>
+        <button id="app-version-badge" type="button" class="badge badge-tag" data-update="current" title="Current app version — click to check GitHub for updates">v2.4.0</button>
+        <span id="cache-badge" class="badge badge-cache">cache: gh-pages-runner-v2.4.0</span>
       </div>
     </div>
 
@@ -1819,6 +1866,18 @@
       <div id="header-progress-bar" class="header-progress-bar"></div>
     </div>
   </header>
+
+  <!-- Auto-Update Notification Banner -->
+  <div id="update-banner" class="update-banner" role="status" aria-live="polite">
+    <div class="update-banner-text">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span id="update-banner-msg">A new version of Pages Studio is available.</span>
+    </div>
+    <div class="update-banner-actions">
+      <button id="btn-apply-update" type="button" class="btn btn-primary btn-micro">Update Now</button>
+      <button id="btn-dismiss-update" type="button" class="btn btn-secondary btn-micro">Later</button>
+    </div>
+  </div>
 
   <!-- Mobile Segmented Navigation Sub-Bar -->
   <nav class="mobile-sub-bar" aria-label="Mobile Navigation">
@@ -1874,7 +1933,10 @@
               <span id="publish-target-label">repo/<strong>apps/main/</strong></span>
             </div>
             <div class="publish-strip-actions">
-              <button id="btn-sync-now" type="button" class="btn btn-secondary btn-micro" title="Atomically commit this folder to GitHub now">
+              <button id="btn-mirror-all-strip" type="button" class="btn btn-secondary btn-micro" title="Sync all workspaces &amp; delete old/stale apps from GitHub apps/ folder">
+                Sync All
+              </button>
+              <button id="btn-sync-now" type="button" class="btn btn-secondary btn-micro" title="Atomically mirror this folder to GitHub now">
                 Publish
               </button>
             </div>
@@ -2196,6 +2258,7 @@
         <button id="btn-gh-cancel-sync" type="button" class="btn btn-danger-outline btn-sm" style="display:none;">Abort Upload</button>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btn-gh-mirror-all" type="button" class="btn btn-warning btn-sm" title="Refresh all current workspaces and delete older/orphaned apps in GitHub apps/ folder">Mirror All &amp; Clean Old</button>
         <button id="btn-gh-publish-modal" type="button" class="btn btn-secondary btn-sm">Publish Current Folder</button>
         <button id="btn-gh-save" type="button" class="btn btn-primary btn-sm">Save Settings</button>
       </div>
@@ -2364,8 +2427,8 @@
     /* ==============================================================================
        GITHUB PAGES RUNNER ENGINE & STORAGE
        ============================================================================== */
-    const APP_VERSION = 'v2.2.0';
-    const CACHE_NAME  = 'gh-pages-runner-v2.2.0';
+    const APP_VERSION = 'v2.4.0';
+    const CACHE_NAME  = 'gh-pages-runner-v2.4.0';
 
     (async function checkVersionAndInvalidateCache() {
       try {
@@ -2693,18 +2756,33 @@
       return `${base}/${folder}`;
     }
 
-    function buildLiveHttpsUrl(folderPath) {
+    function pickEntryHtmlFile(files) {
+      if (!files || files.length === 0) return 'index.html';
+      const exact = files.find(f => f.path.toLowerCase() === 'index.html');
+      if (exact) return exact.path;
+      const anyHtml = files
+        .filter(f => /\.(html|htm)$/i.test(f.path))
+        .sort((a, b) => {
+          const da = a.path.split('/').length;
+          const db = b.path.split('/').length;
+          return da !== db ? da - db : a.path.localeCompare(b.path);
+        });
+      return anyHtml.length > 0 ? anyHtml[0].path : 'index.html';
+    }
+
+    function buildLiveHttpsUrl(folderPath, entryFile = 'index.html') {
+      const suffix = entryFile && entryFile.toLowerCase() !== 'index.html' ? `${folderPath}/${entryFile}` : `${folderPath}/`;
       const domain = (ghConfig.customDomain || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
       if (domain) {
-        return `https://${domain}/${folderPath}/`;
+        return `https://${domain}/${suffix}`;
       }
       const owner = ghConfig.owner.trim();
       const repo = ghConfig.repo.trim();
       if (!owner || !repo) return '';
       if (repo.toLowerCase() === `${owner.toLowerCase()}.github.io`) {
-        return `https://${owner}.github.io/${folderPath}/`;
+        return `https://${owner}.github.io/${suffix}`;
       }
-      return `https://${owner}.github.io/${repo}/${folderPath}/`;
+      return `https://${owner}.github.io/${repo}/${suffix}`;
     }
 
     // Safe chunked ArrayBuffer -> Base64 (avoids call-stack overflow on large files)
@@ -3025,16 +3103,44 @@
         // SAFETY CHECK 7 & 8: Atomic Tree Commit + Fast-Forward Ref Update
         // ------------------------------------------------------------------
         async function createAndPushAtomicCommit(parentCommitSha, parentTreeSha) {
-          setSafetyCard('tree', 'running', 'Building single atomic Git tree & commit...');
+          setSafetyCard('tree', 'running', 'Diffing & building exact-mirror Git tree...');
           setSyncPill('syncing', 'Committing...');
-          setHeaderProgress(88);
+          setHeaderProgress(86);
 
-          const treeEntries = snapshot.map(item => ({
-            path: item.fullPath,
-            mode: '100644',
-            type: 'blob',
-            sha: item.blobSha
-          }));
+          // Fetch existing repo tree so any deleted/older files inside this app folder are pruned atomically
+          const currentPaths = new Set(snapshot.map(item => item.fullPath));
+          const deleteEntries = [];
+          try {
+            const existingTreeRes = await ghApiFetch(
+              `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${parentTreeSha}?recursive=1`,
+              {},
+              signal
+            );
+            const prefix = `${folderPath}/`;
+            if (existingTreeRes.data && Array.isArray(existingTreeRes.data.tree)) {
+              for (const node of existingTreeRes.data.tree) {
+                if (node.type === 'blob' && node.path.startsWith(prefix) && !currentPaths.has(node.path)) {
+                  deleteEntries.push({ path: node.path, mode: '100644', type: 'blob', sha: null });
+                }
+              }
+            }
+          } catch (e) {
+            appendSyncLog('Could not inspect existing tree for stale file cleanup; continuing with upsert.', 'warn');
+          }
+
+          if (deleteEntries.length > 0) {
+            appendSyncLog(`Pruning ${deleteEntries.length} stale file(s) from ${folderPath}/...`, 'info');
+          }
+
+          const treeEntries = [
+            ...snapshot.map(item => ({
+              path: item.fullPath,
+              mode: '100644',
+              type: 'blob',
+              sha: item.blobSha
+            })),
+            ...deleteEntries
+          ];
 
           const treeRes = await ghApiFetch(
             `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees`,
@@ -3095,7 +3201,8 @@
         setHeaderProgress(100);
         setSyncPill('synced', 'Synced');
 
-        const liveUrl = buildLiveHttpsUrl(folderPath);
+        const entryHtml = pickEntryHtmlFile(rawFiles);
+        const liveUrl = buildLiveHttpsUrl(folderPath, entryHtml);
         publishedMetaByProject.set(projectId, {
           url: liveUrl,
           commitSha: finalCommitSha,
@@ -3160,6 +3267,245 @@
       } finally {
         btn.disabled = false;
         btn.textContent = 'Test Connection';
+      }
+    }
+
+    async function mirrorAllWorkspacesToGitHub({ skipConfirm = false } = {}) {
+      syncFormToConfig();
+      persistGitHubConfig();
+      if (!isGitHubConfigured()) {
+        openSyncModal('config');
+        showToast('Configure your GitHub repository & token first.', 'warning');
+        return;
+      }
+      if (isSyncRunning) {
+        showToast('Wait for the current upload to finish.', 'warning');
+        return;
+      }
+
+      const owner = ghConfig.owner.trim();
+      const repo = ghConfig.repo.trim();
+      const branch = ghConfig.branch.trim() || 'main';
+      const baseFolder = slugifyFolder(ghConfig.baseFolder || 'apps');
+      if (!baseFolder) {
+        showToast('Apps Root Folder cannot be empty.', 'error');
+        return;
+      }
+
+      isSyncRunning = true;
+      activeSyncController = new AbortController();
+      const signal = activeSyncController.signal;
+      btnCancelSync.style.display = '';
+      resetSafetyCards();
+      setSyncPill('syncing', 'Scanning...');
+      setHeaderProgress(12);
+
+      try {
+        // 1. Collect all workspaces & files currently in Pages Studio
+        setSafetyCard('preflight', 'running', 'Collecting all local workspaces...');
+        const projects = await getStoredProjects();
+        const allItems = [];
+        const desiredPaths = new Set();
+        let totalBytes = 0;
+
+        for (const proj of projects) {
+          const folderPath = getTargetFolderPath(proj.name);
+          const files = await getProjectFiles(proj.id);
+          for (const f of files) {
+            const normPath = String(f.path || '').replace(/\\/g, '/').replace(/^\/+/, '').trim();
+            if (!normPath || normPath.includes('..') || normPath.split('/').some(seg => seg === '.git' || seg === '')) {
+              throw new Error(`Unsafe file path blocked: "${f.path}"`);
+            }
+            const fullPath = `${folderPath}/${normPath}`;
+            if (desiredPaths.has(fullPath)) continue;
+            desiredPaths.add(fullPath);
+            const bytes = toUint8Array(f.content);
+            totalBytes += bytes.byteLength;
+            allItems.push({ projectId: proj.id, projectName: proj.name, folderPath, path: normPath, fullPath, bytes });
+          }
+        }
+        setSafetyCard('preflight', 'pass', `Prepared ${projects.length} workspace(s), ${allItems.length} file(s).`);
+
+        setSafetyCard('quota', 'running', 'Checking bundle size limits...');
+        for (const item of allItems) {
+          if (item.bytes.byteLength > MAX_SINGLE_FILE_BYTES) {
+            throw new Error(`"${item.fullPath}" exceeds 25 MB limit.`);
+          }
+        }
+        if (totalBytes > MAX_BUNDLE_BYTES) {
+          throw new Error(`Total mirror size (${formatBytes(totalBytes)}) exceeds 50 MB limit.`);
+        }
+        setSafetyCard('quota', 'pass', `Total size ${formatBytes(totalBytes)} within limits.`);
+
+        // 2. Verify auth, rate limit & inspect existing GitHub tree under <baseFolder>/
+        setSafetyCard('auth', 'running', 'Verifying repository write access...');
+        setSafetyCard('ratelimit', 'running', 'Checking API quota...');
+        const repoRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {}, signal);
+        if (repoRes.data.permissions && repoRes.data.permissions.push === false) {
+          throw new Error('Token does not have push/write permission.');
+        }
+        setSafetyCard('auth', 'pass', `Write access verified on ${owner}/${repo}.`);
+
+        const refRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/ref/heads/${encodeURIComponent(branch)}`, {}, signal);
+        let headCommitSha = refRes.data.object.sha;
+        const commitRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/commits/${headCommitSha}`, {}, signal);
+        let baseTreeSha = commitRes.data.tree.sha;
+
+        const existingTreeRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${baseTreeSha}?recursive=1`, {}, signal);
+        const existingShaByPath = new Map();
+        const stalePaths = [];
+        const basePrefix = `${baseFolder}/`;
+
+        if (existingTreeRes.data && Array.isArray(existingTreeRes.data.tree)) {
+          for (const node of existingTreeRes.data.tree) {
+            if (node.type !== 'blob') continue;
+            existingShaByPath.set(node.path, node.sha);
+            if (node.path.startsWith(basePrefix) && !desiredPaths.has(node.path)) {
+              stalePaths.push(node.path);
+            }
+          }
+        }
+
+        // Compute local Git SHA-1 and skip re-uploading unchanged blobs!
+        setSafetyCard('sha1', 'running', `Hashing ${allItems.length} local files...`);
+        const toUpload = [];
+        for (const item of allItems) {
+          item.localSha1 = await computeGitBlobSha1(item.bytes);
+          if (existingShaByPath.get(item.fullPath) === item.localSha1) {
+            item.blobSha = item.localSha1; // Already identical on GitHub!
+          } else {
+            toUpload.push(item);
+          }
+        }
+        setSafetyCard('sha1', 'pass', `${toUpload.length} changed, ${allItems.length - toUpload.length} unchanged.`);
+
+        const neededCalls = toUpload.length + 6;
+        if (repoRes.remaining !== null && repoRes.remaining < neededCalls) {
+          throw new Error(`Not enough GitHub API quota (${repoRes.remaining} left, need ${neededCalls}).`);
+        }
+        setSafetyCard('ratelimit', 'pass', repoRes.remaining !== null ? `${repoRes.remaining} calls left.` : 'API quota healthy.');
+
+        if (toUpload.length === 0 && stalePaths.length === 0) {
+          setHeaderProgress(100);
+          setSyncPill('synced', 'In Sync');
+          setSafetyCard('blobs', 'pass', 'All files already match GitHub.');
+          setSafetyCard('tree', 'pass', 'No changes needed.');
+          setSafetyCard('fastforward', 'pass', 'Repository already matches app 1:1.');
+          appendSyncLog('GitHub apps/ folder is already an exact 1:1 match with Pages Studio.', 'ok');
+          showToast('GitHub is already 100% in sync with your app.', 'success');
+          return;
+        }
+
+        if (!skipConfirm) {
+          const ok = await openConfirmDialog({
+            title: 'Mirror All & Clean Older Apps',
+            description: `Upload/refresh ${toUpload.length} file(s) across ${projects.length} workspace(s) and permanently delete ${stalePaths.length} older/stale file(s) inside "${baseFolder}/"? Root PWA files will not be touched.`,
+            confirmLabel: 'Mirror & Clean'
+          });
+          if (!ok) {
+            setHeaderProgress(0);
+            setSyncPill('idle', ghConfig.repo);
+            return;
+          }
+        }
+
+        // 3. Stage only changed/new blobs with byte-for-byte SHA-1 verification
+        setSafetyCard('blobs', 'running', `Uploading 0/${toUpload.length} changed blobs...`);
+        let done = 0;
+        let idxCursor = 0;
+        async function worker() {
+          while (idxCursor < toUpload.length) {
+            const item = toUpload[idxCursor++];
+            const b64 = bytesToBase64(item.bytes);
+            const blobRes = await ghApiFetch(
+              `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs`,
+              { method: 'POST', body: JSON.stringify({ content: b64, encoding: 'base64' }) },
+              signal
+            );
+            if (!blobRes.data || blobRes.data.sha !== item.localSha1) {
+              throw new Error(`Packet integrity failure on "${item.fullPath}". Mirror aborted.`);
+            }
+            item.blobSha = blobRes.data.sha;
+            done += 1;
+            setSyncPill('syncing', `Mirroring ${done}/${toUpload.length}`);
+            setSafetyCard('blobs', 'running', `Verified ${done}/${toUpload.length} blobs...`);
+            setHeaderProgress(35 + Math.round((done / Math.max(1, toUpload.length)) * 45));
+          }
+        }
+        const workers = [];
+        for (let w = 0; w < Math.min(BLOB_CONCURRENCY, toUpload.length); w++) workers.push(worker());
+        await Promise.all(workers);
+        setSafetyCard('blobs', 'pass', `Verified ${toUpload.length} uploaded blob(s) byte-for-byte.`);
+
+        // 4. Build single atomic tree containing all current files + sha:null for every stale path in apps/
+        setSafetyCard('tree', 'running', `Committing ${toUpload.length} updated & ${stalePaths.length} deleted paths...`);
+        setSyncPill('syncing', 'Committing...');
+        setHeaderProgress(90);
+
+        const treeEntries = [
+          ...allItems.map(item => ({ path: item.fullPath, mode: '100644', type: 'blob', sha: item.blobSha })),
+          ...stalePaths.map(p => ({ path: p, mode: '100644', type: 'blob', sha: null }))
+        ];
+
+        const treeRes = await ghApiFetch(
+          `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees`,
+          { method: 'POST', body: JSON.stringify({ base_tree: baseTreeSha, tree: treeEntries }) },
+          signal
+        );
+        const newCommitRes = await ghApiFetch(
+          `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/commits`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              message: `Mirror Pages Studio (${projects.length} apps synced, ${stalePaths.length} stale files cleaned)`,
+              tree: treeRes.data.sha,
+              parents: [headCommitSha]
+            })
+          },
+          signal
+        );
+        setSafetyCard('tree', 'pass', `Atomic commit ${newCommitRes.data.sha.slice(0, 7)} created.`);
+
+        setSafetyCard('fastforward', 'running', `Fast-forwarding ${branch}...`);
+        await ghApiFetch(
+          `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/refs/heads/${encodeURIComponent(branch)}`,
+          { method: 'PATCH', body: JSON.stringify({ sha: newCommitRes.data.sha, force: false }) },
+          signal
+        );
+        setSafetyCard('fastforward', 'pass', `Branch "${branch}" updated safely.`);
+
+        // Update published metadata for all workspaces
+        publishedMetaByProject.clear();
+        for (const proj of projects) {
+          const files = await getProjectFiles(proj.id);
+          const folderPath = getTargetFolderPath(proj.name);
+          const entryHtml = pickEntryHtmlFile(files);
+          publishedMetaByProject.set(proj.id, {
+            url: buildLiveHttpsUrl(folderPath, entryHtml),
+            commitSha: newCommitRes.data.sha,
+            folderPath,
+            syncedAt: new Date().toISOString()
+          });
+        }
+        await updatePublishStrip();
+        setHeaderProgress(100);
+        setSyncPill('synced', 'Synced');
+        appendSyncLog(`Full mirror complete (${newCommitRes.data.sha.slice(0, 7)}): ${toUpload.length} refreshed, ${stalePaths.length} old files removed.`, 'ok');
+        showToast(`GitHub mirrored: ${toUpload.length} updated, ${stalePaths.length} old files deleted.`, 'success');
+      } catch (err) {
+        setHeaderProgress(0);
+        setSyncPill('error', 'Mirror Failed');
+        document.querySelectorAll('#safety-checks-grid .safety-card[data-status="running"]').forEach((c) => {
+          c.setAttribute('data-status', 'fail');
+          const d = c.querySelector('.safety-card-detail');
+          if (d) d.textContent = err.message;
+        });
+        appendSyncLog(`Mirror aborted safely: ${err.message}`, 'err');
+        showToast(`Mirror aborted: ${err.message}`, 'error');
+      } finally {
+        isSyncRunning = false;
+        activeSyncController = null;
+        btnCancelSync.style.display = 'none';
       }
     }
 
@@ -3291,8 +3637,10 @@
       const repoLabel = ghConfig.repo ? `${ghConfig.repo}/` : 'repo/';
       publishTargetLabel.innerHTML = `${escapeHtml(repoLabel)}<strong>${escapeHtml(folderPath)}/</strong>`;
 
+      const currentFiles = await getProjectFiles(currentProjectId);
+      const entryHtml = pickEntryHtmlFile(currentFiles);
       const pubMeta = publishedMetaByProject.get(currentProjectId);
-      const liveUrl = pubMeta ? pubMeta.url : (isGitHubConfigured() ? buildLiveHttpsUrl(folderPath) : '');
+      const liveUrl = pubMeta ? pubMeta.url : (isGitHubConfigured() ? buildLiveHttpsUrl(folderPath, entryHtml) : '');
       if (liveUrl) {
         liveHttpsLink.href = liveUrl;
         liveHttpsLink.textContent = liveUrl;
@@ -3531,14 +3879,24 @@ if (btn && label) {
 
     async function processRawFiles(fileList) {
       let count = 0;
+      let uploadedHtml = null;
       for (const file of fileList) {
         const buffer = await file.arrayBuffer();
         const mime = file.type || getMimeType(file.name);
         await saveFileRecord(currentProjectId, file.name, buffer, mime);
+        if (/\.(html|htm)$/i.test(file.name)) {
+          if (!uploadedHtml || file.name.toLowerCase() === 'index.html') {
+            uploadedHtml = file.name;
+          }
+        }
         count += 1;
       }
+      if (uploadedHtml) {
+        currentActivePreviewFile = uploadedHtml;
+      }
+      await updatePublishStrip();
       await refreshRepoFileList();
-      renderPreview();
+      renderPreview(uploadedHtml || null);
       showToast(`Added ${count} file${count === 1 ? '' : 's'} — preview updated.`, 'success');
       scheduleAutoSync(currentProjectId);
     }
@@ -3652,9 +4010,17 @@ if (btn && label) {
         blobCache.set(file.path, { url, blob, mimeType: file.mimeType });
       }
 
-      const activeFileRecord = blobCache.get(currentActivePreviewFile) || blobCache.get('index.html');
+      let activeFileRecord = blobCache.get(currentActivePreviewFile);
       if (!activeFileRecord) {
-        previewFrame.srcdoc = `<body style="background:#0b0f14;color:#8b949e;font-family:-apple-system,sans-serif;padding:2rem;">No <b>${escapeHtml(currentActivePreviewFile)}</b> found. Upload or select an HTML file.</body>`;
+        const fallbackHtml = pickEntryHtmlFile(files);
+        activeFileRecord = blobCache.get(fallbackHtml);
+        if (activeFileRecord) {
+          currentActivePreviewFile = fallbackHtml;
+          previewActiveFilename.textContent = currentActivePreviewFile;
+        }
+      }
+      if (!activeFileRecord) {
+        previewFrame.srcdoc = `<body style="background:#0b0f14;color:#8b949e;font-family:-apple-system,sans-serif;padding:2rem;">No HTML file found yet. Drop or create any <b>.html</b> file to preview it live.</body>`;
         return;
       }
 
@@ -3925,6 +4291,19 @@ if (btn && label) {
       publishWorkspaceAtomically(currentProjectId);
     });
 
+    document.getElementById('btn-mirror-all-strip').addEventListener('click', () => {
+      if (!isGitHubConfigured()) {
+        openSyncModal('config');
+        return;
+      }
+      mirrorAllWorkspacesToGitHub();
+    });
+
+    document.getElementById('btn-gh-mirror-all').addEventListener('click', () => {
+      switchSyncTab('audit');
+      mirrorAllWorkspacesToGitHub();
+    });
+
     document.getElementById('btn-copy-live-url').addEventListener('click', () => {
       const url = liveHttpsLink.href;
       if (url && url !== 'https://github.com') {
@@ -4032,12 +4411,6 @@ if (btn && label) {
       const id = `proj-${Date.now()}`;
       const newProj = { id, name, createdAt: new Date().toISOString() };
       await saveProject(newProj);
-      await saveFileRecord(
-        id,
-        'index.html',
-        new TextEncoder().encode(`<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>${escapeHtml(name)}</title>\n</head>\n<body style="font-family:system-ui,sans-serif;background:#0b0f14;color:#f0f6fc;padding:2rem;">\n  <h1>${escapeHtml(name)}</h1>\n  <p>Edit this file or upload assets to build your page.</p>\n</body>\n</html>`).buffer,
-        'text/html'
-      );
 
       currentProjectId = id;
       const projects = await getStoredProjects();
@@ -4099,8 +4472,11 @@ if (btn && label) {
       renderProjectDropdown(remaining);
       await updatePublishStrip();
       await refreshRepoFileList();
-      renderPreview('index.html');
-      showToast('Workspace deleted.', 'info');
+      renderPreview();
+      showToast('Workspace deleted locally.', 'info');
+      if (isGitHubConfigured() && ghConfig.autoSync) {
+        mirrorAllWorkspacesToGitHub({ skipConfirm: true });
+      }
     });
 
     // File list item clicks
@@ -4115,9 +4491,11 @@ if (btn && label) {
         });
         if (confirmed) {
           await deleteSingleFile(currentProjectId, path);
+          await updatePublishStrip();
           await refreshRepoFileList();
           renderPreview();
           showToast(`Removed ${path}.`, 'info');
+          scheduleAutoSync(currentProjectId);
         }
         return;
       }
@@ -4343,6 +4721,7 @@ if (btn && label) {
     const ALLOWED_HOST_FILES = new Set([
       'preview.html',
       'index.html',
+      'version.json',
       'manifest.webmanifest',
       'manifest.json',
       'sw.js',
@@ -4383,6 +4762,15 @@ if (btn && label) {
           return { valid: false, note: 'Incomplete or corrupted HTML' };
         }
         return { valid: true, note: 'Valid HTML' };
+      }
+      if (lower === 'version.json') {
+        try {
+          const parsed = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+          if (!parsed.version) return { valid: false, note: 'Missing version field' };
+          return { valid: true, note: `Version ${parsed.version}` };
+        } catch {
+          return { valid: false, note: 'Invalid JSON syntax' };
+        }
       }
       if (lower.endsWith('.webmanifest') || lower.endsWith('.json')) {
         try {
@@ -4520,10 +4908,24 @@ if (btn && label) {
         }
 
         const items = [];
+        let hasVersionJson = false;
+        let detectedHtmlVersion = null;
         for (const f of stagedHostFiles) {
+          if (f.name.toLowerCase() === 'version.json') hasVersionJson = true;
+          if (f.name.toLowerCase() === 'index.html' || f.name.toLowerCase() === 'preview.html') {
+            const htmlStr = new TextDecoder('utf-8').decode(f.bytes);
+            const m = htmlStr.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+            if (m) detectedHtmlVersion = m[1];
+          }
           const fullPath = hostPrefix ? `${hostPrefix}/${f.name}` : f.name;
           const localSha1 = await computeGitBlobSha1(f.bytes);
           items.push({ name: f.name, fullPath, bytes: f.bytes, localSha1 });
+        }
+        if (!hasVersionJson && detectedHtmlVersion) {
+          const vPayload = JSON.stringify({ version: detectedHtmlVersion, buildTime: new Date().toISOString() }, null, 2) + '\n';
+          const vBytes = new TextEncoder().encode(vPayload);
+          const vPath = hostPrefix ? `${hostPrefix}/version.json` : 'version.json';
+          items.push({ name: 'version.json', fullPath: vPath, bytes: vBytes, localSha1: await computeGitBlobSha1(vBytes) });
         }
         setHeaderProgress(35);
 
@@ -4577,8 +4979,9 @@ if (btn && label) {
         if (swRegistration) {
           swRegistration.update().catch(() => {});
         }
-        selfUpdateResultText.textContent = `Committed (${newCommitRes.data.sha.slice(0, 7)}). GitHub Pages deploys in ~30–60s, then tap Reload.`;
+        selfUpdateResultText.textContent = `Committed (${newCommitRes.data.sha.slice(0, 7)}). Watching GitHub Pages for live rollout...`;
         selfUpdateResultBar.style.display = 'block';
+        startPostDeployVersionPoll();
         stagedHostFiles = [];
         renderStagedHostFiles();
         showToast('PWA host files updated atomically!', 'success');
@@ -4629,6 +5032,185 @@ if (btn && label) {
       pwaInstallModal.close();
       openSyncModal('selfupdate');
     });
+
+    /* ==============================================================================
+       GITHUB LIVE VERSION CHECKER & AUTO-UPDATER
+       ============================================================================== */
+    const updateBanner = document.getElementById('update-banner');
+    const updateBannerMsg = document.getElementById('update-banner-msg');
+    const btnApplyUpdate = document.getElementById('btn-apply-update');
+    const btnDismissUpdate = document.getElementById('btn-dismiss-update');
+    let lastVersionCheckTs = 0;
+    let postDeployPollTimer = null;
+    let pendingRemoteVersion = null;
+
+    function parseSemver(v) {
+      return String(v || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    }
+
+    function compareVersions(a, b) {
+      const pa = parseSemver(a);
+      const pb = parseSemver(b);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff;
+      }
+      return 0;
+    }
+
+    async function applyLiveAppUpdate(targetVersion) {
+      try {
+        try { sessionStorage.setItem('ps_last_auto_update', targetVersion || 'latest'); } catch {}
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if (swRegistration) {
+          await swRegistration.update().catch(() => {});
+          if (swRegistration.waiting) {
+            swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+        }
+      } catch {}
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', (targetVersion || Date.now()).toString());
+      window.location.replace(url.toString());
+    }
+
+    async function fetchLiveHostedVersion() {
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        return null;
+      }
+      try {
+        const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.version) return data.version;
+        }
+      } catch {}
+      // Fallback: inspect live index.html APP_VERSION if version.json isn't present yet
+      try {
+        const res = await fetch(`./index.html?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const html = await res.text();
+          const m = html.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+          if (m) return m[1];
+        }
+      } catch {}
+      return null;
+    }
+
+    async function fetchGitHubLatestRepoVersion() {
+      const owner = ghConfig.owner.trim();
+      const repo = ghConfig.repo.trim();
+      const branch = ghConfig.branch.trim() || 'main';
+      if (!owner || !repo) return null;
+      try {
+        const headers = { 'Accept': 'application/vnd.github.raw+json' };
+        if (ghConfig.token.trim()) {
+          headers['Authorization'] = `Bearer ${ghConfig.token.trim()}`;
+        }
+        const res = await fetch(
+          `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/version.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+          { headers, cache: 'no-store' }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.version) return data.version;
+        }
+      } catch {}
+      return null;
+    }
+
+    async function checkForRemoteAppUpdate({ manual = false, autoReload = true } = {}) {
+      const now = Date.now();
+      if (!manual && now - lastVersionCheckTs < 45000) return false;
+      lastVersionCheckTs = now;
+
+      if (!navigator.onLine) {
+        if (manual) showToast('Offline — cannot check GitHub for updates.', 'warning');
+        return false;
+      }
+
+      if (manual) {
+        versionBadge.textContent = `${APP_VERSION} …`;
+      }
+
+      // 1. Check live hosted GitHub Pages version first (guaranteed ready to reload)
+      const hostedVer = await fetchLiveHostedVersion();
+      if (hostedVer && compareVersions(hostedVer, APP_VERSION) > 0) {
+        pendingRemoteVersion = hostedVer;
+        versionBadge.textContent = `${APP_VERSION} → ${hostedVer}`;
+        versionBadge.setAttribute('data-update', 'available');
+        updateBannerMsg.textContent = `New version ${hostedVer} is live on GitHub Pages (current: ${APP_VERSION}).`;
+        updateBanner.classList.add('visible');
+
+        let alreadyAutoUpdated = null;
+        try { alreadyAutoUpdated = sessionStorage.getItem('ps_last_auto_update'); } catch {}
+
+        if (autoReload && alreadyAutoUpdated !== hostedVer) {
+          showToast(`Updating Pages Studio to ${hostedVer}...`, 'success');
+          setTimeout(() => applyLiveAppUpdate(hostedVer), 1200);
+        }
+        return true;
+      }
+
+      // 2. Check GitHub repo's latest upload (detects newly pushed update while Pages is building)
+      const repoVer = await fetchGitHubLatestRepoVersion();
+      if (repoVer && compareVersions(repoVer, APP_VERSION) > 0) {
+        versionBadge.textContent = `${APP_VERSION} (building ${repoVer})`;
+        versionBadge.setAttribute('data-update', 'deploying');
+        updateBannerMsg.textContent = `Detected ${repoVer} uploaded to GitHub — waiting for GitHub Pages to finish deploying...`;
+        updateBanner.classList.add('visible');
+        startPostDeployVersionPoll();
+        return false;
+      }
+
+      versionBadge.textContent = APP_VERSION;
+      versionBadge.setAttribute('data-update', 'current');
+      if (manual) {
+        showToast(`You're on the latest version (${APP_VERSION}).`, 'success');
+      }
+      return false;
+    }
+
+    function startPostDeployVersionPoll() {
+      clearInterval(postDeployPollTimer);
+      let attempts = 0;
+      postDeployPollTimer = setInterval(async () => {
+        attempts += 1;
+        const foundLive = await checkForRemoteAppUpdate({ manual: false, autoReload: true });
+        if (foundLive || attempts >= 12) {
+          clearInterval(postDeployPollTimer);
+          postDeployPollTimer = null;
+        }
+      }, 10000);
+    }
+
+    versionBadge.addEventListener('click', () => {
+      if (pendingRemoteVersion) {
+        applyLiveAppUpdate(pendingRemoteVersion);
+      } else {
+        checkForRemoteAppUpdate({ manual: true, autoReload: true });
+      }
+    });
+
+    btnApplyUpdate.addEventListener('click', () => applyLiveAppUpdate(pendingRemoteVersion));
+    btnDismissUpdate.addEventListener('click', () => updateBanner.classList.remove('visible'));
+
+    // Also make "Check Updates" in PWA modal run the GitHub version check
+    btnPwaCheckUpdate.addEventListener('click', () => {
+      checkForRemoteAppUpdate({ manual: true, autoReload: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkForRemoteAppUpdate({ manual: false, autoReload: true });
+      }
+    });
+
+    setTimeout(() => checkForRemoteAppUpdate({ manual: false, autoReload: true }), 2200);
+    setInterval(() => checkForRemoteAppUpdate({ manual: false, autoReload: true }), 5 * 60 * 1000);
 
     refreshPwaStatusUI();
     registerPwaServiceWorker();
