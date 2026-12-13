@@ -4,13 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b0f14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pages Studio">
   <title>Pages Studio &amp; Runner</title>
 
   <!-- Embedded Favicon (GitHub Octocat SVG) -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2358a6ff'%3E%3Cpath d='M8 0c4.42 0 8 3.58 8 8a8.01 8.01 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27s-1.36.09-2 .27c-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z'/%3E%3C/svg%3E">
 
   <!-- Embedded Web App Manifest -->
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Pages%20Studio%20%26%20Runner%22%2C%22short_name%22%3A%22PagesRunner%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b0f14%22%2C%22theme_color%22%3A%22%230b0f14%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2016%2016'%20fill%3D'%252358a6ff'%253E%253Cpath%20d%3D'M8%200c4.42%200%208%203.58%208%208a8.01%208.01%200%200%201-5.45%207.59c-.4.08-.55-.17-.55-.38%200-.27.01-1.13.01-2.2%200-.75-.25-1.23-.54-1.48%201.78-.2%203.65-.88%203.65-3.95%200-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12%200%200-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27s-1.36.09-2%20.27c-1.53-1.03-2.2-.82-2.2-.82-.44%201.1-.16%201.92-.08%202.12-.51.56-.82%201.28-.82%202.15%200%203.06%201.86%203.75%203.64%203.95-.23.2-.44.55-.51%201.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82%201.13.16.45.68%201.31%202.69.94%200%20.67.01%201.3.01%201.49%200%20.21-.15.45-.55.38A7.995%207.995%200%200%201%200%208c0-4.42%203.58-8%208-8Z'%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
 
   <!-- JSZip decompression engine -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -414,6 +419,59 @@
     @keyframes pulseDot {
       0%, 100% { transform: scale(1); opacity: 1; }
       50% { transform: scale(1.35); opacity: 0.45; }
+    }
+
+    .btn-install-pwa {
+      background-color: var(--color-accent-subtle);
+      border-color: var(--color-accent-border);
+      color: var(--color-accent);
+      font-size: var(--font-size-xs);
+      padding: 0 10px;
+    }
+    .btn-install-pwa:hover {
+      background-color: rgba(88, 166, 255, 0.22);
+      border-color: var(--color-accent);
+    }
+    .btn-install-pwa[data-installed="true"] {
+      background-color: var(--color-success-bg-subtle);
+      border-color: rgba(63, 185, 80, 0.35);
+      color: var(--color-success-fg);
+    }
+
+    .pwa-status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: var(--space-4);
+    }
+    .pwa-stat-card {
+      background-color: var(--color-canvas-bg);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+    .pwa-stat-label {
+      font-size: 11px;
+      color: var(--color-fg-muted);
+      margin-bottom: 2px;
+    }
+    .pwa-stat-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-fg-default);
+    }
+    .pwa-steps-box {
+      background-color: var(--color-canvas-bg);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: var(--font-size-xs);
+      color: var(--color-fg-secondary);
+      line-height: 1.55;
+      margin-bottom: var(--space-4);
+    }
+    .pwa-steps-box strong {
+      color: var(--color-fg-default);
     }
 
     /* Mobile View Switcher */
@@ -1423,6 +1481,55 @@
       margin-top: 2px;
     }
 
+    .selfupdate-drop {
+      border: 1.5px dashed var(--color-accent-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      text-align: center;
+      background: linear-gradient(180deg, rgba(88, 166, 255, 0.08), rgba(11, 15, 20, 0.5));
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .selfupdate-drop.dragover {
+      border-color: var(--color-accent);
+      background-color: var(--color-accent-subtle);
+    }
+    .selfupdate-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+    .selfupdate-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background-color: var(--color-canvas-bg);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .selfupdate-tag-ok {
+      color: var(--color-success-fg);
+      background: var(--color-success-bg-subtle);
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    .selfupdate-tag-err {
+      color: var(--color-danger-fg);
+      background: var(--color-danger-bg-subtle);
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
     .sync-log-box {
       background-color: var(--color-canvas-bg);
       border: 1px solid var(--color-border-subtle);
@@ -1639,10 +1746,14 @@
         max-width: 108px;
         padding: 0 8px !important;
       }
-      #btn-export-project {
+      #btn-export-project,
+      #btn-install-pwa {
         width: 34px;
         min-width: 34px;
         padding: 0 !important;
+      }
+      .pwa-status-grid {
+        grid-template-columns: 1fr;
       }
       .mobile-sub-bar {
         padding: 0 12px;
@@ -1672,12 +1783,19 @@
       </div>
       <span class="brand-title">Pages Studio</span>
       <div class="badge-group">
-        <span id="app-version-badge" class="badge badge-tag">v2.0.0</span>
-        <span id="cache-badge" class="badge badge-cache">cache: gh-pages-runner-v2.0.0</span>
+        <span id="app-version-badge" class="badge badge-tag">v2.2.0</span>
+        <span id="cache-badge" class="badge badge-cache">cache: gh-pages-runner-v2.2.0</span>
       </div>
     </div>
 
     <div class="header-actions">
+      <button id="btn-install-pwa" type="button" class="btn btn-install-pwa" data-installed="false" title="Install Pages Studio as an app" aria-label="Install Pages Studio app">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/>
+          <path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z"/>
+        </svg>
+        <span id="install-pwa-label" class="btn-label-text">Install</span>
+      </button>
       <button id="btn-github-sync" type="button" class="btn btn-sync-pill" data-state="idle" title="Configure GitHub atomic auto-publish & view safety checks">
         <span class="sync-dot" aria-hidden="true"></span>
         <span id="sync-pill-label">GitHub Sync</span>
@@ -1894,6 +2012,7 @@
     <div class="sync-modal-tabs" role="tablist">
       <button id="sync-tab-config" type="button" class="sync-tab-btn" role="tab" aria-selected="true">Repository Setup</button>
       <button id="sync-tab-audit" type="button" class="sync-tab-btn" role="tab" aria-selected="false">Safety Checks &amp; Activity</button>
+      <button id="sync-tab-selfupdate" type="button" class="sync-tab-btn" role="tab" aria-selected="false">Self-Update PWA</button>
     </div>
 
     <div class="sync-modal-body">
@@ -2030,6 +2149,45 @@
           </div>
         </div>
       </div>
+
+      <!-- Panel 3: Self-Update Host PWA -->
+      <div id="sync-selfupdate-panel" class="sync-panel">
+        <div class="sync-banner">
+          Update Pages Studio itself directly from inside the app. Drop a new <strong>pages-studio-pwa.zip</strong> or updated host files (<code>index.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, PNG icons) to commit them atomically to your repo root with full HTML/JSON/SHA-1 integrity checks.
+        </div>
+
+        <div class="form-field">
+          <label for="gh-host-dir" class="form-label">Host Directory in Repo (leave blank for repo root)</label>
+          <input type="text" id="gh-host-dir" class="form-input" placeholder="Root (e.g. leave empty for /index.html)" autocomplete="off">
+          <span class="form-hint">Only allowlisted PWA host files are accepted; your <code>apps/</code> projects stay untouched.</span>
+        </div>
+
+        <div id="selfupdate-drop-zone" class="selfupdate-drop">
+          <p class="drop-instructions" style="margin-bottom:10px;">
+            <span>Drop <strong>pages-studio-pwa.zip</strong> or updated PWA host files here</span>
+          </p>
+          <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+            <label for="selfupdate-file-input" class="btn btn-secondary btn-sm">Choose Files / .zip</label>
+            <input type="file" id="selfupdate-file-input" multiple accept=".html,.htm,.js,.webmanifest,.json,.png,.svg,.ico,.zip" style="display:none;">
+            <button id="btn-selfupdate-clear" type="button" class="btn btn-secondary btn-sm" style="display:none;">Clear Staged</button>
+          </div>
+        </div>
+
+        <ul id="selfupdate-staged-list" class="selfupdate-list">
+          <li class="empty-state" style="padding:14px;">No PWA update files staged yet.</li>
+        </ul>
+
+        <div id="selfupdate-result-bar" class="sync-banner" style="display:none; border-color:rgba(63,185,80,0.4); background:rgba(63,185,80,0.12);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <span id="selfupdate-result-text">Update committed!</span>
+            <button id="btn-selfupdate-reload" type="button" class="btn btn-primary btn-sm">Reload App</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button id="btn-selfupdate-deploy" type="button" class="btn btn-primary btn-sm" disabled>Deploy Self-Update Atomically</button>
+        </div>
+      </div>
     </div>
 
     <div class="sync-modal-footer">
@@ -2156,6 +2314,49 @@
     </div>
   </dialog>
 
+  <!-- PWA Install & Offline Status Modal -->
+  <dialog id="pwa-install-modal" class="app-modal" style="max-width:460px;">
+    <div class="dialog-header">
+      <h2 class="dialog-title">Install Pages Studio App</h2>
+      <p class="dialog-desc">Run Pages Studio full-screen with offline local previews and automatic background GitHub sync when back online.</p>
+    </div>
+
+    <div class="pwa-status-grid">
+      <div class="pwa-stat-card">
+        <div class="pwa-stat-label">App Mode</div>
+        <div id="pwa-stat-mode" class="pwa-stat-value">Browser Tab</div>
+      </div>
+      <div class="pwa-stat-card">
+        <div class="pwa-stat-label">Network</div>
+        <div id="pwa-stat-network" class="pwa-stat-value">Online</div>
+      </div>
+      <div class="pwa-stat-card">
+        <div class="pwa-stat-label">Offline Cache (SW)</div>
+        <div id="pwa-stat-sw" class="pwa-stat-value">Checking...</div>
+      </div>
+      <div class="pwa-stat-card">
+        <div class="pwa-stat-label">Install Prompt</div>
+        <div id="pwa-stat-prompt" class="pwa-stat-value">Manual / Ready</div>
+      </div>
+    </div>
+
+    <div id="pwa-steps-box" class="pwa-steps-box">
+      <strong>Android / Chrome / Edge:</strong> Tap <strong>Install Now</strong> below (or open the browser menu <strong>⋮ → Install app / Add to Home screen</strong>).<br><br>
+      <strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> icon and choose <strong>Add to Home Screen</strong>.
+    </div>
+
+    <div class="dialog-footer" style="justify-content:space-between; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" id="btn-pwa-check-update" class="btn btn-secondary btn-sm">Check Updates</button>
+        <button type="button" id="btn-pwa-open-selfupdate" class="btn btn-secondary btn-sm">Upload PWA Update</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btn-pwa-close" class="btn btn-secondary btn-sm">Close</button>
+        <button type="button" id="btn-pwa-trigger-install" class="btn btn-primary btn-sm" style="display:none;">Install Now</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
@@ -2163,8 +2364,8 @@
     /* ==============================================================================
        GITHUB PAGES RUNNER ENGINE & STORAGE
        ============================================================================== */
-    const APP_VERSION = 'v2.0.0';
-    const CACHE_NAME  = 'gh-pages-runner-v2.0.0';
+    const APP_VERSION = 'v2.2.0';
+    const CACHE_NAME  = 'gh-pages-runner-v2.2.0';
 
     (async function checkVersionAndInvalidateCache() {
       try {
@@ -2994,8 +3195,10 @@
     const githubSyncModal = document.getElementById('github-sync-modal');
     const syncTabConfig = document.getElementById('sync-tab-config');
     const syncTabAudit = document.getElementById('sync-tab-audit');
+    const syncTabSelfUpdate = document.getElementById('sync-tab-selfupdate');
     const githubConfigForm = document.getElementById('github-config-form');
     const syncAuditPanel = document.getElementById('sync-audit-panel');
+    const syncSelfUpdatePanel = document.getElementById('sync-selfupdate-panel');
     const ghAutodetectBanner = document.getElementById('gh-autodetect-banner');
     const ghOwnerInput = document.getElementById('gh-owner');
     const ghRepoInput = document.getElementById('gh-repo');
@@ -3065,10 +3268,14 @@
 
     function switchSyncTab(tab) {
       const isConfig = tab === 'config';
+      const isAudit = tab === 'audit';
+      const isSelf = tab === 'selfupdate';
       syncTabConfig.setAttribute('aria-selected', String(isConfig));
-      syncTabAudit.setAttribute('aria-selected', String(!isConfig));
+      syncTabAudit.setAttribute('aria-selected', String(isAudit));
+      syncTabSelfUpdate.setAttribute('aria-selected', String(isSelf));
       githubConfigForm.classList.toggle('active', isConfig);
-      syncAuditPanel.classList.toggle('active', !isConfig);
+      syncAuditPanel.classList.toggle('active', isAudit);
+      syncSelfUpdatePanel.classList.toggle('active', isSelf);
     }
 
     function openSyncModal(defaultTab = 'config') {
@@ -3681,6 +3888,7 @@ if (btn && label) {
     document.getElementById('btn-sync-modal-close').addEventListener('click', () => githubSyncModal.close());
     syncTabConfig.addEventListener('click', () => switchSyncTab('config'));
     syncTabAudit.addEventListener('click', () => switchSyncTab('audit'));
+    syncTabSelfUpdate.addEventListener('click', () => switchSyncTab('selfupdate'));
 
     document.getElementById('btn-gh-save').addEventListener('click', async () => {
       syncFormToConfig();
@@ -3986,6 +4194,444 @@ if (btn && label) {
       tabFiles.setAttribute('aria-pressed', 'false');
     });
 
+    /* ==============================================================================
+       PWA INSTALLABILITY, SERVICE WORKER & OFFLINE RESILIENCE
+       ============================================================================== */
+    let deferredInstallPrompt = null;
+    let swRegistration = null;
+    let offlinePendingProjectId = null;
+
+    const btnInstallPwa = document.getElementById('btn-install-pwa');
+    const installPwaLabel = document.getElementById('install-pwa-label');
+    const pwaInstallModal = document.getElementById('pwa-install-modal');
+    const pwaStatMode = document.getElementById('pwa-stat-mode');
+    const pwaStatNetwork = document.getElementById('pwa-stat-network');
+    const pwaStatSw = document.getElementById('pwa-stat-sw');
+    const pwaStatPrompt = document.getElementById('pwa-stat-prompt');
+    const btnPwaTriggerInstall = document.getElementById('btn-pwa-trigger-install');
+    const btnPwaCheckUpdate = document.getElementById('btn-pwa-check-update');
+    const btnPwaClose = document.getElementById('btn-pwa-close');
+
+    function isRunningStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function refreshPwaStatusUI() {
+      const standalone = isRunningStandalone();
+      btnInstallPwa.setAttribute('data-installed', String(standalone));
+      installPwaLabel.textContent = standalone ? 'App' : 'Install';
+      pwaStatMode.textContent = standalone ? 'Standalone App' : 'Browser Tab';
+      pwaStatNetwork.textContent = navigator.onLine ? 'Online' : 'Offline (Local Ready)';
+
+      if (deferredInstallPrompt && !standalone) {
+        pwaStatPrompt.textContent = '1-Click Ready';
+        btnPwaTriggerInstall.style.display = '';
+      } else if (standalone) {
+        pwaStatPrompt.textContent = 'Installed';
+        btnPwaTriggerInstall.style.display = 'none';
+      } else {
+        pwaStatPrompt.textContent = 'Use Browser Menu';
+        btnPwaTriggerInstall.style.display = 'none';
+      }
+    }
+
+    async function registerPwaServiceWorker() {
+      if (!('serviceWorker' in navigator)) {
+        pwaStatSw.textContent = 'Not Supported';
+        return;
+      }
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        pwaStatSw.textContent = 'Needs HTTPS Host';
+        return;
+      }
+      try {
+        swRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        pwaStatSw.textContent = 'Active & Offline Ready';
+        swRegistration.addEventListener('updatefound', () => {
+          const worker = swRegistration.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              showToast('New Pages Studio update ready — reload to apply.', 'info');
+            }
+          });
+        });
+      } catch (err) {
+        pwaStatSw.textContent = 'Upload sw.js to Enable';
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      refreshPwaStatusUI();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      refreshPwaStatusUI();
+      pwaInstallModal.close();
+      showToast('Pages Studio installed as an app!', 'success');
+    });
+
+    async function triggerNativeInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      refreshPwaStatusUI();
+      if (choice && choice.outcome === 'accepted') {
+        pwaInstallModal.close();
+      }
+    }
+
+    btnInstallPwa.addEventListener('click', () => {
+      refreshPwaStatusUI();
+      if (deferredInstallPrompt && !isRunningStandalone()) {
+        triggerNativeInstall();
+      } else {
+        pwaInstallModal.showModal();
+      }
+    });
+
+    btnPwaTriggerInstall.addEventListener('click', triggerNativeInstall);
+    btnPwaClose.addEventListener('click', () => pwaInstallModal.close());
+
+    btnPwaCheckUpdate.addEventListener('click', async () => {
+      if (!swRegistration) {
+        showToast('Host index.html + sw.js on GitHub Pages to enable offline updates.', 'info');
+        return;
+      }
+      try {
+        await swRegistration.update();
+        showToast('Checked for app updates.', 'success');
+      } catch {
+        showToast('Could not check updates while offline.', 'warning');
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      refreshPwaStatusUI();
+      if (isGitHubConfigured()) setSyncPill('pending', 'Offline');
+      showToast('You are offline. Local previews & editing still work.', 'warning');
+    });
+
+    window.addEventListener('online', () => {
+      refreshPwaStatusUI();
+      showToast('Back online.', 'success');
+      if (offlinePendingProjectId && isGitHubConfigured() && ghConfig.autoSync) {
+        const pid = offlinePendingProjectId;
+        offlinePendingProjectId = null;
+        publishWorkspaceAtomically(pid);
+      }
+    });
+
+    // Guard scheduleAutoSync when offline so it resumes automatically upon reconnect
+    const _origScheduleAutoSync = scheduleAutoSync;
+    scheduleAutoSync = function(projectId) {
+      if (!navigator.onLine) {
+        offlinePendingProjectId = projectId;
+        if (isGitHubConfigured()) setSyncPill('pending', 'Offline Queue');
+        return;
+      }
+      _origScheduleAutoSync(projectId);
+    };
+
+    /* ==============================================================================
+       SELF-UPDATE HOST PWA ENGINE (ATOMIC ROOT COMMIT WITH STRICT VALIDATION)
+       ============================================================================== */
+    const ALLOWED_HOST_FILES = new Set([
+      'preview.html',
+      'index.html',
+      'manifest.webmanifest',
+      'manifest.json',
+      'sw.js',
+      'icon-192.png',
+      'icon-512.png',
+      'icon-maskable-512.png',
+      'favicon.ico',
+      'favicon.svg'
+    ]);
+
+    const ghHostDirInput = document.getElementById('gh-host-dir');
+    const selfUpdateDropZone = document.getElementById('selfupdate-drop-zone');
+    const selfUpdateFileInput = document.getElementById('selfupdate-file-input');
+    const selfUpdateStagedList = document.getElementById('selfupdate-staged-list');
+    const btnSelfUpdateClear = document.getElementById('btn-selfupdate-clear');
+    const btnSelfUpdateDeploy = document.getElementById('btn-selfupdate-deploy');
+    const selfUpdateResultBar = document.getElementById('selfupdate-result-bar');
+    const selfUpdateResultText = document.getElementById('selfupdate-result-text');
+    const btnSelfUpdateReload = document.getElementById('btn-selfupdate-reload');
+    const btnPwaOpenSelfUpdate = document.getElementById('btn-pwa-open-selfupdate');
+
+    let stagedHostFiles = []; // [{ name, bytes, valid, note }]
+
+    function validateHostFile(name, bytes) {
+      const lower = name.toLowerCase();
+      if (!ALLOWED_HOST_FILES.has(lower)) {
+        return { valid: false, note: 'Not an allowlisted PWA host file' };
+      }
+      if (!bytes || bytes.byteLength === 0) {
+        return { valid: false, note: 'Empty file blocked' };
+      }
+      if (bytes.byteLength > MAX_SINGLE_FILE_BYTES) {
+        return { valid: false, note: 'Exceeds 25 MB limit' };
+      }
+      if (lower.endsWith('.html') || lower.endsWith('.htm')) {
+        const txt = new TextDecoder('utf-8').decode(bytes);
+        if (!/<!doctype\s+html/i.test(txt) || !/<html/i.test(txt) || !/<\/html>/i.test(txt)) {
+          return { valid: false, note: 'Incomplete or corrupted HTML' };
+        }
+        return { valid: true, note: 'Valid HTML' };
+      }
+      if (lower.endsWith('.webmanifest') || lower.endsWith('.json')) {
+        try {
+          const parsed = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+          if (!parsed.name || !Array.isArray(parsed.icons)) {
+            return { valid: false, note: 'Manifest missing name/icons' };
+          }
+          return { valid: true, note: 'Valid Manifest JSON' };
+        } catch {
+          return { valid: false, note: 'Invalid JSON syntax' };
+        }
+      }
+      if (lower === 'sw.js') {
+        const txt = new TextDecoder('utf-8').decode(bytes);
+        if (!txt.includes('addEventListener')) {
+          return { valid: false, note: 'Invalid Service Worker script' };
+        }
+        return { valid: true, note: 'Valid Service Worker' };
+      }
+      if (lower.endsWith('.png')) {
+        // Verify PNG magic header: 89 50 4E 47
+        if (bytes.byteLength < 8 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4E || bytes[3] !== 0x47) {
+          return { valid: false, note: 'Corrupted PNG header' };
+        }
+        return { valid: true, note: 'Valid PNG Icon' };
+      }
+      return { valid: true, note: 'Valid Asset' };
+    }
+
+    function renderStagedHostFiles() {
+      selfUpdateStagedList.innerHTML = '';
+      if (stagedHostFiles.length === 0) {
+        selfUpdateStagedList.innerHTML = '<li class="empty-state" style="padding:14px;">No PWA update files staged yet.</li>';
+        btnSelfUpdateClear.style.display = 'none';
+        btnSelfUpdateDeploy.disabled = true;
+        return;
+      }
+
+      btnSelfUpdateClear.style.display = '';
+      const validFiles = stagedHostFiles.filter(f => f.valid);
+      btnSelfUpdateDeploy.disabled = validFiles.length === 0 || stagedHostFiles.some(f => !f.valid);
+
+      const hostPrefix = ghHostDirInput.value.trim().replace(/^\/+|\/+$/g, '');
+      stagedHostFiles.forEach((f) => {
+        const li = document.createElement('li');
+        li.className = 'selfupdate-item';
+        const target = hostPrefix ? `${hostPrefix}/${f.name}` : f.name;
+        li.innerHTML = `
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(target)}">${escapeHtml(target)} <span style="color:var(--color-fg-muted);">(${formatBytes(f.bytes.byteLength)})</span></span>
+          <span class="${f.valid ? 'selfupdate-tag-ok' : 'selfupdate-tag-err'}">${escapeHtml(f.note)}</span>
+        `;
+        selfUpdateStagedList.appendChild(li);
+      });
+    }
+
+    async function stageSelfUpdateInputs(fileList) {
+      selfUpdateResultBar.style.display = 'none';
+      const byName = new Map(stagedHostFiles.map(f => [f.name.toLowerCase(), f]));
+
+      for (const file of fileList) {
+        if (file.name.toLowerCase().endsWith('.zip')) {
+          if (!window.JSZip) {
+            showToast('Zip engine still loading. Try again in a moment.', 'warning');
+            continue;
+          }
+          try {
+            const zip = await JSZip.loadAsync(file);
+            for (const [rel, entry] of Object.entries(zip.files)) {
+              if (entry.dir || rel.startsWith('__MACOSX') || rel.includes('.DS_Store')) continue;
+              const baseName = rel.split('/').pop();
+              if (!baseName) continue;
+              const bytes = new Uint8Array(await entry.async('arraybuffer'));
+              const check = validateHostFile(baseName, bytes);
+              byName.set(baseName.toLowerCase(), { name: baseName, bytes, ...check });
+            }
+          } catch (err) {
+            showToast(`Could not read update zip: ${err.message}`, 'error');
+          }
+        } else {
+          const baseName = file.name.split('/').pop();
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const check = validateHostFile(baseName, bytes);
+          byName.set(baseName.toLowerCase(), { name: baseName, bytes, ...check });
+        }
+      }
+
+      stagedHostFiles = Array.from(byName.values());
+      renderStagedHostFiles();
+    }
+
+    async function deploySelfUpdateAtomically() {
+      syncFormToConfig();
+      persistGitHubConfig();
+      if (!isGitHubConfigured()) {
+        switchSyncTab('config');
+        showToast('Configure your GitHub repo and token first.', 'warning');
+        return;
+      }
+      if (stagedHostFiles.length === 0 || stagedHostFiles.some(f => !f.valid)) {
+        showToast('Fix or clear invalid staged files before deploying.', 'error');
+        return;
+      }
+      if (isSyncRunning) {
+        showToast('Wait for the current background sync to finish.', 'warning');
+        return;
+      }
+
+      const hostPrefix = ghHostDirInput.value.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+      if (hostPrefix.includes('..') || hostPrefix.split('/').includes('.git')) {
+        showToast('Unsafe host directory path blocked.', 'error');
+        return;
+      }
+
+      const confirmed = await openConfirmDialog({
+        title: 'Deploy PWA Self-Update',
+        description: `Atomically commit ${stagedHostFiles.length} host file${stagedHostFiles.length === 1 ? '' : 's'} to ${ghConfig.owner}/${ghConfig.repo}${hostPrefix ? '/' + hostPrefix : ''} (branch: ${ghConfig.branch})?`,
+        confirmLabel: 'Deploy Update'
+      });
+      if (!confirmed) return;
+
+      isSyncRunning = true;
+      btnSelfUpdateDeploy.disabled = true;
+      btnSelfUpdateDeploy.textContent = 'Deploying...';
+      setSyncPill('syncing', 'Self-Updating...');
+      setHeaderProgress(15);
+
+      const owner = ghConfig.owner.trim();
+      const repo = ghConfig.repo.trim();
+      const branch = ghConfig.branch.trim() || 'main';
+
+      try {
+        const repoRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`);
+        if (repoRes.data.permissions && repoRes.data.permissions.push === false) {
+          throw new Error('Token does not have write permission to this repository.');
+        }
+
+        const items = [];
+        for (const f of stagedHostFiles) {
+          const fullPath = hostPrefix ? `${hostPrefix}/${f.name}` : f.name;
+          const localSha1 = await computeGitBlobSha1(f.bytes);
+          items.push({ name: f.name, fullPath, bytes: f.bytes, localSha1 });
+        }
+        setHeaderProgress(35);
+
+        const refRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/ref/heads/${encodeURIComponent(branch)}`);
+        let headCommitSha = refRes.data.object.sha;
+        const commitRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/commits/${headCommitSha}`);
+        let baseTreeSha = commitRes.data.tree.sha;
+
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const b64 = bytesToBase64(item.bytes);
+          const blobRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs`, {
+            method: 'POST',
+            body: JSON.stringify({ content: b64, encoding: 'base64' })
+          });
+          if (!blobRes.data || blobRes.data.sha !== item.localSha1) {
+            throw new Error(`SHA-1 integrity mismatch on "${item.name}". Self-update aborted safely.`);
+          }
+          item.blobSha = blobRes.data.sha;
+          setHeaderProgress(35 + Math.round(((i + 1) / items.length) * 45));
+        }
+
+        const treeEntries = items.map(item => ({
+          path: item.fullPath,
+          mode: '100644',
+          type: 'blob',
+          sha: item.blobSha
+        }));
+
+        const treeRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees`, {
+          method: 'POST',
+          body: JSON.stringify({ base_tree: baseTreeSha, tree: treeEntries })
+        });
+        const newCommitRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/commits`, {
+          method: 'POST',
+          body: JSON.stringify({
+            message: `Self-update Pages Studio PWA (${items.map(i => i.name).join(', ')})`,
+            tree: treeRes.data.sha,
+            parents: [headCommitSha]
+          })
+        });
+        await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/refs/heads/${encodeURIComponent(branch)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ sha: newCommitRes.data.sha, force: false })
+        });
+
+        setHeaderProgress(100);
+        setSyncPill('synced', 'PWA Updated');
+        appendSyncLog(`Self-updated ${items.length} host file(s) in commit ${newCommitRes.data.sha.slice(0, 7)}.`, 'ok');
+
+        if (swRegistration) {
+          swRegistration.update().catch(() => {});
+        }
+        selfUpdateResultText.textContent = `Committed (${newCommitRes.data.sha.slice(0, 7)}). GitHub Pages deploys in ~30–60s, then tap Reload.`;
+        selfUpdateResultBar.style.display = 'block';
+        stagedHostFiles = [];
+        renderStagedHostFiles();
+        showToast('PWA host files updated atomically!', 'success');
+      } catch (err) {
+        setHeaderProgress(0);
+        setSyncPill('error', 'Update Failed');
+        appendSyncLog(`Self-update aborted safely: ${err.message}`, 'err');
+        showToast(`Self-update aborted: ${err.message}`, 'error');
+      } finally {
+        isSyncRunning = false;
+        btnSelfUpdateDeploy.textContent = 'Deploy Self-Update Atomically';
+        renderStagedHostFiles();
+      }
+    }
+
+    selfUpdateDropZone.addEventListener('dragover', (e) => { e.preventDefault(); selfUpdateDropZone.classList.add('dragover'); });
+    selfUpdateDropZone.addEventListener('dragleave', () => selfUpdateDropZone.classList.remove('dragover'));
+    selfUpdateDropZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      selfUpdateDropZone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        await stageSelfUpdateInputs(e.dataTransfer.files);
+      }
+    });
+    selfUpdateFileInput.addEventListener('change', async (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        await stageSelfUpdateInputs(e.target.files);
+        e.target.value = '';
+      }
+    });
+    ghHostDirInput.addEventListener('input', renderStagedHostFiles);
+    btnSelfUpdateClear.addEventListener('click', () => {
+      stagedHostFiles = [];
+      selfUpdateResultBar.style.display = 'none';
+      renderStagedHostFiles();
+    });
+    btnSelfUpdateDeploy.addEventListener('click', deploySelfUpdateAtomically);
+    btnSelfUpdateReload.addEventListener('click', async () => {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch {}
+      window.location.reload();
+    });
+    btnPwaOpenSelfUpdate.addEventListener('click', () => {
+      pwaInstallModal.close();
+      openSyncModal('selfupdate');
+    });
+
+    refreshPwaStatusUI();
+    registerPwaServiceWorker();
     initApp();
   </script>
 </body>
