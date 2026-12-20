@@ -1,5 +1,5 @@
 {
-  "version": "v2.4.0",
-  "buildTime": "2026-12-13T16:16:27Z",
-  "notes": "Visible top version badge with automatic GitHub version detection & self-update."
+  "version": "v2.6.0",
+  "buildTime": "2026-12-20T08:43:37Z",
+  "notes": "Master Key & Regular Device Pairing system with RSA-OAEP + ECDSA P-256 encrypted GitHub vault."
 }

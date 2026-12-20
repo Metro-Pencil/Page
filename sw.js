@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gh-pages-runner-v2.4.0';
+const CACHE_NAME = 'gh-pages-runner-v2.6.0';
 const APP_SHELL = [
   './',
   './index.html',

@@ -482,6 +482,94 @@
       color: var(--color-success-fg);
     }
 
+    .btn-devices {
+      background-color: var(--color-canvas-bg);
+      border-color: var(--color-border-default);
+      color: var(--color-fg-secondary);
+      font-size: var(--font-size-xs);
+      padding: 0 10px;
+    }
+    .btn-devices:hover {
+      background-color: var(--color-surface-elevated);
+      border-color: #445163;
+      color: var(--color-fg-default);
+    }
+    .btn-devices[data-role="master"] {
+      border-color: rgba(188, 140, 255, 0.45);
+      color: #bc8cff;
+    }
+    .btn-devices[data-role="approved"] {
+      border-color: rgba(63, 185, 80, 0.4);
+      color: var(--color-success-fg);
+    }
+    .btn-devices[data-role="blocked"] {
+      border-color: rgba(248, 81, 73, 0.5);
+      color: var(--color-danger-fg);
+    }
+
+    .dev-card {
+      background-color: var(--color-canvas-bg);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dev-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dev-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-fg-default);
+    }
+    .dev-role-pill {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-border-default);
+      color: var(--color-fg-muted);
+      text-transform: uppercase;
+    }
+    .dev-role-pill.role-master { color: #bc8cff; border-color: rgba(188, 140, 255, 0.45); background: rgba(188, 140, 255, 0.12); }
+    .dev-role-pill.role-approved { color: var(--color-success-fg); border-color: rgba(63, 185, 80, 0.4); background: var(--color-success-bg-subtle); }
+    .dev-role-pill.role-blocked { color: var(--color-danger-fg); border-color: rgba(248, 81, 73, 0.45); background: var(--color-danger-bg-subtle); }
+
+    .dev-code-box {
+      width: 100%;
+      min-height: 64px;
+      background-color: var(--color-surface-subtle);
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--radius-sm);
+      color: var(--color-fg-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 8px 10px;
+      resize: vertical;
+      outline: none;
+    }
+    .dev-code-box:focus {
+      border-color: var(--color-accent);
+    }
+    .dev-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dev-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .pwa-status-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1794,7 +1882,8 @@
         padding: 0 8px !important;
       }
       #btn-export-project,
-      #btn-install-pwa {
+      #btn-install-pwa,
+      #btn-devices-modal {
         width: 34px;
         min-width: 34px;
         padding: 0 !important;
@@ -1830,12 +1919,18 @@
       </div>
       <span class="brand-title">Pages Studio</span>
       <div class="badge-group">
-        <button id="app-version-badge" type="button" class="badge badge-tag" data-update="current" title="Current app version — click to check GitHub for updates">v2.4.0</button>
-        <span id="cache-badge" class="badge badge-cache">cache: gh-pages-runner-v2.4.0</span>
+        <button id="app-version-badge" type="button" class="badge badge-tag" data-update="current" title="Current app version — click to check GitHub for updates">v2.6.0</button>
+        <span id="cache-badge" class="badge badge-cache">cache: gh-pages-runner-v2.6.0</span>
       </div>
     </div>
 
     <div class="header-actions">
+      <button id="btn-devices-modal" type="button" class="btn btn-devices" data-role="unpaired" title="Master Key &amp; Approved Devices" aria-label="Master Key and Approved Devices">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8.533.133a1.75 1.75 0 0 0-1.066 0l-5.25 1.68A1.75 1.75 0 0 0 1 3.48V7c0 1.566.32 3.182 1.303 4.682.983 1.498 2.585 2.813 5.032 3.855a1.697 1.697 0 0 0 1.33 0c2.447-1.042 4.049-2.357 5.032-3.855C14.68 10.182 15 8.566 15 7V3.48a1.75 1.75 0 0 0-1.217-1.667Zm-.61 1.429a.25.25 0 0 1 .153 0l5.25 1.68a.25.25 0 0 1 .174.238V7c0 1.358-.275 2.666-1.057 3.86-.784 1.194-2.121 2.34-4.366 3.297a.196.196 0 0 1-.154 0c-2.245-.956-3.582-2.104-4.366-3.298C2.775 9.666 2.5 8.36 2.5 7V3.48a.251.251 0 0 1 .174-.237l5.25-1.68ZM8 4.75a.75.75 0 0 1 .75.75v1.75h1.75a.75.75 0 0 1 0 1.5H8.75v1.75a.75.75 0 0 1-1.5 0V8.75H5.5a.75.75 0 0 1 0-1.5h1.75V5.5A.75.75 0 0 1 8 4.75Z"/>
+        </svg>
+        <span id="devices-btn-label" class="btn-label-text">Devices</span>
+      </button>
       <button id="btn-install-pwa" type="button" class="btn btn-install-pwa" data-installed="false" title="Install Pages Studio as an app" aria-label="Install Pages Studio app">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/>
@@ -2136,6 +2231,14 @@
 
         <div class="toggle-row">
           <div class="toggle-copy">
+            <span class="toggle-title">Auto-wrap uploaded apps as installable PWAs</span>
+            <span class="form-hint">Auto-generates a scoped <code>manifest.webmanifest</code>, offline <code>sw.js</code>, and PNG icons for every published or exported app.</span>
+          </div>
+          <input type="checkbox" id="gh-auto-wrap-pwa" class="toggle-checkbox" checked>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-copy">
             <span class="toggle-title">Session-only token storage (higher security)</span>
             <span class="form-hint">Keeps your token in sessionStorage so it clears automatically when the tab closes.</span>
           </div>
@@ -2377,6 +2480,109 @@
     </div>
   </dialog>
 
+  <!-- Master Key & Approved Devices Modal -->
+  <dialog id="devices-modal" class="sync-modal">
+    <div class="sync-modal-header">
+      <div>
+        <h2 class="dialog-title" style="margin-bottom:2px;">Master Key &amp; Devices</h2>
+        <p id="dev-identity-subtitle" class="dialog-desc" style="font-size:12px;">Initializing device identity...</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="dev-role-badge" class="dev-role-pill">Unpaired</span>
+        <button id="btn-devices-close" type="button" class="btn-icon" title="Close" aria-label="Close Devices modal">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="sync-modal-tabs" role="tablist">
+      <button id="dev-tab-access" type="button" class="sync-tab-btn" role="tab" aria-selected="true">Master &amp; Pairing</button>
+      <button id="dev-tab-list" type="button" class="sync-tab-btn" role="tab" aria-selected="false">Approved Devices</button>
+      <button id="dev-tab-security" type="button" class="sync-tab-btn" role="tab" aria-selected="false">How It Works</button>
+    </div>
+
+    <div class="sync-modal-body">
+      <!-- Tab 1: Master & Device Pairing -->
+      <div id="dev-panel-access" class="sync-panel active">
+        <!-- Master Active Controls -->
+        <div id="dev-master-active-box" class="dev-card" style="display:none; border-color:rgba(188,140,255,0.35);">
+          <div class="dev-card-head">
+            <span class="dev-card-title">Master Active — Approve Another Computer</span>
+            <button id="btn-master-logout" type="button" class="btn btn-secondary btn-micro">Log Out Master</button>
+          </div>
+          <p class="form-hint">Paste the Pairing Request Code from your laptop or phone below. Pages Studio encrypts your GitHub token with that computer's public RSA key, signs its permissions with your Master ECDSA key, and saves it to <code>_studio/devices/</code>.</p>
+          <textarea id="dev-approve-code-input" class="dev-code-box" placeholder="Paste Pairing Request Code (PSDEV-...) from another device..."></textarea>
+          <div class="form-grid-2">
+            <label class="toggle-row" style="padding:7px 10px; cursor:pointer;">
+              <span class="toggle-title">Allow GitHub Publish</span>
+              <input type="checkbox" id="dev-perm-publish" class="toggle-checkbox" checked>
+            </label>
+            <label class="toggle-row" style="padding:7px 10px; cursor:pointer;">
+              <span class="toggle-title">Allow Self-Update PWA</span>
+              <input type="checkbox" id="dev-perm-selfupdate" class="toggle-checkbox">
+            </label>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button id="btn-approve-device" type="button" class="btn btn-primary btn-sm">Approve &amp; Grant GitHub Access</button>
+          </div>
+        </div>
+
+        <!-- Master Setup / Login Card (shown when not logged in as Master) -->
+        <div id="dev-master-auth-box" class="dev-card">
+          <div class="dev-card-head">
+            <span class="dev-card-title">Master Key (Main Device or Any Computer)</span>
+          </div>
+          <p class="form-hint">On your main device (already connected to GitHub), create a Master Password once to store an encrypted GitHub vault in your repo. On any other laptop, just enter that Master Password to unlock GitHub instantly without copying tokens.</p>
+          <div class="form-field">
+            <label for="dev-master-password" class="form-label">Master Password (min 12 characters)</label>
+            <input type="password" id="dev-master-password" class="form-input" placeholder="Enter strong master passphrase..." autocomplete="off">
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+            <button id="btn-master-create" type="button" class="btn btn-secondary btn-sm">Create Master Key</button>
+            <button id="btn-master-login" type="button" class="btn btn-primary btn-sm">Log In as Master</button>
+          </div>
+        </div>
+
+        <!-- Regular Device Pairing Request Card -->
+        <div class="dev-card">
+          <div class="dev-card-head">
+            <span class="dev-card-title">Connect This Computer as a Regular Device</span>
+            <button id="btn-dev-check-approval" type="button" class="btn btn-secondary btn-micro">Check Approval</button>
+          </div>
+          <p class="form-hint">Don't want to type your Master Password on this computer? Copy this device's public Pairing Code and approve it from your main Master device—then tap <strong>Check Approval</strong> to auto-connect GitHub.</p>
+          <textarea id="dev-my-request-code" class="dev-code-box" readonly></textarea>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button id="btn-copy-request-code" type="button" class="btn btn-secondary btn-sm">Copy Pairing Code</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Approved Devices Manager -->
+      <div id="dev-panel-list" class="sync-panel">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span class="form-hint">Master devices can allow, restrict, sign out, block, or forget any paired computer.</span>
+          <button id="btn-dev-refresh-list" type="button" class="btn btn-secondary btn-micro">Refresh</button>
+        </div>
+        <ul id="dev-managed-list" class="dev-list">
+          <li class="empty-state" style="padding:18px;">Log in as Master to view and manage connected devices.</li>
+        </ul>
+      </div>
+
+      <!-- Tab 3: Security Architecture -->
+      <div id="dev-panel-security" class="sync-panel">
+        <div class="sync-banner">
+          <strong>Zero Plaintext Tokens in GitHub:</strong> Your GitHub token is never written in plaintext. For Master login, it is encrypted with <code>PBKDF2-SHA256 (600,000 rounds) → AES-256-GCM</code>. For Regular devices, it is encrypted with that specific computer's <code>RSA-OAEP 2048-bit</code> public key so only its non-extractable private key in IndexedDB can unwrap it.
+        </div>
+        <div class="dev-card">
+          <div class="dev-card-title">Signed Master Commands (ECDSA P-256)</div>
+          <p class="form-hint">Every device approval, permission toggle (<code>Publish Apps</code>, <code>Self-Update PWA</code>), sign-out, and block command is cryptographically signed by your Master ECDSA key. Regular devices verify the signature on load and every 2 minutes, wiping their local token immediately if blocked or signed out.</p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- PWA Install & Offline Status Modal -->
   <dialog id="pwa-install-modal" class="app-modal" style="max-width:460px;">
     <div class="dialog-header">
@@ -2427,8 +2633,8 @@
     /* ==============================================================================
        GITHUB PAGES RUNNER ENGINE & STORAGE
        ============================================================================== */
-    const APP_VERSION = 'v2.4.0';
-    const CACHE_NAME  = 'gh-pages-runner-v2.4.0';
+    const APP_VERSION = 'v2.6.0';
+    const CACHE_NAME  = 'gh-pages-runner-v2.6.0';
 
     (async function checkVersionAndInvalidateCache() {
       try {
@@ -2451,7 +2657,7 @@
        INDEXEDDB STORAGE ENGINE
        ============================================================================== */
     const DB_NAME = 'PagesStudioDB';
-    const DB_VERSION = 1;
+    const DB_VERSION = 2;
     let db = null;
     const memoryFallback = { projects: [], files: [] };
 
@@ -2467,6 +2673,9 @@
             if (!database.objectStoreNames.contains('files')) {
               const fileStore = database.createObjectStore('files', { keyPath: 'key' });
               fileStore.createIndex('projectId', 'projectId', { unique: false });
+            }
+            if (!database.objectStoreNames.contains('deviceKeys')) {
+              database.createObjectStore('deviceKeys');
             }
           };
           req.onsuccess = (e) => {
@@ -2685,6 +2894,7 @@
       customDomain: '',
       autoSync: true,
       zipAutoFolder: true,
+      autoWrapPwa: true,
       sessionOnly: false,
       token: ''
     };
@@ -2819,6 +3029,182 @@
       throw new Error('Unsupported or corrupted file buffer.');
     }
 
+    function formatDisplayAppName(slug) {
+      return String(slug || 'Web App')
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .trim() || 'Web App';
+    }
+
+    function getAppInitials(name) {
+      const words = formatDisplayAppName(name).split(/\s+/).filter(Boolean);
+      if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+      return (words[0] || 'AP').slice(0, 2).toUpperCase();
+    }
+
+    function generateAppIconPngBytes(appName, size) {
+      return new Promise((resolve) => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          // Deterministic accent hue from app name
+          let hash = 0;
+          for (let i = 0; i < appName.length; i++) hash = ((hash << 5) - hash + appName.charCodeAt(i)) | 0;
+          const hue = Math.abs(hash) % 360;
+
+          ctx.fillStyle = '#0b0f14';
+          ctx.fillRect(0, 0, size, size);
+
+          const pad = Math.round(size * 0.12);
+          const rad = Math.round(size * 0.22);
+          const w = size - pad * 2;
+          ctx.beginPath();
+          ctx.moveTo(pad + rad, pad);
+          ctx.lineTo(pad + w - rad, pad);
+          ctx.quadraticCurveTo(pad + w, pad, pad + w, pad + rad);
+          ctx.lineTo(pad + w, pad + w - rad);
+          ctx.quadraticCurveTo(pad + w, pad + w, pad + w - rad, pad + w);
+          ctx.lineTo(pad + rad, pad + w);
+          ctx.quadraticCurveTo(pad, pad + w, pad, pad + w - rad);
+          ctx.lineTo(pad, pad + rad);
+          ctx.quadraticCurveTo(pad, pad, pad + rad, pad);
+          ctx.closePath();
+
+          const grad = ctx.createLinearGradient(pad, pad, size - pad, size - pad);
+          grad.addColorStop(0, `hsl(${hue}, 72%, 24%)`);
+          grad.addColorStop(1, `hsl(${(hue + 38) % 360}, 68%, 16%)`);
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.lineWidth = Math.max(3, Math.round(size * 0.025));
+          ctx.strokeStyle = `hsl(${hue}, 82%, 62%)`;
+          ctx.stroke();
+
+          ctx.fillStyle = '#f0f6fc';
+          ctx.font = `700 ${Math.round(size * 0.34)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(getAppInitials(appName), size / 2, size / 2 + Math.round(size * 0.02));
+
+          canvas.toBlob((blob) => {
+            if (!blob) { resolve(null); return; }
+            blob.arrayBuffer().then(buf => resolve(new Uint8Array(buf))).catch(() => resolve(null));
+          }, 'image/png');
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    async function wrapSnapshotAsPwa(projectName, snapshotItems) {
+      if (!ghConfig.autoWrapPwa || !snapshotItems || snapshotItems.length === 0) {
+        return snapshotItems;
+      }
+
+      const entryPath = pickEntryHtmlFile(snapshotItems);
+      const entryItem = snapshotItems.find(i => i.path === entryPath);
+      if (!entryItem || !/\.(html|htm)$/i.test(entryItem.path)) {
+        return snapshotItems;
+      }
+
+      const byLower = new Map(snapshotItems.map(i => [i.path.toLowerCase(), i]));
+      const result = snapshotItems.map(i => ({ ...i }));
+      const appTitle = formatDisplayAppName(projectName);
+      const slug = slugifyFolder(projectName);
+      const addedFiles = [];
+
+      // 1. Generate PNG icons if user hasn't supplied them
+      const has192 = byLower.has('pwa-icon-192.png');
+      const has512 = byLower.has('pwa-icon-512.png');
+      if (!has192) {
+        const png192 = await generateAppIconPngBytes(appTitle, 192);
+        if (png192) addedFiles.push({ path: 'pwa-icon-192.png', bytes: png192 });
+      }
+      if (!has512) {
+        const png512 = await generateAppIconPngBytes(appTitle, 512);
+        if (png512) addedFiles.push({ path: 'pwa-icon-512.png', bytes: png512 });
+      }
+
+      // 2. Generate scoped manifest.webmanifest if user didn't include one
+      const hasManifest = byLower.has('manifest.webmanifest') || byLower.has('manifest.json');
+      if (!hasManifest) {
+        const manifestObj = {
+          name: appTitle,
+          short_name: appTitle.slice(0, 18),
+          start_url: `./${entryPath}`,
+          scope: './',
+          display: 'standalone',
+          background_color: '#0b0f14',
+          theme_color: '#0b0f14',
+          icons: [
+            { src: './pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: './pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBytes = new TextEncoder().encode(JSON.stringify(manifestObj, null, 2) + '\n');
+        addedFiles.push({ path: 'manifest.webmanifest', bytes: manifestBytes });
+      }
+
+      // 3. Generate scoped offline sw.js if user didn't include one
+      const hasSw = byLower.has('sw.js');
+      if (!hasSw) {
+        const allCachePaths = [
+          './',
+          ...result.map(i => `./${i.path}`),
+          ...addedFiles.map(i => `./${i.path}`)
+        ];
+        const uniqueCachePaths = Array.from(new Set(allCachePaths));
+        // Deterministic cache version from file count + byte sizes so re-publishes bust cache cleanly
+        let sig = 0;
+        for (const it of result) sig = ((sig * 31) + it.bytes.byteLength) >>> 0;
+        const swCode = `const CACHE_NAME = 'pwa-${slug}-${sig.toString(16)}';\n` +
+          `const ASSETS = ${JSON.stringify(uniqueCachePaths, null, 2)};\n` +
+          `self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); });\n` +
+          `self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('pwa-${slug}-') && k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });\n` +
+          `self.addEventListener('fetch', (e) => {\n` +
+          `  if (e.request.method !== 'GET') return;\n` +
+          `  if (e.request.mode === 'navigate') {\n` +
+          `    e.respondWith(fetch(e.request).then((r) => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NAME).then((ca) => ca.put(e.request, c)); } return r; }).catch(() => caches.match(e.request).then((m) => m || caches.match('./${entryPath}'))));\n` +
+          `    return;\n` +
+          `  }\n` +
+          `  e.respondWith(caches.match(e.request).then((m) => m || fetch(e.request).then((r) => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NAME).then((ca) => ca.put(e.request, c)); } return r; })));\n` +
+          `});\n`;
+        addedFiles.push({ path: 'sw.js', bytes: new TextEncoder().encode(swCode) });
+      }
+
+      // 4. Inject manifest link, iOS meta tags & SW registration into entry HTML (snapshot only)
+      const targetIdx = result.findIndex(i => i.path === entryPath);
+      if (targetIdx !== -1) {
+        let html = new TextDecoder('utf-8').decode(result[targetIdx].bytes);
+        const manifestFile = byLower.has('manifest.json') ? 'manifest.json' : 'manifest.webmanifest';
+        if (!/<link[^>]+rel=["']manifest["']/i.test(html)) {
+          const headTags = `\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n  <meta name="apple-mobile-web-app-title" content="${escapeHtml(appTitle)}">\n  <link rel="manifest" href="./${manifestFile}">\n  <link rel="apple-touch-icon" href="./pwa-icon-192.png">\n`;
+          if (/<\/head>/i.test(html)) {
+            html = html.replace(/<\/head>/i, headTags + '</head>');
+          } else if (/<html[^>]*>/i.test(html)) {
+            html = html.replace(/<html[^>]*>/i, (m) => m + '<head>' + headTags + '</head>');
+          } else {
+            html = headTags + html;
+          }
+        }
+        if (!/serviceWorker\.register/i.test(html)) {
+          const swRegScript = `\n<script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});});}<\/script>\n`;
+          if (/<\/body>/i.test(html)) {
+            html = html.replace(/<\/body>/i, swRegScript + '</body>');
+          } else {
+            html += swRegScript;
+          }
+        }
+        result[targetIdx].bytes = new TextEncoder().encode(html);
+      }
+
+      for (const f of addedFiles) {
+        result.push(f);
+      }
+      return result;
+    }
+
     // Safety Check UI Helpers
     const syncPillBtn = document.getElementById('btn-github-sync');
     const syncPillLabel = document.getElementById('sync-pill-label');
@@ -2940,6 +3326,14 @@
     }
 
     async function publishWorkspaceAtomically(projectId) {
+      if (deviceAuthState.role === 'blocked') {
+        showToast('This device has been blocked by the Master device.', 'error');
+        return;
+      }
+      if (deviceAuthState.role === 'approved' && deviceAuthState.perms && deviceAuthState.perms.publish === false) {
+        showToast('GitHub publishing is disabled for this device by Master.', 'warning');
+        return;
+      }
       if (!isGitHubConfigured()) {
         openSyncModal('config');
         showToast('Configure your GitHub repository & token first.', 'warning');
@@ -3008,7 +3402,15 @@
           totalBytes += bytes.byteLength;
           snapshot.push({ path: normPath, fullPath: `${folderPath}/${normPath}`, bytes });
         }
-        setSafetyCard('preflight', 'pass', `Validated ${snapshot.length} clean file path${snapshot.length === 1 ? '' : 's'}.`);
+        // Auto-wrap workspace as its own installable PWA if enabled
+        const wrappedSnapshot = await wrapSnapshotAsPwa(proj.name, snapshot);
+        snapshot.length = 0;
+        totalBytes = 0;
+        for (const item of wrappedSnapshot) {
+          totalBytes += item.bytes.byteLength;
+          snapshot.push({ path: item.path, fullPath: `${folderPath}/${item.path}`, bytes: item.bytes });
+        }
+        setSafetyCard('preflight', 'pass', `Validated ${snapshot.length} file${snapshot.length === 1 ? '' : 's'}${ghConfig.autoWrapPwa ? ' (PWA-wrapped)' : ''}.`);
 
         // ------------------------------------------------------------------
         // SAFETY CHECK 2: Size & Bundle Quota Guard
@@ -3311,17 +3713,21 @@
         for (const proj of projects) {
           const folderPath = getTargetFolderPath(proj.name);
           const files = await getProjectFiles(proj.id);
+          const projItems = [];
           for (const f of files) {
             const normPath = String(f.path || '').replace(/\\/g, '/').replace(/^\/+/, '').trim();
             if (!normPath || normPath.includes('..') || normPath.split('/').some(seg => seg === '.git' || seg === '')) {
               throw new Error(`Unsafe file path blocked: "${f.path}"`);
             }
-            const fullPath = `${folderPath}/${normPath}`;
+            projItems.push({ path: normPath, bytes: toUint8Array(f.content) });
+          }
+          const wrappedProjItems = await wrapSnapshotAsPwa(proj.name, projItems);
+          for (const item of wrappedProjItems) {
+            const fullPath = `${folderPath}/${item.path}`;
             if (desiredPaths.has(fullPath)) continue;
             desiredPaths.add(fullPath);
-            const bytes = toUint8Array(f.content);
-            totalBytes += bytes.byteLength;
-            allItems.push({ projectId: proj.id, projectName: proj.name, folderPath, path: normPath, fullPath, bytes });
+            totalBytes += item.bytes.byteLength;
+            allItems.push({ projectId: proj.id, projectName: proj.name, folderPath, path: item.path, fullPath, bytes: item.bytes });
           }
         }
         setSafetyCard('preflight', 'pass', `Prepared ${projects.length} workspace(s), ${allItems.length} file(s).`);
@@ -3554,6 +3960,7 @@
     const ghCustomDomainInput = document.getElementById('gh-custom-domain');
     const ghAutoSyncInput = document.getElementById('gh-autosync');
     const ghZipAutoFolderInput = document.getElementById('gh-zip-auto-folder');
+    const ghAutoWrapPwaInput = document.getElementById('gh-auto-wrap-pwa');
     const ghSessionOnlyInput = document.getElementById('gh-session-only');
 
     // Modals
@@ -3597,6 +4004,7 @@
       ghCustomDomainInput.value = ghConfig.customDomain || '';
       ghAutoSyncInput.checked = Boolean(ghConfig.autoSync);
       ghZipAutoFolderInput.checked = Boolean(ghConfig.zipAutoFolder);
+      ghAutoWrapPwaInput.checked = ghConfig.autoWrapPwa !== false;
       ghSessionOnlyInput.checked = Boolean(ghConfig.sessionOnly);
     }
 
@@ -3609,6 +4017,7 @@
       ghConfig.customDomain = ghCustomDomainInput.value.trim();
       ghConfig.autoSync = ghAutoSyncInput.checked;
       ghConfig.zipAutoFolder = ghZipAutoFolderInput.checked;
+      ghConfig.autoWrapPwa = ghAutoWrapPwaInput.checked;
       ghConfig.sessionOnly = ghSessionOnlyInput.checked;
     }
 
@@ -4543,11 +4952,14 @@ if (btn && label) {
       }
       const zip = new JSZip();
       const files = await getProjectFiles(currentProjectId);
-      for (const f of files) zip.file(f.path, f.content);
-      const blob = await zip.generateAsync({ type: 'blob' });
       const projects = await getStoredProjects();
       const proj = projects.find(p => p.id === currentProjectId);
-      const filename = `${proj ? proj.name : currentProjectId}.zip`;
+      const projName = proj ? proj.name : currentProjectId;
+      const exportItems = files.map(f => ({ path: f.path, bytes: toUint8Array(f.content) }));
+      const wrappedExport = await wrapSnapshotAsPwa(projName, exportItems);
+      for (const item of wrappedExport) zip.file(item.path, item.bytes);
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const filename = `${projName}${ghConfig.autoWrapPwa ? '-pwa' : ''}.zip`;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = filename;
@@ -4862,6 +5274,14 @@ if (btn && label) {
     }
 
     async function deploySelfUpdateAtomically() {
+      if (deviceAuthState.role === 'blocked') {
+        showToast('This device has been blocked by the Master device.', 'error');
+        return;
+      }
+      if (deviceAuthState.role === 'approved' && (!deviceAuthState.perms || deviceAuthState.perms.selfUpdate !== true)) {
+        showToast('Self-Update PWA is restricted to Master or explicitly permitted devices.', 'warning');
+        return;
+      }
       syncFormToConfig();
       persistGitHubConfig();
       if (!isGitHubConfigured()) {
@@ -5212,9 +5632,713 @@ if (btn && label) {
     setTimeout(() => checkForRemoteAppUpdate({ manual: false, autoReload: true }), 2200);
     setInterval(() => checkForRemoteAppUpdate({ manual: false, autoReload: true }), 5 * 60 * 1000);
 
+    /* ==============================================================================
+       MASTER KEY & REGULAR USERS DEVICE SYSTEM (ADAPTED FROM KEEPSAKE DEVICES.JS)
+       - Non-extractable RSA-OAEP 2048 device key pair in IndexedDB
+       - ECDSA P-256 Master Key wrapped with PBKDF2-SHA256 (600k) + AES-256-GCM
+       - Encrypted GitHub PAT vault (never stored in plaintext in repo!)
+       - Master-signed per-device approvals, permissions, sign-out & block commands
+       ============================================================================== */
+    const DEV_PW_ITER = 600000;
+    const DEV_PW_MIN = 12;
+    const DEV_STATE_LS = 'ps_device_auth_state_v1';
+    const DEV_RSA_ALG = { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+    const DEV_EC_ALG = { name: 'ECDSA', namedCurve: 'P-256' };
+    const DEV_SIG_ALG = { name: 'ECDSA', hash: 'SHA-256' };
+    const DEV_BASE_DIR = '_studio/devices';
+
+    let deviceAuthState = { role: 'unpaired', deviceId: '', deviceLabel: '', perms: { publish: true, selfUpdate: false } };
+    let localDeviceIdentity = null; // { id, label, rsaPubJwk, rsaPrivKey }
+    let activeMasterPrivKey = null; // CryptoKey (non-extractable ECDSA) when logged in as Master
+    let activeMasterPubJwk = null;
+
+    const btnDevicesModal = document.getElementById('btn-devices-modal');
+    const devicesBtnLabel = document.getElementById('devices-btn-label');
+    const devicesModal = document.getElementById('devices-modal');
+    const devIdentitySubtitle = document.getElementById('dev-identity-subtitle');
+    const devRoleBadge = document.getElementById('dev-role-badge');
+    const devTabAccess = document.getElementById('dev-tab-access');
+    const devTabList = document.getElementById('dev-tab-list');
+    const devTabSecurity = document.getElementById('dev-tab-security');
+    const devPanelAccess = document.getElementById('dev-panel-access');
+    const devPanelList = document.getElementById('dev-panel-list');
+    const devPanelSecurity = document.getElementById('dev-panel-security');
+    const devMasterActiveBox = document.getElementById('dev-master-active-box');
+    const devMasterAuthBox = document.getElementById('dev-master-auth-box');
+    const devMasterPasswordInput = document.getElementById('dev-master-password');
+    const devMyRequestCode = document.getElementById('dev-my-request-code');
+    const devApproveCodeInput = document.getElementById('dev-approve-code-input');
+    const devPermPublish = document.getElementById('dev-perm-publish');
+    const devPermSelfUpdate = document.getElementById('dev-perm-selfupdate');
+    const devManagedList = document.getElementById('dev-managed-list');
+
+    function devKvGet(key) {
+      if (!db || !db.objectStoreNames.contains('deviceKeys')) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction('deviceKeys', 'readonly');
+          const req = tx.objectStore('deviceKeys').get(key);
+          req.onsuccess = () => resolve(req.result === undefined ? null : req.result);
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+
+    function devKvSet(key, val) {
+      if (!db || !db.objectStoreNames.contains('deviceKeys')) return Promise.resolve();
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction('deviceKeys', 'readwrite');
+          tx.objectStore('deviceKeys').put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch { resolve(); }
+      });
+    }
+
+    function devKvDel(key) {
+      if (!db || !db.objectStoreNames.contains('deviceKeys')) return Promise.resolve();
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction('deviceKeys', 'readwrite');
+          tx.objectStore('deviceKeys').delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch { resolve(); }
+      });
+    }
+
+    function base64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function shortDevId(id) {
+      return String(id || '').slice(0, 8).toUpperCase().replace(/(.{4})/, '$1-');
+    }
+
+    function detectDeviceLabel() {
+      const ua = navigator.userAgent || '';
+      let browser = 'Browser';
+      if (/Edg\//.test(ua)) browser = 'Edge';
+      else if (/Chrome\//.test(ua)) browser = 'Chrome';
+      else if (/Firefox\//.test(ua)) browser = 'Firefox';
+      else if (/Safari\//.test(ua)) browser = 'Safari';
+      let os = 'Device';
+      if (/Android/i.test(ua)) os = 'Android';
+      else if (/iPhone|iPad/i.test(ua)) os = 'iOS';
+      else if (/Windows/i.test(ua)) os = 'Windows';
+      else if (/Mac OS X/i.test(ua)) os = 'macOS';
+      else if (/Linux/i.test(ua)) os = 'Linux';
+      return `${browser} on ${os}`;
+    }
+
+    async function ensureLocalDeviceIdentity() {
+      if (localDeviceIdentity) return localDeviceIdentity;
+      const hasSubtle = Boolean(window.crypto && window.crypto.subtle);
+      let id = await devKvGet('device_id');
+      let rsaPrivKey = await devKvGet('rsa_priv');
+      let rsaPubJwk = await devKvGet('rsa_pub_jwk');
+
+      if (!id) {
+        const rand = new Uint8Array(16);
+        if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(rand);
+        id = Array.from(rand, b => b.toString(16).padStart(2, '0')).join('');
+        await devKvSet('device_id', id);
+      }
+
+      if (hasSubtle && (!rsaPrivKey || !rsaPubJwk)) {
+        try {
+          const pair = await crypto.subtle.generateKey(DEV_RSA_ALG, false, ['encrypt', 'decrypt']);
+          const pubExp = await crypto.subtle.exportKey('jwk', pair.publicKey);
+          rsaPrivKey = pair.privateKey;
+          rsaPubJwk = pubExp;
+          await devKvSet('rsa_priv', rsaPrivKey);
+          await devKvSet('rsa_pub_jwk', rsaPubJwk);
+        } catch {}
+      }
+
+      const label = detectDeviceLabel();
+      localDeviceIdentity = { id, label, rsaPubJwk, rsaPrivKey };
+      deviceAuthState.deviceId = id;
+      deviceAuthState.deviceLabel = label;
+
+      // Restore cached master key if this device was logged in as Master
+      const savedMasterPriv = await devKvGet('master_priv');
+      const savedMasterPub = await devKvGet('master_pub_jwk');
+      if (savedMasterPriv && savedMasterPub) {
+        activeMasterPrivKey = savedMasterPriv;
+        activeMasterPubJwk = savedMasterPub;
+        deviceAuthState.role = 'master';
+        deviceAuthState.perms = { publish: true, selfUpdate: true };
+      } else {
+        try {
+          const saved = JSON.parse(localStorage.getItem(DEV_STATE_LS) || 'null');
+          if (saved && saved.role && saved.role !== 'master') {
+            deviceAuthState.role = saved.role;
+            if (saved.perms) deviceAuthState.perms = saved.perms;
+          }
+        } catch {}
+      }
+
+      updateDeviceRoleUI();
+      return localDeviceIdentity;
+    }
+
+    function saveLocalDeviceAuthState() {
+      try {
+        localStorage.setItem(DEV_STATE_LS, JSON.stringify({
+          role: deviceAuthState.role,
+          perms: deviceAuthState.perms
+        }));
+      } catch {}
+    }
+
+    function updateDeviceRoleUI() {
+      const role = deviceAuthState.role || 'unpaired';
+      btnDevicesModal.setAttribute('data-role', role);
+      const labelMap = { master: 'Master', approved: 'Paired', blocked: 'Blocked', unpaired: 'Devices' };
+      devicesBtnLabel.textContent = labelMap[role] || 'Devices';
+
+      devRoleBadge.textContent = role === 'master' ? 'Master' : role === 'approved' ? 'Approved' : role === 'blocked' ? 'Blocked' : 'Unpaired';
+      devRoleBadge.className = `dev-role-pill ${role === 'master' ? 'role-master' : role === 'approved' ? 'role-approved' : role === 'blocked' ? 'role-blocked' : ''}`;
+
+      if (localDeviceIdentity) {
+        devIdentitySubtitle.textContent = `${localDeviceIdentity.label} • ID: ${shortDevId(localDeviceIdentity.id)}`;
+        if (localDeviceIdentity.rsaPubJwk) {
+          const reqPayload = {
+            v: 1,
+            id: localDeviceIdentity.id,
+            label: localDeviceIdentity.label,
+            pub: localDeviceIdentity.rsaPubJwk
+          };
+          devMyRequestCode.value = 'PSDEV-' + bytesToBase64(new TextEncoder().encode(JSON.stringify(reqPayload)));
+        } else {
+          devMyRequestCode.value = 'Open Pages Studio over HTTPS (GitHub Pages) to generate this device\'s RSA-OAEP pairing key.';
+        }
+      }
+
+      const isMaster = role === 'master' && Boolean(activeMasterPrivKey);
+      devMasterActiveBox.style.display = isMaster ? 'flex' : 'none';
+      devMasterAuthBox.style.display = isMaster ? 'none' : 'flex';
+    }
+
+    // PBKDF2-SHA256 (600,000 rounds) -> AES-256-GCM encrypt/decrypt
+    async function derivePwAesKey(password, saltBytes, usages) {
+      const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: saltBytes, iterations: DEV_PW_ITER, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        usages
+      );
+    }
+
+    async function aesEncryptJsonWithPassword(password, obj) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await derivePwAesKey(password, salt, ['encrypt']);
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+      return { alg: 'PBKDF2-AES-256-GCM', iter: DEV_PW_ITER, salt: bytesToBase64(salt), iv: bytesToBase64(iv), ct: bytesToBase64(new Uint8Array(ct)) };
+    }
+
+    async function aesDecryptJsonWithPassword(password, blobObj) {
+      const salt = base64ToBytes(blobObj.salt);
+      const iv = base64ToBytes(blobObj.iv);
+      const ct = base64ToBytes(blobObj.ct);
+      const key = await derivePwAesKey(password, salt, ['decrypt']);
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+      return JSON.parse(new TextDecoder('utf-8').decode(pt));
+    }
+
+    // Hybrid RSA-OAEP + AES-256-GCM envelope encryption for a specific Regular Device
+    async function encryptForDeviceRsa(pubJwk, secretObj) {
+      const rsaPub = await crypto.subtle.importKey('jwk', pubJwk, DEV_RSA_ALG, false, ['encrypt']);
+      const aesKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+      const rawAes = new Uint8Array(await crypto.subtle.exportKey('raw', aesKey));
+      const encKey = new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, rsaPub, rawAes));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, new TextEncoder().encode(JSON.stringify(secretObj))));
+      return { alg: 'RSA-OAEP-AES-256-GCM', ek: bytesToBase64(encKey), iv: bytesToBase64(iv), ct: bytesToBase64(ct) };
+    }
+
+    async function decryptWithDeviceRsa(rsaPrivKey, envObj) {
+      const rawAes = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, rsaPrivKey, base64ToBytes(envObj.ek));
+      const aesKey = await crypto.subtle.importKey('raw', rawAes, { name: 'AES-GCM' }, false, ['decrypt']);
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64ToBytes(envObj.iv) }, aesKey, base64ToBytes(envObj.ct));
+      return JSON.parse(new TextDecoder('utf-8').decode(pt));
+    }
+
+    async function signWithMaster(privKey, payloadStr) {
+      const sig = await crypto.subtle.sign(DEV_SIG_ALG, privKey, new TextEncoder().encode(payloadStr));
+      return bytesToBase64(new Uint8Array(sig));
+    }
+
+    async function verifyWithMaster(pubJwk, payloadStr, sigB64) {
+      try {
+        const pub = await crypto.subtle.importKey('jwk', pubJwk, DEV_EC_ALG, false, ['verify']);
+        return await crypto.subtle.verify(DEV_SIG_ALG, pub, base64ToBytes(sigB64), new TextEncoder().encode(payloadStr));
+      } catch {
+        return false;
+      }
+    }
+
+    function canonicalDeviceRecordString(rec) {
+      return [
+        'ps-dev', 1, rec.id, rec.status, rec.perms && rec.perms.publish ? 1 : 0,
+        rec.perms && rec.perms.selfUpdate ? 1 : 0, rec.updatedAt || '', rec.vault ? rec.vault.ct : ''
+      ].join('|');
+    }
+
+    // Commit one or more files inside _studio/devices/ atomically using existing Git Data API
+    async function commitStudioFilesAtomically(fileMap, commitMsg) {
+      const owner = ghConfig.owner.trim();
+      const repo = ghConfig.repo.trim();
+      const branch = ghConfig.branch.trim() || 'main';
+      if (!owner || !repo || !ghConfig.token.trim()) {
+        throw new Error('GitHub repo and token must be configured first.');
+      }
+      const refRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/ref/heads/${encodeURIComponent(branch)}`);
+      const headCommitSha = refRes.data.object.sha;
+      const commitRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/commits/${headCommitSha}`);
+      const baseTreeSha = commitRes.data.tree.sha;
+
+      const treeEntries = [];
+      for (const [path, contentOrNull] of Object.entries(fileMap)) {
+        if (contentOrNull === null) {
+          treeEntries.push({ path, mode: '100644', type: 'blob', sha: null });
+        } else {
+          const bytes = new TextEncoder().encode(typeof contentOrNull === 'string' ? contentOrNull : JSON.stringify(contentOrNull, null, 2) + '\n');
+          const localSha1 = await computeGitBlobSha1(bytes);
+          const blobRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs`, {
+            method: 'POST',
+            body: JSON.stringify({ content: bytesToBase64(bytes), encoding: 'base64' })
+          });
+          if (!blobRes.data || blobRes.data.sha !== localSha1) {
+            throw new Error(`Integrity check failed while writing ${path}.`);
+          }
+          treeEntries.push({ path, mode: '100644', type: 'blob', sha: blobRes.data.sha });
+        }
+      }
+
+      const treeRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees`, {
+        method: 'POST',
+        body: JSON.stringify({ base_tree: baseTreeSha, tree: treeEntries })
+      });
+      const newCommitRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/commits`, {
+        method: 'POST',
+        body: JSON.stringify({ message: commitMsg, tree: treeRes.data.sha, parents: [headCommitSha] })
+      });
+      await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/refs/heads/${encodeURIComponent(branch)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ sha: newCommitRes.data.sha, force: false })
+      });
+      return newCommitRes.data.sha;
+    }
+
+    // Fetch public JSON from hosted GitHub Pages first, falling back to GitHub Raw API
+    async function fetchStudioPublicJson(relPath) {
+      if (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+        try {
+          const res = await fetch(`./${relPath}?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) return await res.json();
+        } catch {}
+      }
+      const owner = ghConfig.owner.trim();
+      const repo = ghConfig.repo.trim();
+      const branch = ghConfig.branch.trim() || 'main';
+      if (owner && repo) {
+        try {
+          const headers = { 'Accept': 'application/vnd.github.raw+json' };
+          if (ghConfig.token.trim()) headers['Authorization'] = `Bearer ${ghConfig.token.trim()}`;
+          const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${relPath}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { headers, cache: 'no-store' });
+          if (res.ok) return await res.json();
+        } catch {}
+      }
+      return null;
+    }
+
+    async function createMasterAccount() {
+      const pw = devMasterPasswordInput.value;
+      if (!pw || pw.length < DEV_PW_MIN) {
+        showToast(`Master Password must be at least ${DEV_PW_MIN} characters.`, 'warning');
+        return;
+      }
+      if (!isGitHubConfigured()) {
+        devicesModal.close();
+        openSyncModal('config');
+        showToast('Connect your GitHub repo & token on this main device first.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btn-master-create');
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+      try {
+        await ensureLocalDeviceIdentity();
+        const existing = await fetchStudioPublicJson(`${DEV_BASE_DIR}/_master.json`);
+        if (existing && existing.pubJwk) {
+          showToast('A Master Key already exists in this repo. Use "Log In as Master" instead.', 'warning');
+          return;
+        }
+
+        const ecPair = await crypto.subtle.generateKey(DEV_EC_ALG, true, ['sign', 'verify']);
+        const pubJwk = await crypto.subtle.exportKey('jwk', ecPair.publicKey);
+        const privJwk = await crypto.subtle.exportKey('jwk', ecPair.privateKey);
+        const nonExtractPriv = await crypto.subtle.importKey('jwk', privJwk, DEV_EC_ALG, false, ['sign']);
+
+        const wrappedPriv = await aesEncryptJsonWithPassword(pw, privJwk);
+        const wrappedGitHub = await aesEncryptJsonWithPassword(pw, {
+          owner: ghConfig.owner.trim(),
+          repo: ghConfig.repo.trim(),
+          branch: ghConfig.branch.trim() || 'main',
+          baseFolder: ghConfig.baseFolder || 'apps',
+          customDomain: ghConfig.customDomain || '',
+          token: ghConfig.token.trim()
+        });
+
+        const masterDoc = {
+          v: 1,
+          createdAt: new Date().toISOString(),
+          createdBy: localDeviceIdentity.label,
+          pubJwk,
+          wrappedPriv,
+          wrappedGitHub
+        };
+
+        await commitStudioFilesAtomically({ [`${DEV_BASE_DIR}/_master.json`]: masterDoc }, 'Initialize Pages Studio Master Key & encrypted GitHub vault');
+        await devKvSet('master_priv', nonExtractPriv);
+        await devKvSet('master_pub_jwk', pubJwk);
+        activeMasterPrivKey = nonExtractPriv;
+        activeMasterPubJwk = pubJwk;
+        deviceAuthState.role = 'master';
+        deviceAuthState.perms = { publish: true, selfUpdate: true };
+        saveLocalDeviceAuthState();
+        devMasterPasswordInput.value = '';
+        updateDeviceRoleUI();
+        showToast('Master Key created & encrypted GitHub vault saved!', 'success');
+      } catch (err) {
+        showToast(`Could not create Master Key: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Master Key';
+      }
+    }
+
+    async function loginAsMaster() {
+      const pw = devMasterPasswordInput.value;
+      if (!pw) {
+        showToast('Enter your Master Password.', 'warning');
+        return;
+      }
+      const btn = document.getElementById('btn-master-login');
+      btn.disabled = true;
+      btn.textContent = 'Unlocking...';
+      try {
+        await ensureLocalDeviceIdentity();
+        const masterDoc = await fetchStudioPublicJson(`${DEV_BASE_DIR}/_master.json`);
+        if (!masterDoc || !masterDoc.wrappedPriv || !masterDoc.wrappedGitHub) {
+          throw new Error('No Master Key found in this repository yet. Create one on your main device first.');
+        }
+        const privJwk = await aesDecryptJsonWithPassword(pw, masterDoc.wrappedPriv);
+        const ghVault = await aesDecryptJsonWithPassword(pw, masterDoc.wrappedGitHub);
+        const nonExtractPriv = await crypto.subtle.importKey('jwk', privJwk, DEV_EC_ALG, false, ['sign']);
+
+        ghConfig.owner = ghVault.owner;
+        ghConfig.repo = ghVault.repo;
+        ghConfig.branch = ghVault.branch || 'main';
+        ghConfig.baseFolder = ghVault.baseFolder || 'apps';
+        ghConfig.customDomain = ghVault.customDomain || '';
+        ghConfig.token = ghVault.token;
+        persistGitHubConfig();
+
+        await devKvSet('master_priv', nonExtractPriv);
+        await devKvSet('master_pub_jwk', masterDoc.pubJwk);
+        activeMasterPrivKey = nonExtractPriv;
+        activeMasterPubJwk = masterDoc.pubJwk;
+        deviceAuthState.role = 'master';
+        deviceAuthState.perms = { publish: true, selfUpdate: true };
+        saveLocalDeviceAuthState();
+        devMasterPasswordInput.value = '';
+        setSyncPill('synced', ghConfig.repo);
+        await updatePublishStrip();
+        updateDeviceRoleUI();
+        showToast(`Logged in as Master! Connected to ${ghConfig.owner}/${ghConfig.repo}.`, 'success');
+      } catch (err) {
+        showToast(`Master login failed: ${err.message || 'Wrong password'}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Log In as Master';
+      }
+    }
+
+    async function logoutMaster() {
+      await devKvDel('master_priv');
+      await devKvDel('master_pub_jwk');
+      activeMasterPrivKey = null;
+      activeMasterPubJwk = null;
+      deviceAuthState.role = 'unpaired';
+      deviceAuthState.perms = { publish: true, selfUpdate: false };
+      saveLocalDeviceAuthState();
+      updateDeviceRoleUI();
+      showToast('Logged out of Master mode on this device.', 'info');
+    }
+
+    async function approveRegularDeviceFromCode() {
+      if (!activeMasterPrivKey || !isGitHubConfigured()) {
+        showToast('Log in as Master first.', 'warning');
+        return;
+      }
+      const raw = devApproveCodeInput.value.trim();
+      if (!raw.startsWith('PSDEV-')) {
+        showToast('Invalid Pairing Request Code. It should start with PSDEV-.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-approve-device');
+      btn.disabled = true;
+      btn.textContent = 'Approving...';
+      try {
+        const req = JSON.parse(new TextDecoder('utf-8').decode(base64ToBytes(raw.slice(6))));
+        if (!req || !req.id || !req.pub) throw new Error('Malformed pairing code.');
+
+        const vault = await encryptForDeviceRsa(req.pub, {
+          owner: ghConfig.owner.trim(),
+          repo: ghConfig.repo.trim(),
+          branch: ghConfig.branch.trim() || 'main',
+          baseFolder: ghConfig.baseFolder || 'apps',
+          customDomain: ghConfig.customDomain || '',
+          token: ghConfig.token.trim()
+        });
+
+        const record = {
+          v: 1,
+          id: req.id,
+          label: req.label || 'Approved Computer',
+          pub: req.pub,
+          status: 'allowed',
+          perms: { publish: devPermPublish.checked, selfUpdate: devPermSelfUpdate.checked },
+          approvedBy: localDeviceIdentity.label,
+          updatedAt: new Date().toISOString(),
+          vault
+        };
+        record.sig = await signWithMaster(activeMasterPrivKey, canonicalDeviceRecordString(record));
+
+        await commitStudioFilesAtomically(
+          { [`${DEV_BASE_DIR}/${req.id}.json`]: record },
+          `Approve device ${record.label} (${shortDevId(req.id)})`
+        );
+        devApproveCodeInput.value = '';
+        showToast(`Approved "${record.label}"! It can now tap Check Approval to connect.`, 'success');
+        loadManagedDevicesList();
+      } catch (err) {
+        showToast(`Approval failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Approve & Grant GitHub Access';
+      }
+    }
+
+    async function checkThisDeviceApproval({ silent = false } = {}) {
+      await ensureLocalDeviceIdentity();
+      if (deviceAuthState.role === 'master' && activeMasterPrivKey) return true;
+
+      try {
+        const masterDoc = await fetchStudioPublicJson(`${DEV_BASE_DIR}/_master.json`);
+        if (!masterDoc || !masterDoc.pubJwk) {
+          if (!silent) showToast('No Master Key configured in this repo yet.', 'info');
+          return false;
+        }
+        const rec = await fetchStudioPublicJson(`${DEV_BASE_DIR}/${localDeviceIdentity.id}.json`);
+        if (!rec) {
+          if (!silent) showToast('Not approved yet. Paste this device code on your Master device first.', 'info');
+          return false;
+        }
+        const validSig = await verifyWithMaster(masterDoc.pubJwk, canonicalDeviceRecordString(rec), rec.sig);
+        if (!validSig) {
+          if (!silent) showToast('Device approval signature check failed.', 'error');
+          return false;
+        }
+
+        if (rec.status === 'blocked' || rec.status === 'signed_out') {
+          ghConfig.token = '';
+          persistGitHubConfig();
+          deviceAuthState.role = rec.status === 'blocked' ? 'blocked' : 'unpaired';
+          deviceAuthState.perms = { publish: false, selfUpdate: false };
+          saveLocalDeviceAuthState();
+          setSyncPill('error', rec.status === 'blocked' ? 'Blocked' : 'Signed Out');
+          updateDeviceRoleUI();
+          showToast(rec.status === 'blocked' ? 'This device was blocked by Master. GitHub token cleared.' : 'Signed out by Master. GitHub token cleared.', 'warning');
+          return false;
+        }
+
+        if (rec.status === 'allowed' && rec.vault) {
+          const ghVault = await decryptWithDeviceRsa(localDeviceIdentity.rsaPrivKey, rec.vault);
+          ghConfig.owner = ghVault.owner;
+          ghConfig.repo = ghVault.repo;
+          ghConfig.branch = ghVault.branch || 'main';
+          ghConfig.baseFolder = ghVault.baseFolder || 'apps';
+          ghConfig.customDomain = ghVault.customDomain || '';
+          ghConfig.token = ghVault.token;
+          persistGitHubConfig();
+
+          deviceAuthState.role = 'approved';
+          deviceAuthState.perms = rec.perms || { publish: true, selfUpdate: false };
+          saveLocalDeviceAuthState();
+          setSyncPill('synced', ghConfig.repo);
+          await updatePublishStrip();
+          updateDeviceRoleUI();
+          if (!silent) showToast(`Approved by Master! Connected to ${ghConfig.owner}/${ghConfig.repo}.`, 'success');
+          return true;
+        }
+      } catch (err) {
+        if (!silent) showToast(`Could not check approval: ${err.message}`, 'error');
+      }
+      return false;
+    }
+
+    async function loadManagedDevicesList() {
+      if (!activeMasterPrivKey || !isGitHubConfigured()) {
+        devManagedList.innerHTML = '<li class="empty-state" style="padding:18px;">Log in as Master to view and manage connected devices.</li>';
+        return;
+      }
+      devManagedList.innerHTML = '<li class="empty-state" style="padding:18px;">Loading devices from GitHub...</li>';
+      try {
+        const owner = ghConfig.owner.trim();
+        const repo = ghConfig.repo.trim();
+        const branch = ghConfig.branch.trim() || 'main';
+        const res = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${DEV_BASE_DIR}?ref=${encodeURIComponent(branch)}`);
+        const files = (Array.isArray(res.data) ? res.data : []).filter(f => f.name.endsWith('.json') && f.name !== '_master.json');
+        if (files.length === 0) {
+          devManagedList.innerHTML = '<li class="empty-state" style="padding:18px;">No regular devices approved yet. Use Master &amp; Pairing to approve another computer.</li>';
+          return;
+        }
+
+        devManagedList.innerHTML = '';
+        for (const f of files) {
+          const rec = await fetchStudioPublicJson(`${DEV_BASE_DIR}/${f.name}`);
+          if (!rec || !rec.id) continue;
+          const li = document.createElement('li');
+          li.className = 'dev-card';
+          const statusCls = rec.status === 'allowed' ? 'role-approved' : 'role-blocked';
+          li.innerHTML = `
+            <div class="dev-card-head">
+              <div>
+                <div class="dev-card-title">${escapeHtml(rec.label || 'Device')}</div>
+                <div class="form-hint">ID: ${escapeHtml(shortDevId(rec.id))} • Publish: ${rec.perms && rec.perms.publish ? 'On' : 'Off'} • Self-Update: ${rec.perms && rec.perms.selfUpdate ? 'On' : 'Off'}</div>
+              </div>
+              <span class="dev-role-pill ${statusCls}">${escapeHtml(rec.status || 'unknown')}</span>
+            </div>
+            <div class="dev-row-actions">
+              <button type="button" class="btn btn-secondary btn-micro dev-act-btn" data-act="allow" data-id="${escapeHtml(rec.id)}">Allow</button>
+              <button type="button" class="btn btn-warning btn-micro dev-act-btn" data-act="signout" data-id="${escapeHtml(rec.id)}">Sign Out</button>
+              <button type="button" class="btn btn-danger-outline btn-micro dev-act-btn" data-act="block" data-id="${escapeHtml(rec.id)}">Block</button>
+              <button type="button" class="btn btn-danger-outline btn-micro dev-act-btn" data-act="forget" data-id="${escapeHtml(rec.id)}">Forget</button>
+            </div>
+          `;
+          devManagedList.appendChild(li);
+        }
+      } catch (err) {
+        devManagedList.innerHTML = `<li class="empty-state" style="padding:18px;">Could not load devices: ${escapeHtml(err.message)}</li>`;
+      }
+    }
+
+    async function handleMasterDeviceCommand(deviceId, action) {
+      if (!activeMasterPrivKey) return;
+      try {
+        if (action === 'forget') {
+          const ok = await openConfirmDialog({
+            title: 'Forget Device',
+            description: `Remove device ${shortDevId(deviceId)} from GitHub? It will lose access on its next check.`,
+            confirmLabel: 'Forget'
+          });
+          if (!ok) return;
+          await commitStudioFilesAtomically({ [`${DEV_BASE_DIR}/${deviceId}.json`]: null }, `Forget device ${shortDevId(deviceId)}`);
+          showToast('Device removed.', 'info');
+          loadManagedDevicesList();
+          return;
+        }
+
+        const rec = await fetchStudioPublicJson(`${DEV_BASE_DIR}/${deviceId}.json`);
+        if (!rec) throw new Error('Device record not found.');
+        rec.status = action === 'allow' ? 'allowed' : action === 'block' ? 'blocked' : 'signed_out';
+        rec.updatedAt = new Date().toISOString();
+        if (action === 'block' || action === 'signout') {
+          rec.vault = null; // Remove encrypted token from repo when blocking or signing out!
+        } else if (action === 'allow' && rec.pub) {
+          rec.vault = await encryptForDeviceRsa(rec.pub, {
+            owner: ghConfig.owner.trim(),
+            repo: ghConfig.repo.trim(),
+            branch: ghConfig.branch.trim() || 'main',
+            baseFolder: ghConfig.baseFolder || 'apps',
+            customDomain: ghConfig.customDomain || '',
+            token: ghConfig.token.trim()
+          });
+        }
+        rec.sig = await signWithMaster(activeMasterPrivKey, canonicalDeviceRecordString(rec));
+        await commitStudioFilesAtomically({ [`${DEV_BASE_DIR}/${deviceId}.json`]: rec }, `Set device ${shortDevId(deviceId)} status to ${rec.status}`);
+        showToast(`Device updated: ${rec.status}.`, 'success');
+        loadManagedDevicesList();
+      } catch (err) {
+        showToast(`Command failed: ${err.message}`, 'error');
+      }
+    }
+
+    function switchDevTab(tab) {
+      devTabAccess.setAttribute('aria-selected', String(tab === 'access'));
+      devTabList.setAttribute('aria-selected', String(tab === 'list'));
+      devTabSecurity.setAttribute('aria-selected', String(tab === 'security'));
+      devPanelAccess.classList.toggle('active', tab === 'access');
+      devPanelList.classList.toggle('active', tab === 'list');
+      devPanelSecurity.classList.toggle('active', tab === 'security');
+      if (tab === 'list') loadManagedDevicesList();
+    }
+
+    btnDevicesModal.addEventListener('click', async () => {
+      await ensureLocalDeviceIdentity();
+      updateDeviceRoleUI();
+      switchDevTab('access');
+      devicesModal.showModal();
+    });
+    document.getElementById('btn-devices-close').addEventListener('click', () => devicesModal.close());
+    devTabAccess.addEventListener('click', () => switchDevTab('access'));
+    devTabList.addEventListener('click', () => switchDevTab('list'));
+    devTabSecurity.addEventListener('click', () => switchDevTab('security'));
+
+    document.getElementById('btn-master-create').addEventListener('click', createMasterAccount);
+    document.getElementById('btn-master-login').addEventListener('click', loginAsMaster);
+    document.getElementById('btn-master-logout').addEventListener('click', logoutMaster);
+    document.getElementById('btn-approve-device').addEventListener('click', approveRegularDeviceFromCode);
+    document.getElementById('btn-dev-check-approval').addEventListener('click', () => checkThisDeviceApproval({ silent: false }));
+    document.getElementById('btn-dev-refresh-list').addEventListener('click', loadManagedDevicesList);
+    document.getElementById('btn-copy-request-code').addEventListener('click', () => {
+      if (devMyRequestCode.value) {
+        copyTextToClipboard(devMyRequestCode.value).then(() => showToast('Copied device Pairing Code!', 'success'));
+      }
+    });
+    devManagedList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.dev-act-btn');
+      if (!btn) return;
+      handleMasterDeviceCommand(btn.getAttribute('data-id'), btn.getAttribute('data-act'));
+    });
+
+    // Periodic policy check for Regular Devices (every 2 minutes, matching Keepsake)
+    setInterval(() => {
+      if (deviceAuthState.role === 'approved') {
+        checkThisDeviceApproval({ silent: true });
+      }
+    }, 120000);
+
     refreshPwaStatusUI();
     registerPwaServiceWorker();
-    initApp();
+    initApp().then(async () => {
+      await ensureLocalDeviceIdentity();
+      if (deviceAuthState.role !== 'master') {
+        checkThisDeviceApproval({ silent: true });
+      }
+    });
   </script>
 </body>
 </html>
