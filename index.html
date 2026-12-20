@@ -15,7 +15,6 @@
 
   <!-- Embedded Web App Manifest -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icon-192.png">
 
   <!-- JSZip decompression engine -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1752,14 +1751,23 @@
 
     .toast-container {
       position: fixed;
-      bottom: var(--space-4);
-      right: var(--space-4);
+      inset: auto var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)) auto;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      overflow: visible;
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
-      z-index: 2000;
+      z-index: 2147483647;
       pointer-events: none;
       max-width: min(380px, calc(100vw - 32px));
+    }
+
+    .toast-container[popover]:not(:popover-open) {
+      display: none;
     }
 
     .toast {
@@ -2627,14 +2635,14 @@
   </dialog>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="toast-container" class="toast-container" popover="manual" aria-live="polite"></div>
 
   <script>
     /* ==============================================================================
        GITHUB PAGES RUNNER ENGINE & STORAGE
        ============================================================================== */
-    const APP_VERSION = 'v2.6.0';
-    const CACHE_NAME  = 'gh-pages-runner-v2.6.0';
+    const APP_VERSION = 'v2.6.1';
+    const CACHE_NAME  = 'gh-pages-runner-v2.6.1';
 
     (async function checkVersionAndInvalidateCache() {
       try {
@@ -2832,18 +2840,53 @@
       return Promise.resolve();
     }
 
+    function promoteToastLayer(container) {
+      if (!container) return;
+      if (typeof container.showPopover === 'function') {
+        try { if (container.matches(':popover-open')) container.hidePopover(); } catch {}
+        try { container.showPopover(); } catch {}
+      } else {
+        const openDialogs = Array.from(document.querySelectorAll('dialog[open]'));
+        const topHost = openDialogs.length > 0 ? openDialogs[openDialogs.length - 1] : document.body;
+        if (container.parentElement !== topHost) topHost.appendChild(container);
+      }
+    }
+
+    function cleanupToastLayerIfEmpty(container) {
+      if (!container || container.children.length > 0) return;
+      if (typeof container.hidePopover === 'function') {
+        try { if (container.matches(':popover-open')) container.hidePopover(); } catch {}
+      } else if (container.parentElement !== document.body) {
+        document.body.appendChild(container);
+      }
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const toast = document.createElement('div');
       toast.className = `toast toast-${type}`;
       toast.textContent = message;
+      toast.title = 'Click to dismiss';
+      toast.style.cursor = 'pointer';
       container.appendChild(toast);
-      setTimeout(() => {
+      promoteToastLayer(container);
+
+      let removed = false;
+      const dismiss = () => {
+        if (removed) return;
+        removed = true;
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(6px)';
         toast.style.transition = 'opacity 180ms ease, transform 180ms ease';
-        setTimeout(() => toast.remove(), 200);
-      }, 3200);
+        setTimeout(() => {
+          toast.remove();
+          cleanupToastLayerIfEmpty(container);
+        }, 200);
+      };
+      toast.addEventListener('click', dismiss);
+      const duration = (type === 'error' || type === 'warning') ? 4500 : 3400;
+      setTimeout(dismiss, duration);
     }
 
     const confirmModal = document.getElementById('confirm-modal');
@@ -2947,9 +2990,13 @@
         if (ghConfig.sessionOnly) {
           sessionStorage.setItem(GH_TOKEN_KEY, token || '');
           localStorage.removeItem(GH_TOKEN_KEY);
+          if (typeof devKvDel === 'function') devKvDel('gh_config_backup');
         } else {
           localStorage.setItem(GH_TOKEN_KEY, token || '');
           sessionStorage.removeItem(GH_TOKEN_KEY);
+          if (typeof devKvSet === 'function') {
+            devKvSet('gh_config_backup', { ...safeCfg, token: token || '' });
+          }
         }
       } catch {
         // Ignore storage restrictions
@@ -3179,7 +3226,7 @@
         let html = new TextDecoder('utf-8').decode(result[targetIdx].bytes);
         const manifestFile = byLower.has('manifest.json') ? 'manifest.json' : 'manifest.webmanifest';
         if (!/<link[^>]+rel=["']manifest["']/i.test(html)) {
-          const headTags = `\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n  <meta name="apple-mobile-web-app-title" content="${escapeHtml(appTitle)}">\n  <link rel="manifest" href="./${manifestFile}">\n  <link rel="apple-touch-icon" href="./pwa-icon-192.png">\n`;
+          const headTags = `\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n  <meta name="apple-mobile-web-app-title" content="${escapeHtml(appTitle)}">\n  <link rel="manifest" href="./${manifestFile}">\n  <link rel="apple-touch-icon" href="./icon-192.png">\n`;
           if (/<\/head>/i.test(html)) {
             html = html.replace(/<\/head>/i, headTags + '</head>');
           } else if (/<html[^>]*>/i.test(html)) {
@@ -3673,8 +3720,10 @@
     }
 
     async function mirrorAllWorkspacesToGitHub({ skipConfirm = false } = {}) {
-      syncFormToConfig();
-      persistGitHubConfig();
+      if (githubSyncModal && githubSyncModal.open) {
+        syncFormToConfig();
+        persistGitHubConfig();
+      }
       if (!isGitHubConfigured()) {
         openSyncModal('config');
         showToast('Configure your GitHub repository & token first.', 'warning');
@@ -4008,12 +4057,15 @@
       ghSessionOnlyInput.checked = Boolean(ghConfig.sessionOnly);
     }
 
-    function syncFormToConfig() {
-      ghConfig.owner = ghOwnerInput.value.trim();
-      ghConfig.repo = ghRepoInput.value.trim();
-      ghConfig.branch = ghBranchInput.value.trim() || 'main';
-      ghConfig.baseFolder = slugifyFolder(ghBaseFolderInput.value.trim() || 'apps');
-      ghConfig.token = ghTokenInput.value.trim();
+    function syncFormToConfig({ allowEmptyToken = false } = {}) {
+      const ownerVal = ghOwnerInput.value.trim();
+      const repoVal = ghRepoInput.value.trim();
+      const tokenVal = ghTokenInput.value.trim();
+      if (ownerVal || allowEmptyToken) ghConfig.owner = ownerVal;
+      if (repoVal || allowEmptyToken) ghConfig.repo = repoVal;
+      ghConfig.branch = ghBranchInput.value.trim() || ghConfig.branch || 'main';
+      ghConfig.baseFolder = slugifyFolder(ghBaseFolderInput.value.trim() || ghConfig.baseFolder || 'apps');
+      if (tokenVal || allowEmptyToken) ghConfig.token = tokenVal;
       ghConfig.customDomain = ghCustomDomainInput.value.trim();
       ghConfig.autoSync = ghAutoSyncInput.checked;
       ghConfig.zipAutoFolder = ghZipAutoFolderInput.checked;
@@ -4072,6 +4124,25 @@
       }
 
       await initDB();
+      try {
+        const idbBackup = await devKvGet('gh_config_backup');
+        if (idbBackup && !ghConfig.sessionOnly) {
+          let restored = false;
+          if (!ghConfig.token && idbBackup.token) { ghConfig.token = idbBackup.token; restored = true; }
+          if (!ghConfig.owner && idbBackup.owner) { ghConfig.owner = idbBackup.owner; restored = true; }
+          if (!ghConfig.repo && idbBackup.repo) { ghConfig.repo = idbBackup.repo; restored = true; }
+          if (!ghConfig.customDomain && idbBackup.customDomain) ghConfig.customDomain = idbBackup.customDomain;
+          if (restored) {
+            persistGitHubConfig();
+            if (isGitHubConfigured()) setSyncPill('idle', `${ghConfig.repo}`);
+          }
+        } else if (ghConfig.token && !ghConfig.sessionOnly) {
+          // Ensure existing localStorage token is mirrored into IndexedDB
+          persistGitHubConfig();
+        }
+      } catch {}
+      populateSyncForm();
+
       let projects = await getStoredProjects();
       if (!projects || projects.length === 0) {
         const defaultProject = { id: 'main', name: 'main', createdAt: new Date().toISOString() };
@@ -4666,7 +4737,7 @@ if (btn && label) {
     syncTabSelfUpdate.addEventListener('click', () => switchSyncTab('selfupdate'));
 
     document.getElementById('btn-gh-save').addEventListener('click', async () => {
-      syncFormToConfig();
+      syncFormToConfig({ allowEmptyToken: true });
       persistGitHubConfig();
       await updatePublishStrip();
       if (isGitHubConfigured()) {
@@ -5282,8 +5353,10 @@ if (btn && label) {
         showToast('Self-Update PWA is restricted to Master or explicitly permitted devices.', 'warning');
         return;
       }
-      syncFormToConfig();
-      persistGitHubConfig();
+      if (githubSyncModal && githubSyncModal.open) {
+        syncFormToConfig();
+        persistGitHubConfig();
+      }
       if (!isGitHubConfigured()) {
         switchSyncTab('config');
         showToast('Configure your GitHub repo and token first.', 'warning');
@@ -6054,6 +6127,7 @@ if (btn && label) {
         ghConfig.customDomain = ghVault.customDomain || '';
         ghConfig.token = ghVault.token;
         persistGitHubConfig();
+        populateSyncForm();
 
         await devKvSet('master_priv', nonExtractPriv);
         await devKvSet('master_pub_jwk', masterDoc.pubJwk);
@@ -6163,14 +6237,20 @@ if (btn && label) {
         }
 
         if (rec.status === 'blocked' || rec.status === 'signed_out') {
-          ghConfig.token = '';
-          persistGitHubConfig();
+          const wasApproved = deviceAuthState.role === 'approved';
+          if (wasApproved) {
+            ghConfig.token = '';
+            persistGitHubConfig();
+            populateSyncForm();
+          }
           deviceAuthState.role = rec.status === 'blocked' ? 'blocked' : 'unpaired';
           deviceAuthState.perms = { publish: false, selfUpdate: false };
           saveLocalDeviceAuthState();
           setSyncPill('error', rec.status === 'blocked' ? 'Blocked' : 'Signed Out');
           updateDeviceRoleUI();
-          showToast(rec.status === 'blocked' ? 'This device was blocked by Master. GitHub token cleared.' : 'Signed out by Master. GitHub token cleared.', 'warning');
+          if (wasApproved || !silent) {
+            showToast(rec.status === 'blocked' ? 'This device was blocked by Master. GitHub token cleared.' : 'Signed out by Master. GitHub token cleared.', 'warning');
+          }
           return false;
         }
 
@@ -6183,6 +6263,7 @@ if (btn && label) {
           ghConfig.customDomain = ghVault.customDomain || '';
           ghConfig.token = ghVault.token;
           persistGitHubConfig();
+          populateSyncForm();
 
           deviceAuthState.role = 'approved';
           deviceAuthState.perms = rec.perms || { publish: true, selfUpdate: false };

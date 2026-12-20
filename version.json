@@ -1,5 +1,5 @@
 {
-  "version": "v2.6.0",
-  "buildTime": "2026-12-20T08:43:37Z",
-  "notes": "Master Key & Regular Device Pairing system with RSA-OAEP + ECDSA P-256 encrypted GitHub vault."
+  "version": "v2.6.1",
+  "cache": "gh-pages-runner-v2.6.1",
+  "notes": "Fixed Fine-Grained Token forgetting bug with IndexedDB backup and promoted toast notifications above modal dialogs using Top Layer Popover."
 }
