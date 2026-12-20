@@ -18,12 +18,12 @@
     "selfUpdate": true
   },
   "approvedBy": "Chrome on Android",
-  "updatedAt": "2026-12-20T09:08:34.562Z",
+  "updatedAt": "2026-12-20T13:37:35.923Z",
   "vault": {
     "alg": "RSA-OAEP-AES-256-GCM",
-    "ek": "d/NlI2URTgxiQtgv6zmcPwAJOlWtUPTHAkE3d4eTRV/qMbv0pcJNNx0vAdf6S85ceHR7E/bdCi5valpUvZdzOJy3HPAkjMH40ElSrVQ2I1ziclyrndXkPWVBaFiEofGCwyXZWSkYgrCgq1Mw0a81XQ4hpSZ3jrsnp1a1yocjfHbbizEfPJ2Ir7UtfjtQVXATJLpic5VT5Wphw7GA8A6RQo8/9Cfu2TGKB7O1McfpS3xd9G/PtVS6l8gbnL26oVzh5JPt+BldD9I+blfsrLZK+aPOPghnleqqzbB2qsOtIO1VZsBn2b6s3u92seM0YQuxHaj3FLPrYvzytdi9Pdl9lg==",
-    "iv": "/fq706gQS3Czsqhj",
-    "ct": "yn8VgygQah4xwqqk5JwC2XMj/FqPNIEuKcKlF0DRLnVBVdmwjCI37iMBPSikOkSXfombIF3FKCbeXygjjCRvacI9QXUWVJQdI6woXEk7PtaIo8syYQwpbc7vfL+0y9xR3reFdjLke2s+4vC2MNE7rEkGU0CdULfo1U5mJu0gu203v0CoScqEBOLarYaWD9LDVXnVG3z7Oly+JKIUEoSR0zZBFtdotY2NKdszUF+rvxohsb4ih4n0T4GA3no1aOGpNNlJJOFlb3aR2Vp9/+pYhC7VXD0="
+    "ek": "Uhac3JTMQylMBH0UOi7/vM2lzyQbJ4jlPF5DctqEu4gpe+w4+otK/hf9ZWvWqX35xmGmG2xxM6TNNLsTkTo88S+ZEv0vx8ikEzmMOGfWnXj4riKw2Tiu2X8v+CpjdzXNTXd5uHf2RSbyus7Y84TUGkU5M4wrx9aN9o18Z101ehHqwuSYmySWkZndNNhODnDZCtMwgJr2Oya5qQ3EAqlv8nT6HJN6WLH+pHrcaxRQbIPI/uc3Ok3hcTUUy+cybnXwH4OGvzqRL0GdrzSeIcMtCIfXYOPsv6BNaBFQpJeXggD/eGeSB/lncGtRrMbpFLPAK+JeLa7Pd/mGOJCQdQFRGg==",
+    "iv": "HenhpIPXJoKX5Dap",
+    "ct": "v0XAOrUdpFWTF3XzT7fL88hiZ11kKkb6+PASLIfGxsmZ09yqulsInXr3o8r0N+dYYUV6Osvv5yhHp2GQxCh+L8cnRa/dNp9ua6tVwJ//RuTNrkjt0BYcWod79vjLdADToZ7agEBnhRKt5EgeddhBPrbT3TqqxCX3z+c3lB4al7wHhu+RAZqvqDSire8t3OOZrClyOU3kqs2Gn+1pR8Jgy7J6Gcfno+ar8Ezog8Rg75RkjdA8JCe2EFRb3S8fN0fQ1KizwdHwUMxNYl1jlxsBhtJH4xs="
   },
-  "sig": "eyLk1Fszv42yk2rrSfD9/Zi2cGz66MTbFGnQReXZzwQKGH9rlvOYAQNHhVDQisHH3MwqbzX+kcFuxjZhJ9GWbA=="
+  "sig": "Q5ZY8Ky0bjyzdpwWXkoNfateSp+4sFE8+wSJ8BVeqQIC76DI7436xHR8fvTerCkqNdQR6B17cT7aNEemBfkC+g=="
 }
