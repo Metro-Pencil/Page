@@ -1,5 +1,5 @@
 {
-  "version": "v1.0.0",
-  "cache": "wmp-pwa-v1.0.0",
-  "notes": "Media Player PWA release with 4-color Lissajous backdrop, Multi-Provider Lyrics Studio, Metadata Fixer, and GitHub live auto-updater."
+  "version": "v1.2.0",
+  "cache": "wmp-pwa-v1.2.0",
+  "notes": "Upgraded Apple Music WebGL 4-layer swirl shader with 600ms crossfade & 85th-percentile directional scrim, live 6-font picker (Satoshi/Figtree/Plus Jakarta Sans/Geist/Switzer/Fraunces), Wrap Leading + Line Gap + Word Spacing + auto Stanza Gap, zero-flicker ResizeObserver, and two-tier Esc fullscreen."
 }

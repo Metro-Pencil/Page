@@ -1,4 +1,4 @@
-# Media Player — Music, Synced Lyrics & Metadata Fixer (PWA v1.0.0)
+# Media Player — Music, Synced Lyrics & Metadata Fixer (PWA v1.2.0)
 
 Installable Progressive Web App (PWA) for local music with 60 FPS word/line-synced lyrics, 4-color Lissajous Apple Music backdrop, Multi-Provider Lyrics Studio (LastWave + LRCLIB + SimpMusic), Metadata Fixer (iTunes / Deezer / MusicBrainz), 5-band Equalizer, IndexedDB offline persistence, and GitHub live auto-updates.
 
@@ -12,6 +12,6 @@ Installable Progressive Web App (PWA) for local music with 60 FPS word/line-sync
 ## Pushing Future Updates
 
 Whenever you upload an updated build to GitHub:
-1. Bump `"version"` and `"cache"` in `version.json` (for example `v1.0.0` -> `v1.1.0`).
+1. Bump `"version"` and `"cache"` in `version.json` (for example `v1.2.0` -> `v1.2.0`).
 2. Match `APP_VERSION` / `CACHE_NAME` in `index.html` and `CACHE` in `sw.js`.
 3. Installed PWAs automatically fetch `version.json` from GitHub, clear old caches, and reload to the new release.

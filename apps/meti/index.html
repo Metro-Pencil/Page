@@ -13,7 +13,8 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Fraunces:opsz,SOFT,wght@9..144,50,600..700&family=Geist:wght@600;700&family=Inter:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@700&f[]=switzer@600,700&display=swap" rel="stylesheet" />
   <title>Media Player — Music &amp; Synced Lyrics</title>
   <style>
     :root {
@@ -45,10 +46,16 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
+    html {
+      height: 100%;
+      width: 100%;
+      background: #14161a;
+    }
+    body {
       height: 100%;
       width: 100%;
       overflow: hidden;
+      overscroll-behavior-y: contain;
       background: var(--bg-main);
       color: var(--text-primary);
       font-family: var(--font-ui);
@@ -786,6 +793,55 @@
       transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .np-cover-wrap.is-playing { transform: scale(1.015); }
+
+    /* ============================================================
+       IMMERSIVE FULLSCREEN / CINEMA MODE (2s AUTO-HIDE CONTROLS)
+       ============================================================ */
+    .app-shell.fs-immersive .now-playing-overlay {
+      bottom: 0;
+      z-index: 70;
+    }
+    .app-shell.fs-immersive .np-stage {
+      padding-bottom: calc(var(--player-h) + 20px);
+      transition: padding 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      grid-template-columns: minmax(280px, 390px) 1fr;
+    }
+    .app-shell.fs-immersive.fs-idle .np-stage {
+      padding-bottom: 32px;
+    }
+    .app-shell.fs-immersive .np-cover-wrap {
+      max-width: 360px;
+    }
+    .app-shell.fs-immersive .np-visualizer-bar {
+      max-width: 360px;
+    }
+    .app-shell.fs-immersive .player-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 80;
+      background: rgba(20, 20, 22, 0.72);
+      backdrop-filter: blur(22px);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    .app-shell.fs-immersive .np-topbar {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    .app-shell.fs-immersive.fs-idle {
+      cursor: none;
+    }
+    .app-shell.fs-immersive.fs-idle .player-bar {
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .app-shell.fs-immersive.fs-idle .np-topbar {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
     .np-cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .np-visualizer-bar {
       margin-top: 14px;
@@ -1227,7 +1283,7 @@
             </span>
             <span>Media Player</span>
           </div>
-          <button id="appVersionBadge" type="button" class="version-badge" data-update="current" title="Current app version — click to check GitHub for updates">v1.0.0</button>
+          <button id="appVersionBadge" type="button" class="version-badge" data-update="current" title="Current app version — click to check GitHub for updates">v1.2.0</button>
         </div>
 
         <div class="search-wrap">
@@ -1333,7 +1389,7 @@
 
     <!-- NOW PLAYING FULLSCREEN / EXPANDED LYRICFLOW STUDIO CANVAS OVERLAY -->
     <section class="now-playing-overlay" id="nowPlayingOverlay" aria-label="Now Playing with Synced Lyrics">
-      <canvas class="np-ambient-bg" id="npAmbientCanvas" width="320" height="320"></canvas>
+      <canvas class="np-ambient-bg" id="npAmbientCanvas" width="256" height="256"></canvas>
       <div class="np-ambient-vignette"></div>
 
       <div class="np-topbar">
@@ -1362,24 +1418,41 @@
           <button class="np-pill-btn" id="btnNpFullReader" title="Open Full Lyrics Reader">Full Lyrics</button>
           <button class="np-pill-btn" id="btnNpStylePopover" title="Font Size, Glow & Sync Offset">Style &amp; Sync</button>
           <button class="np-pill-btn" id="btnNpFetchLyric" title="Fetch or edit lyrics for this song">Fetch / Edit</button>
+          <button class="np-pill-btn" id="btnNpCinema" title="Cinema Fullscreen (F)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span>Cinema</span></button>
 
           <!-- Style & Offset Popover -->
           <div class="np-popover" id="npStylePopover">
+            <div class="np-pop-row">
+              <div style="display:flex;justify-content:space-between;"><span>Lyrics Font</span></div>
+              <select class="fluent-select" id="npSelectFont" style="background:#1c1c20;border:1px solid rgba(255,255,255,0.12);padding:5px 8px;color:#fff;font-size:12px;">
+                <option value="auto">Auto (Theme Matched)</option>
+                <option value="satoshi">Satoshi (Apple Display)</option>
+                <option value="figtree">Figtree (Spotify Mix)</option>
+                <option value="jakarta">Plus Jakarta Sans (Circular)</option>
+                <option value="geist">Geist (Modern Studio)</option>
+                <option value="switzer">Switzer (Swiss Grotesque)</option>
+                <option value="fraunces">Fraunces (Editorial Vinyl)</option>
+              </select>
+            </div>
             <div class="np-pop-row">
               <div style="display:flex;justify-content:space-between;"><span>Font Size</span><strong id="npValFont">34px</strong></div>
               <input type="range" id="npSliderFont" min="22" max="54" step="1" value="34" />
             </div>
             <div class="np-pop-row">
+              <div style="display:flex;justify-content:space-between;"><span>Wrap Leading</span><strong id="npValWrapLead">1.18×</strong></div>
+              <input type="range" id="npSliderWrapLead" min="1.12" max="1.40" step="0.02" value="1.18" />
+            </div>
+            <div class="np-pop-row">
+              <div style="display:flex;justify-content:space-between;"><span>Line Gap</span><strong id="npValLineGap">28px</strong></div>
+              <input type="range" id="npSliderLineGap" min="16" max="64" step="2" value="28" />
+            </div>
+            <div class="np-pop-row">
+              <div style="display:flex;justify-content:space-between;"><span>Word Spacing</span><strong id="npValWordSpace">1px</strong></div>
+              <input type="range" id="npSliderWordSpace" min="-2" max="22" step="1" value="1" />
+            </div>
+            <div class="np-pop-row">
               <div style="display:flex;justify-content:space-between;"><span>Word Bloom Glow</span><strong id="npValGlow">45%</strong></div>
               <input type="range" id="npSliderGlow" min="0" max="100" step="5" value="45" />
-            </div>
-            <div class="np-pop-row">
-              <div style="display:flex;justify-content:space-between;"><span>Line Gap</span><strong id="npValLineGap">24px</strong></div>
-              <input type="range" id="npSliderLineGap" min="8" max="64" step="2" value="24" />
-            </div>
-            <div class="np-pop-row">
-              <div style="display:flex;justify-content:space-between;"><span>Word Spacing</span><strong id="npValWordSpace">0px</strong></div>
-              <input type="range" id="npSliderWordSpace" min="-4" max="24" step="1" value="0" />
             </div>
             <div class="np-pop-row">
               <div style="display:flex;justify-content:space-between;"><span>Sync Offset</span><strong id="npValOffset">0.0s</strong></div>
@@ -1529,8 +1602,8 @@
       /* ============================================================
          0. APP VERSIONING & CACHE INVALIDATION (GITHUB AUTO-UPDATE)
          ============================================================ */
-      const APP_VERSION = 'v1.0.0';
-      const CACHE_NAME = 'wmp-pwa-v1.0.0';
+      const APP_VERSION = 'v1.2.0';
+      const CACHE_NAME = 'wmp-pwa-v1.2.0';
 
       (async function checkVersionAndInvalidateCache() {
         try {
@@ -1817,6 +1890,9 @@
         sortBy: 'dateAdded',
         genreFilter: 'all',
         nowPlayingOpen: false,
+        isImmersiveFullscreen: false,
+        controlsHidden: false,
+        bottomSafeInset: 0,
 
         queue: [],
         currentIndex: 0,
@@ -1837,9 +1913,12 @@
         npTheme: 'apple',        // 'apple' | 'spotify'
         npMotion: 'scroll',      // 'scroll' | 'cards'
         npHighlight: 'word',     // 'word' | 'line'
+        lyricFontFamily: 'auto',
         lyricFontSize: 34,
-        lineGapPx: 24,
-        wordSpacingPx: 0,
+        wrapLeading: 1.18,
+        lineGapPx: 28,
+        wordSpacingPx: 1,
+        p85Lum: 0.25,
         ambientPalette: null,
         ambientPhase: 0,
         audioEnergy: 0,
@@ -1898,7 +1977,7 @@
         sentinel: null,
         async update() {
           if (!('wakeLock' in navigator)) return;
-          const needed = state.nowPlayingOpen || state.fetcher.running || state.metaFixer.running;
+          const needed = state.nowPlayingOpen || state.isImmersiveFullscreen || state.fetcher.running || state.metaFixer.running;
           if (needed && !this.sentinel && document.visibilityState === 'visible') {
             try { this.sentinel = await navigator.wakeLock.request('screen'); } catch (_) {}
           } else if (!needed && this.sentinel) {
@@ -2334,6 +2413,7 @@
             this.startDemoSynth(track);
           }
           updatePlaybackUI();
+          if (state.isImmersiveFullscreen) resetIdleTimer();
         },
 
         pause() {
@@ -2341,6 +2421,7 @@
           if (this.currentMode === 'file') this.activeEl.pause();
           else this.stopSynth();
           updatePlaybackUI();
+          if (state.isImmersiveFullscreen) resetIdleTimer();
           persistPlaybackProgress();
         },
 
@@ -3389,6 +3470,94 @@
         playTrackById(shuffled[0], shuffled);
       }
 
+      let fsIdleTimer = null;
+      let isHoveringControls = false;
+      let isScrubbing = false;
+      let usedNativeFullscreen = false;
+      let lastFullscreenExitTs = 0;
+      let lastMouseMoveTs = 0;
+      let lastMouseX = -999;
+      let lastMouseY = -999;
+      let pendingCanvasW = 0;
+      let pendingCanvasH = 0;
+
+      function clearIdleTimer() {
+        if (fsIdleTimer) { clearTimeout(fsIdleTimer); fsIdleTimer = null; }
+      }
+
+      function revealFsControls() {
+        state.controlsHidden = false;
+        document.getElementById('appShell')?.classList.remove('fs-idle');
+      }
+
+      function resetIdleTimer() {
+        clearIdleTimer();
+        revealFsControls();
+        if (!state.isImmersiveFullscreen) return;
+        fsIdleTimer = setTimeout(() => {
+          if (!state.isImmersiveFullscreen || isHoveringControls || isScrubbing || !state.isPlaying) return;
+          const pop = document.getElementById('npStylePopover');
+          if (pop && pop.classList.contains('open')) return;
+          state.controlsHidden = true;
+          document.getElementById('appShell')?.classList.add('fs-idle');
+        }, 2000);
+      }
+
+      function enterImmersiveFullscreen() {
+        const shell = document.getElementById('appShell');
+        // Call requestFullscreen synchronously inside user gesture before any async work
+        if (shell && document.fullscreenEnabled && shell.requestFullscreen && !document.fullscreenElement) {
+          try {
+            const p = shell.requestFullscreen();
+            if (p && typeof p.then === 'function') {
+              p.then(() => { usedNativeFullscreen = true; }).catch(() => { usedNativeFullscreen = false; });
+            }
+          } catch (_) { usedNativeFullscreen = false; }
+        } else {
+          usedNativeFullscreen = false;
+        }
+
+        if (!state.nowPlayingOpen) setNowPlaying(true);
+        state.isImmersiveFullscreen = true;
+        shell?.classList.add('fs-immersive');
+        const btn = document.getElementById('btnNpCinema');
+        if (btn) {
+          btn.classList.add('active');
+          const sp = btn.querySelector('span');
+          if (sp) sp.textContent = 'Exit Cinema';
+        }
+        cachedLyricsLayout = null;
+        resetIdleTimer();
+        WakeLockMgr.update();
+      }
+
+      function exitImmersiveFullscreen(fromFullscreenEvent = false) {
+        if (!state.isImmersiveFullscreen) return;
+        state.isImmersiveFullscreen = false;
+        lastFullscreenExitTs = performance.now();
+        clearIdleTimer();
+        revealFsControls();
+        const shell = document.getElementById('appShell');
+        shell?.classList.remove('fs-immersive', 'fs-idle');
+        const btn = document.getElementById('btnNpCinema');
+        if (btn) {
+          btn.classList.remove('active');
+          const sp = btn.querySelector('span');
+          if (sp) sp.textContent = 'Cinema';
+        }
+        if (!fromFullscreenEvent && document.fullscreenElement) {
+          try { document.exitFullscreen?.().catch(() => {}); } catch (_) {}
+        }
+        usedNativeFullscreen = false;
+        cachedLyricsLayout = null;
+        WakeLockMgr.update();
+      }
+
+      function toggleImmersiveFullscreen() {
+        if (state.isImmersiveFullscreen) exitImmersiveFullscreen(false);
+        else enterImmersiveFullscreen();
+      }
+
       function setNowPlaying(open) {
         state.nowPlayingOpen = Boolean(open);
         document.getElementById('nowPlayingOverlay').classList.toggle('open', state.nowPlayingOpen);
@@ -3397,6 +3566,7 @@
           state.snapScrollNextFrame = true;
           renderNowPlayingLyrics(true);
         } else {
+          if (state.isImmersiveFullscreen) exitImmersiveFullscreen(false);
           document.getElementById('npStylePopover')?.classList.remove('open');
         }
         WakeLockMgr.update();
@@ -3422,6 +3592,8 @@
           npTheme: state.npTheme,
           npMotion: state.npMotion,
           npHighlight: state.npHighlight,
+          lyricFontFamily: state.lyricFontFamily,
+          wrapLeading: state.wrapLeading,
           lineGapPx: state.lineGapPx,
           wordSpacingPx: state.wordSpacingPx
         });
@@ -3472,112 +3644,334 @@
       }
 
       /* ============================================================
-         10. NOW PLAYING CANVAS BACKDROP & 60 FPS LYRICS ENGINE
+         10. APPLE MUSIC WEBGL 4-LAYER SWIRL BACKDROP + 600ms CROSSFADE
+             + 85th-PERCENTILE DIRECTIONAL SCRIM + 60 FPS LYRICS ENGINE
          ============================================================ */
-      function boostRgbSaturation(r, g, b, boost = 1.42) {
-        const rf = r / 255, gf = g / 255, bf = b / 255;
-        const max = Math.max(rf, gf, bf), min = Math.min(rf, gf, bf);
-        const l = (max + min) / 2;
-        if (max === min) return [r, g, b];
-        const d = max - min;
-        let s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-        let h = 0;
-        if (max === rf) h = (gf - bf) / d + (gf < bf ? 6 : 0);
-        else if (max === gf) h = (bf - rf) / d + 2;
-        else h = (rf - gf) / d + 4;
-        h /= 6;
-        s = Math.min(1, s * boost);
-        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-        const p = 2 * l - q;
-        const hue2rgb = (t) => {
-          if (t < 0) t += 1;
-          if (t > 1) t -= 1;
-          if (t < 1 / 6) return p + (q - p) * 6 * t;
-          if (t < 1 / 2) return q;
-          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-          return p;
-        };
-        return [
-          Math.round(hue2rgb(h + 1 / 3) * 255),
-          Math.round(hue2rgb(h) * 255),
-          Math.round(hue2rgb(h - 1 / 3) * 255)
-        ];
-      }
+      const AmbientWebGL = {
+        gl: null,
+        prog: null,
+        u: {},
+        texPrev: null,
+        texCurr: null,
+        hasCurr: false,
+        crossfadeStart: 0,
+        crossfadeMs: 600,
+        fallback2D: false,
+        prevImg: null,
+        currImg: null,
+        off2D: null,
 
-      function relativeLuminance(r, g, b) {
-        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-      }
+        init() {
+          const canvas = document.getElementById('npAmbientCanvas');
+          if (!canvas || this.gl || this.fallback2D) return;
+          try {
+            const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false });
+            if (!gl) throw new Error('No WebGL');
+            const vsSrc = `
+              attribute vec2 a_pos;
+              varying vec2 v_uv;
+              void main() {
+                v_uv = a_pos * 0.5 + 0.5;
+                gl_Position = vec4(a_pos, 0.0, 1.0);
+              }
+            `;
+            const fsSrc = `
+              precision mediump float;
+              varying vec2 v_uv;
+              uniform sampler2D u_prev;
+              uniform sampler2D u_curr;
+              uniform float u_mix;
+              uniform float u_time;
+              uniform float u_energy;
+              uniform float u_p85;
+              uniform int u_mode; // 0 = apple 4-layer swirl, 1 = spotify vignette
+              uniform vec3 u_spotRgb;
 
-      function buildAppleBlurredBackdrop(imgSrc) {
-        if (!imgSrc) { state.ambientPalette = null; return; }
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
+              vec2 rot2(vec2 p, float a) {
+                float c = cos(a), s = sin(a);
+                return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+              }
+
+              vec4 sampleMixed(vec2 uv) {
+                vec2 clamped = clamp(uv, 0.02, 0.98);
+                vec4 c0 = texture2D(u_prev, clamped);
+                vec4 c1 = texture2D(u_curr, clamped);
+                return mix(c0, c1, u_mix);
+              }
+
+              vec3 sampleApple4Layer(vec2 uv, float t) {
+                // Radial swirl ("twist") distortion: ((radius - dist) / radius)^2 * angle
+                vec2 centered = uv - 0.5;
+                float dist = length(centered);
+                float radius = 0.78;
+                if (dist < radius) {
+                  float ratio = (radius - dist) / radius;
+                  float twistAngle = ratio * ratio * (1.85 + 0.45 * sin(t * 0.35));
+                  centered = rot2(centered, twistAngle);
+                }
+                vec2 p = centered;
+
+                // Layer 1 (125% scale): slow in-place rotation
+                vec2 uv1 = rot2(p / 1.25, t * 0.14) + 0.5;
+                // Layer 2 (80% scale): slow counter-rotation
+                vec2 uv2 = rot2(p / 0.80, -t * 0.19 + 1.1) + 0.5;
+                // Layer 3 (50% scale): circular orbit clockwise
+                vec2 orb3 = vec2(cos(t * 0.34), sin(t * 0.34)) * 0.24;
+                vec2 uv3 = rot2((p - orb3) / 0.50, t * 0.28 + 2.2) + 0.5;
+                // Layer 4 (25% scale): faster counter-orbit
+                vec2 orb4 = vec2(sin(t * 0.44 + 1.5), cos(t * 0.39 + 0.7)) * 0.28;
+                vec2 uv4 = rot2((p - orb4) / 0.25, -t * 0.36 + 3.4) + 0.5;
+
+                vec3 c1 = sampleMixed(uv1).rgb;
+                vec3 c2 = sampleMixed(uv2).rgb;
+                vec3 c3 = sampleMixed(uv3).rgb;
+                vec3 c4 = sampleMixed(uv4).rgb;
+
+                vec3 col = mix(c1, c2, 0.45);
+                col = mix(col, c3, 0.34);
+                // Screen-blend smallest luminous orb for fluid highlight drift
+                col = 1.0 - (1.0 - col) * (1.0 - c4 * (0.36 + u_energy * 0.16));
+                return col;
+              }
+
+              void main() {
+                vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y);
+                if (u_mode == 1) {
+                  float d = length((uv - vec2(0.28, 0.26)) * vec2(1.1, 1.3));
+                  vec3 col = mix(u_spotRgb * 1.18, u_spotRgb * 0.52, clamp(d, 0.0, 1.0));
+                  gl_FragColor = vec4(col, 1.0);
+                  return;
+                }
+
+                // 9-tap soft Gaussian blur over the 4-layer swirling stack
+                float r = 0.032;
+                vec3 sum = sampleApple4Layer(uv, u_time) * 0.24;
+                sum += sampleApple4Layer(uv + vec2(r, 0.0), u_time) * 0.11;
+                sum += sampleApple4Layer(uv - vec2(r, 0.0), u_time) * 0.11;
+                sum += sampleApple4Layer(uv + vec2(0.0, r), u_time) * 0.11;
+                sum += sampleApple4Layer(uv - vec2(0.0, r), u_time) * 0.11;
+                sum += sampleApple4Layer(uv + vec2(r, r) * 0.75, u_time) * 0.08;
+                sum += sampleApple4Layer(uv + vec2(-r, r) * 0.75, u_time) * 0.08;
+                sum += sampleApple4Layer(uv + vec2(r, -r) * 0.75, u_time) * 0.08;
+                sum += sampleApple4Layer(uv + vec2(-r, -r) * 0.75, u_time) * 0.08;
+
+                // 1.52x saturation boost
+                float lum = dot(sum, vec3(0.2126, 0.7152, 0.0722));
+                vec3 sat = mix(vec3(lum), sum, 1.52);
+
+                // Lift slightly on very dark covers so swirl motion stays visible
+                if (u_p85 < 0.22) {
+                  sat = sat * 1.25 + vec3(0.04);
+                }
+
+                // Directional horizontal contrast scrim based on 85th-percentile peak luminance:
+                // Lighter over left album art (0.14), denser behind right lyrics column (0.34 - 0.50)
+                float rightScrim = mix(0.32, 0.52, clamp((u_p85 - 0.20) / 0.55, 0.0, 1.0));
+                float leftScrim = mix(0.12, 0.22, clamp((u_p85 - 0.25) / 0.55, 0.0, 1.0));
+                float dirFactor = smoothstep(0.18, 0.62, uv.x);
+                float scrim = mix(leftScrim, rightScrim, dirFactor);
+
+                vec3 finalCol = clamp(sat, 0.0, 1.0) * (1.0 - scrim);
+                gl_FragColor = vec4(finalCol, 1.0);
+              }
+            `;
+
+            const compile = (type, src) => {
+              const s = gl.createShader(type);
+              gl.shaderSource(s, src);
+              gl.compileShader(s);
+              if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+              return s;
+            };
+            const prog = gl.createProgram();
+            gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+            gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('Link failed');
+            gl.useProgram(prog);
+
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+            const loc = gl.getAttribLocation(prog, 'a_pos');
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+            const makeTex = () => {
+              const tx = gl.createTexture();
+              gl.bindTexture(gl.TEXTURE_2D, tx);
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 32, 64, 255]));
+              return tx;
+            };
+
+            this.gl = gl;
+            this.prog = prog;
+            this.texPrev = makeTex();
+            this.texCurr = makeTex();
+            this.u = {
+              prev: gl.getUniformLocation(prog, 'u_prev'),
+              curr: gl.getUniformLocation(prog, 'u_curr'),
+              mix: gl.getUniformLocation(prog, 'u_mix'),
+              time: gl.getUniformLocation(prog, 'u_time'),
+              energy: gl.getUniformLocation(prog, 'u_energy'),
+              p85: gl.getUniformLocation(prog, 'u_p85'),
+              mode: gl.getUniformLocation(prog, 'u_mode'),
+              spotRgb: gl.getUniformLocation(prog, 'u_spotRgb')
+            };
+            gl.uniform1i(this.u.prev, 0);
+            gl.uniform1i(this.u.curr, 1);
+          } catch (_) {
+            this.gl = null;
+            this.fallback2D = true;
+          }
+        },
+
+        setCoverImage(img) {
+          // Compute 85th-percentile (peak) luminance on 32x32 sample canvas
           try {
             const c = document.createElement('canvas');
             c.width = 32; c.height = 32;
             const ctx = c.getContext('2d');
             ctx.drawImage(img, 0, 0, 32, 32);
             const data = ctx.getImageData(0, 0, 32, 32).data;
-
-            // Sample 4 quadrants (TL, TR, BL, BR)
-            const quads = [
-              { x0: 0, x1: 16, y0: 0, y1: 16 },
-              { x0: 16, x1: 32, y0: 0, y1: 16 },
-              { x0: 0, x1: 16, y0: 16, y1: 32 },
-              { x0: 16, x1: 32, y0: 16, y1: 32 }
-            ];
-            const rawColors = quads.map(({ x0, x1, y0, y1 }) => {
-              let rS = 0, gS = 0, bS = 0, wS = 0;
-              for (let y = y0; y < y1; y++) {
-                for (let x = x0; x < x1; x++) {
-                  const idx = (y * 32 + x) * 4;
-                  const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-                  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-                  const sat = max === 0 ? 0 : (max - min) / max;
-                  const w = 0.35 + sat * sat * 2.4;
-                  rS += r * w; gS += g * w; bS += b * w; wS += w;
-                }
-              }
-              const r = wS ? rS / wS : 40, g = wS ? gS / wS : 60, b = wS ? bS / wS : 110;
-              return boostRgbSaturation(r, g, b, 1.42);
-            });
-
-            // Compute average relative luminance (0..1)
-            const lums = rawColors.map(([r, g, b]) => relativeLuminance(r, g, b));
-            const avgLum = lums.reduce((a, b) => a + b, 0) / 4;
-
-            // Darkest color as base fill
-            let darkestIdx = 0;
-            for (let i = 1; i < 4; i++) if (lums[i] < lums[darkestIdx]) darkestIdx = i;
-            const [br, bg, bb] = rawColors[darkestIdx];
-            const baseRgb = [Math.round(br * 0.42), Math.round(bg * 0.42), Math.round(bb * 0.42)];
-
-            // Lift orb brightness on very dark covers so motion stays rich and visible
-            const lift = avgLum < 0.18 ? 1.55 : avgLum < 0.28 ? 1.2 : 1.0;
-            const orbs = rawColors.map(([r, g, b]) => [
-              Math.min(255, Math.round(r * lift + (avgLum < 0.18 ? 22 : 0))),
-              Math.min(255, Math.round(g * lift + (avgLum < 0.18 ? 22 : 0))),
-              Math.min(255, Math.round(b * lift + (avgLum < 0.18 ? 28 : 0)))
-            ]);
-
-            // Adaptive contrast scrim
-            let scrimAlpha = 0.32;
-            if (avgLum > 0.45) {
-              scrimAlpha = Math.min(0.58, 0.45 + (avgLum - 0.45) * 0.35);
-            } else if (avgLum < 0.18) {
-              scrimAlpha = Math.max(0.15, 0.22 - (0.18 - avgLum) * 0.4);
-            } else {
-              const t = (avgLum - 0.18) / (0.45 - 0.18);
-              scrimAlpha = 0.22 + t * (0.45 - 0.22);
+            const lums = new Float32Array(1024);
+            for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+              lums[p] = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
             }
-
-            state.ambientPalette = { baseRgb, orbs, avgLum, scrimAlpha };
+            lums.sort();
+            state.p85Lum = lums[Math.floor(1024 * 0.85)] || 0.25;
           } catch (_) {
-            state.ambientPalette = null;
+            state.p85Lum = 0.25;
           }
-        };
-        img.onerror = () => { state.ambientPalette = null; };
+
+          this.init();
+          this.prevImg = this.currImg || img;
+          this.currImg = img;
+          this.crossfadeStart = performance.now();
+
+          if (this.gl) {
+            const gl = this.gl;
+            // Rasterize into a 256x256 2D canvas so SVG data URIs and all image formats upload cleanly to WebGL
+            if (!this._uploadCanvas) {
+              this._uploadCanvas = document.createElement('canvas');
+              this._uploadCanvas.width = 256;
+              this._uploadCanvas.height = 256;
+            }
+            const uCtx = this._uploadCanvas.getContext('2d');
+            uCtx.fillStyle = state.activeBgHex || '#153463';
+            uCtx.fillRect(0, 0, 256, 256);
+            try {
+              const w = img && (img.naturalWidth || img.width || 0);
+              const h = img && (img.naturalHeight || img.height || 0);
+              if (img && (img.complete !== false) && w > 0 && h > 0) {
+                uCtx.drawImage(img, 0, 0, 256, 256);
+              }
+            } catch (_) {}
+            // Swap prev <- curr, then upload new cover to curr
+            if (this.hasCurr) {
+              const tmp = this.texPrev;
+              this.texPrev = this.texCurr;
+              this.texCurr = tmp;
+            }
+            gl.bindTexture(gl.TEXTURE_2D, this.texCurr);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this._uploadCanvas);
+            if (!this.hasCurr) {
+              gl.bindTexture(gl.TEXTURE_2D, this.texPrev);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this._uploadCanvas);
+              this.hasCurr = true;
+            }
+          }
+        },
+
+        render(dtSec) {
+          const canvas = document.getElementById('npAmbientCanvas');
+          if (!canvas || state.lightweightMode) return;
+          this.init();
+
+          const speedMult = state.isPlaying ? 1.0 : 0.22;
+          state.ambientPhase += dtSec * speedMult;
+          const t = state.ambientPhase;
+          const cfRaw = Math.min(1, Math.max(0, (performance.now() - this.crossfadeStart) / this.crossfadeMs));
+          const cfMix = cfRaw * cfRaw * (3 - 2 * cfRaw);
+
+          if (this.gl) {
+            const gl = this.gl;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.useProgram(this.prog);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, this.texPrev);
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, this.texCurr);
+            gl.uniform1f(this.u.mix, cfMix);
+            gl.uniform1f(this.u.time, t);
+            gl.uniform1f(this.u.energy, state.audioEnergy || 0);
+            gl.uniform1f(this.u.p85, state.p85Lum || 0.25);
+            gl.uniform1i(this.u.mode, state.npTheme === 'apple' ? 0 : 1);
+            const sRgb = hexToRgb(state.activeBgHex || '#153463');
+            gl.uniform3f(this.u.spotRgb, sRgb.r / 255, sRgb.g / 255, sRgb.b / 255);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            return;
+          }
+
+          // 2D Canvas Fallback (160x160 rotating 4 artwork copies at 0.22-0.38 rad/s)
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          const W = canvas.width, H = canvas.height;
+          ctx.save();
+          if (state.npTheme === 'apple' && this.currImg) {
+            ctx.fillStyle = '#14161a';
+            ctx.fillRect(0, 0, W, H);
+            ctx.filter = 'blur(18px) saturate(1.5)';
+            const draw4 = (img, alpha) => {
+              if (!img || alpha <= 0.01) return;
+              const layers = [
+                { s: 1.25, a: t * 0.22, ox: 0, oy: 0, al: 1.0 },
+                { s: 0.80, a: -t * 0.26, ox: 0, oy: 0, al: 0.65 },
+                { s: 0.50, a: t * 0.34, ox: Math.cos(t * 0.34) * W * 0.22, oy: Math.sin(t * 0.34) * H * 0.22, al: 0.55 },
+                { s: 0.25, a: -t * 0.38, ox: Math.sin(t * 0.44) * W * 0.26, oy: Math.cos(t * 0.38) * H * 0.26, al: 0.45 }
+              ];
+              for (const L of layers) {
+                ctx.save();
+                ctx.globalAlpha = alpha * L.al;
+                ctx.translate(W * 0.5 + L.ox, H * 0.5 + L.oy);
+                ctx.rotate(L.a);
+                const sz = W * L.s;
+                ctx.drawImage(img, -sz * 0.5, -sz * 0.5, sz, sz);
+                ctx.restore();
+              }
+            };
+            if (cfMix < 0.99 && this.prevImg) draw4(this.prevImg, 1 - cfMix);
+            draw4(this.currImg, cfMix);
+            ctx.filter = 'none';
+            // Directional horizontal scrim based on p85Lum
+            const rightScrim = Math.min(0.52, Math.max(0.32, 0.32 + ((state.p85Lum - 0.2) / 0.55) * 0.2));
+            const grad = ctx.createLinearGradient(0, 0, W, 0);
+            grad.addColorStop(0, 'rgba(0,0,0,0.14)');
+            grad.addColorStop(0.55, `rgba(0,0,0,${rightScrim.toFixed(2)})`);
+            grad.addColorStop(1, `rgba(0,0,0,${rightScrim.toFixed(2)})`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+          } else {
+            const grad = ctx.createRadialGradient(W * 0.28, H * 0.22, 20, W * 0.5, H * 0.55, W * 0.92);
+            grad.addColorStop(0, adjustHex(state.activeBgHex, 1.24));
+            grad.addColorStop(0.55, adjustHex(state.activeBgHex, 0.95));
+            grad.addColorStop(1, adjustHex(state.activeBgHex, 0.62));
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+          }
+          ctx.restore();
+        }
+      };
+
+      function buildAppleBlurredBackdrop(imgSrc) {
+        if (!imgSrc) return;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => AmbientWebGL.setCoverImage(img);
         img.src = imgSrc;
       }
 
@@ -3659,6 +4053,21 @@
         return 0;
       }
 
+      function resolveLyricsFontSpec(isApple, isMobile, isFs) {
+        const choice = state.lyricFontFamily || 'auto';
+        const effective = choice === 'auto' ? (isApple ? 'satoshi' : 'figtree') : choice;
+        const trackingBase = isFs ? '-0.026em' : isMobile ? '-0.018em' : '-0.022em';
+        const specs = {
+          satoshi: { family: '"Satoshi", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif', weight: '700', tracking: isFs ? '-0.026em' : '-0.025em' },
+          figtree: { family: '"Figtree", "Plus Jakarta Sans", "Inter", sans-serif', weight: '700', tracking: '-0.02em' },
+          jakarta: { family: '"Plus Jakarta Sans", "Inter", sans-serif', weight: '700', tracking: '-0.02em' },
+          geist: { family: '"Geist", "Inter", sans-serif', weight: isFs ? '600' : '700', tracking: '-0.025em' },
+          switzer: { family: '"Switzer", "Inter", sans-serif', weight: isFs ? '600' : '700', tracking: '-0.02em' },
+          fraunces: { family: '"Fraunces", Georgia, serif', weight: '600', tracking: '-0.015em' }
+        };
+        return specs[effective] || { family: '"Inter", sans-serif', weight: '700', tracking: trackingBase };
+      }
+
       function wrapCanvasWords(ctx, words, maxWidth, effectiveSpaceW) {
         const rows = [];
         let row = [], rowW = 0;
@@ -3680,120 +4089,78 @@
       }
 
       function renderAmbientBackdrop(dtSec) {
-        const bgCanvas = document.getElementById('npAmbientCanvas');
-        if (!bgCanvas || state.lightweightMode) return;
-        const ctx = bgCanvas.getContext('2d');
-        const W = bgCanvas.width, H = bgCanvas.height;
-
-        // Smooth continuous animation clock (slows gently when paused instead of freezing)
-        const speedMult = state.isPlaying ? 1.0 : 0.22;
-        state.ambientPhase += dtSec * speedMult;
-        const t = state.ambientPhase;
-        const pulse = 1 + (state.audioEnergy || 0) * 0.18;
-
-        ctx.save();
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-
-        if (state.npTheme === 'apple') {
-          const pal = state.ambientPalette || {
-            baseRgb: [14, 24, 48],
-            orbs: [[59, 130, 246], [99, 102, 241], [14, 165, 233], [168, 85, 247]],
-            scrimAlpha: 0.26
-          };
-          const [br, bg, bb] = pal.baseRgb;
-          ctx.fillStyle = `rgb(${br}, ${bg}, ${bb})`;
-          ctx.fillRect(0, 0, W, H);
-
-          // 4 Lissajous orbs with 38-44% travel radius & subtle audio-reactive scale pulse
-          const orbDefs = [
-            { fx: 0.45, fy: 0.37, px: 0.0, py: 0.4, rx: 0.42, ry: 0.38, rad: 0.72, alpha: 0.86, screen: false },
-            { fx: 0.33, fy: 0.49, px: 1.7, py: 2.3, rx: 0.40, ry: 0.42, rad: 0.68, alpha: 0.80, screen: false },
-            { fx: 0.52, fy: 0.41, px: 3.1, py: 1.1, rx: 0.44, ry: 0.36, rad: 0.64, alpha: 0.58, screen: true },
-            { fx: 0.39, fy: 0.56, px: 4.5, py: 3.8, rx: 0.38, ry: 0.44, rad: 0.60, alpha: 0.50, screen: true }
-          ];
-
-          orbDefs.forEach((def, idx) => {
-            const [r, g, b] = pal.orbs[idx % pal.orbs.length];
-            const cx = W * (0.5 + Math.sin(t * def.fx + def.px) * def.rx);
-            const cy = H * (0.5 + Math.cos(t * def.fy + def.py) * def.ry);
-            const radius = Math.max(W, H) * def.rad * pulse;
-
-            ctx.save();
-            ctx.globalCompositeOperation = def.screen ? 'screen' : 'source-over';
-            const grad = ctx.createRadialGradient(cx, cy, radius * 0.05, cx, cy, radius);
-            grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${def.alpha})`);
-            grad.addColorStop(0.52, `rgba(${r}, ${g}, ${b}, ${(def.alpha * 0.45).toFixed(3)})`);
-            grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, W, H);
-            ctx.restore();
-          });
-
-          // Adaptive contrast scrim based on cover luminance
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.fillStyle = `rgba(6, 8, 14, ${pal.scrimAlpha.toFixed(3)})`;
-          ctx.fillRect(0, 0, W, H);
-        } else {
-          // Spotify Card Radial Vignette
-          const grad = ctx.createRadialGradient(W * 0.28, H * 0.22, 20, W * 0.5, H * 0.55, W * 0.92);
-          grad.addColorStop(0, adjustHex(state.activeBgHex, 1.24));
-          grad.addColorStop(0.55, adjustHex(state.activeBgHex, 0.95));
-          grad.addColorStop(1, adjustHex(state.activeBgHex, 0.62));
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, W, H);
-        }
-        ctx.restore();
+        AmbientWebGL.render(dtSec);
       }
 
       function renderLyricCanvasFrame(dtSec) {
         const lCanvas = document.getElementById('npLyricsCanvas');
         if (!lCanvas || !state.nowPlayingOpen) return;
-        const rect = lCanvas.getBoundingClientRect();
+
+        // Zero-flicker resize: apply pending ResizeObserver dimensions right before drawing
         const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const W = Math.max(100, Math.round(rect.width * dpr));
-        const H = Math.max(100, Math.round(rect.height * dpr));
+        let W = pendingCanvasW, H = pendingCanvasH;
+        if (!W || !H) {
+          const rect = lCanvas.getBoundingClientRect();
+          W = Math.max(100, Math.round(rect.width * dpr));
+          H = Math.max(100, Math.round(rect.height * dpr));
+        }
         if (lCanvas.width !== W || lCanvas.height !== H) {
-          lCanvas.width = W; lCanvas.height = H;
+          lCanvas.width = W;
+          lCanvas.height = H;
           cachedLyricsLayout = null;
         }
         const ctx = lCanvas.getContext('2d');
         ctx.clearRect(0, 0, W, H);
 
         if (!parsedActiveLyrics.length) {
-          ctx.fillStyle = 'rgba(255,255,255,0.72)';
-          ctx.font = `700 ${20 * dpr}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif`;
+          ctx.fillStyle = 'rgba(255,255,255,0.74)';
+          ctx.font = `700 ${20 * dpr}px "Satoshi", -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
           ctx.textAlign = 'center';
           ctx.fillText('No synced lyrics cached yet', W * 0.5, H * 0.45);
-          ctx.fillStyle = 'rgba(255,255,255,0.46)';
-          ctx.font = `500 ${14 * dpr}px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif`;
+          ctx.fillStyle = 'rgba(255,255,255,0.48)';
+          ctx.font = `500 ${14 * dpr}px "Inter", sans-serif`;
           ctx.fillText('Click "Fetch / Edit" above or open Lyrics Studio to bulk-fetch lyrics.', W * 0.5, H * 0.45 + 30 * dpr);
           return;
         }
 
+        const cssW = W / dpr;
+        const isMobile = window.innerWidth < 740;
+        const isFs = state.isImmersiveFullscreen;
         const isApple = state.npTheme === 'apple';
-        const padX = 16 * dpr;
-        const contentW = W - padX * 2;
-        const fSize = state.lyricFontSize * dpr;
-        const rowH = fSize * (isApple ? 1.22 : 1.26);
-        const lineGap = (state.lineGapPx || 24) * dpr;
-        const wordSpacing = (state.wordSpacingPx || 0) * dpr;
-        const layoutKey = `${W}|${fSize}|${state.lineGapPx}|${state.wordSpacingPx}|${state.npTheme}|${parsedActiveLyrics.length}|${state.currentTrackId}`;
+        const padX = (isMobile ? 12 : 18) * dpr;
 
-        ctx.font = isApple
-          ? `700 ${fSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif`
-          : `700 ${fSize}px "Plus Jakarta Sans", "Montserrat", "Inter", "Segoe UI", sans-serif`;
-        if ('letterSpacing' in ctx) {
-          ctx.letterSpacing = isApple ? '-0.022em' : '-0.015em';
-        }
+        // Responsive Typography Blueprint
+        const baseFontPx = isMobile ? Math.min(28, Math.max(22, state.lyricFontSize * 0.78))
+          : isFs ? Math.min(56, Math.max(40, state.lyricFontSize * 1.28))
+          : state.lyricFontSize;
+        const fSize = baseFontPx * dpr;
+        const wrapLead = isFs ? Math.max(1.12, state.wrapLeading - 0.03) : state.wrapLeading;
+        const rowH = fSize * wrapLead;
+        const lineGap = (isMobile ? Math.max(16, state.lineGapPx * 0.75) : isFs ? state.lineGapPx * 1.3 : state.lineGapPx) * dpr;
+        const stanzaBonus = (isMobile ? 16 : isFs ? 30 : 22) * dpr;
+        const wordSpacing = (state.wordSpacingPx || 0) * dpr;
+        const fontSpec = resolveLyricsFontSpec(isApple, isMobile, isFs);
+
+        // Max measure cap (24-30ch windowed ~740px, 22-28ch fullscreen ~1040px) + 1.05 scale headroom
+        const maxMeasurePx = (isMobile ? cssW : isFs ? Math.min(cssW, 1040) : Math.min(cssW, 740)) * dpr;
+        const contentW = Math.max(120 * dpr, maxMeasurePx - padX * 2);
+
+        const layoutKey = `${W}|${fSize.toFixed(1)}|${wrapLead.toFixed(2)}|${lineGap.toFixed(1)}|${wordSpacing.toFixed(1)}|${fontSpec.family}|${state.npTheme}|${isFs ? 1 : 0}|${parsedActiveLyrics.length}|${state.currentTrackId}`;
+
+        ctx.font = `${fontSpec.weight} ${fSize}px ${fontSpec.family}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = fontSpec.tracking;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
 
         if (!cachedLyricsLayout || cachedLyricsLayoutKey !== layoutKey) {
           const effectiveSpaceW = Math.max(2 * dpr, ctx.measureText(' ').width + wordSpacing);
-          const safeW = contentW / 1.04;
+          const safeW = contentW / 1.05;
           let yCur = 24 * dpr;
-          const laidOut = parsedActiveLyrics.map(line => {
+          const laidOut = parsedActiveLyrics.map((line, i) => {
+            if (i > 0) {
+              const prevEnd = parsedActiveLyrics[i - 1].end || parsedActiveLyrics[i - 1].start;
+              if (line.start - prevEnd > 4.0) yCur += stanzaBonus;
+            }
             const rows = wrapCanvasWords(ctx, line.words, safeW, effectiveSpaceW);
             const height = rows.length * rowH;
             const item = { line, rows, height, y: yCur };
@@ -3815,8 +4182,17 @@
           else break;
         }
 
+        const targetBottomInset = isFs ? (state.controlsHidden ? 24 * dpr : 92 * dpr) : 0;
+        const insetLerp = 1 - Math.pow(0.86, Math.max(0.004, Math.min(0.1, dtSec)) * 60);
+        state.bottomSafeInset += (targetBottomInset - state.bottomSafeInset) * insetLerp;
+        const lyricViewportH = Math.max(120 * dpr, H - state.bottomSafeInset);
+
+        const activeScaleMax = isMobile ? 0.02 : isFs ? 0.045 : 0.035;
+        const yLiftMax = (isMobile ? 1.5 : isFs ? 3.5 : 2.5) * dpr;
+
         if (state.npMotion === 'scroll') {
-          const focalY = H * 0.36;
+          const focalRatio = isMobile ? 0.34 : isFs ? 0.42 : 0.36;
+          const focalY = lyricViewportH * focalRatio;
           if (!userScrollingLyrics) {
             if (anchorIdx >= 0 && laidOut[anchorIdx]) {
               state.targetScrollY = Math.max(0, laidOut[anchorIdx].y + laidOut[anchorIdx].height * 0.5 - focalY);
@@ -3839,11 +4215,23 @@
             if (baseY + item.height < -100 * dpr || baseY > H + 100 * dpr) continue;
 
             const activeBlend = getLineGlowEnvelope(item.line, t);
-            const lineDist = anchorIdx >= 0 ? Math.abs(idx - anchorIdx) : idx;
-            const baseDepth = isApple ? Math.max(0.42, 1 - lineDist * 0.14) : 1;
-            const depthFade = baseDepth + (1 - baseDepth) * activeBlend;
-            const lineScale = 1.0 + activeBlend * (isApple ? 0.035 : 0.015);
-            const restAlpha = t > item.line.end ? 0.42 : 0.28;
+            const relPos = anchorIdx >= 0 ? idx - anchorIdx : idx;
+            const absDist = Math.abs(relPos);
+
+            // Active vs. Inactive Visual Hierarchy
+            let restAlpha = 0.28;
+            if (absDist === 1) restAlpha = 0.46;
+            else if (relPos <= -2) restAlpha = 0.22;
+            else if (relPos >= 2) restAlpha = 0.28;
+
+            let blurPx = 0;
+            if (isApple && !state.lightweightMode && activeBlend < 0.85) {
+              if (absDist === 1) blurPx = 0.6 * (1 - activeBlend);
+              else if (relPos <= -2) blurPx = 1.6 * (1 - activeBlend);
+              else if (relPos >= 2) blurPx = 1.4 * (1 - activeBlend);
+            }
+
+            const lineScale = 1.0 + activeBlend * (isApple ? activeScaleMax : activeScaleMax * 0.5);
 
             for (let rIdx = 0; rIdx < item.rows.length; rIdx++) {
               const row = item.rows[rIdx];
@@ -3856,6 +4244,7 @@
               ctx.save();
               ctx.translate(padX, drawY);
               ctx.scale(lineScale, lineScale);
+              if (blurPx > 0.15) ctx.filter = `blur(${(blurPx * dpr).toFixed(2)}px)`;
               let xCur = 0;
               for (const w of row) {
                 let alpha = restAlpha, glow = 0, yLift = 0;
@@ -3869,17 +4258,17 @@
                     const wEnter = smoothstep((t - (w.start - Math.min(0.04, wFade * 0.25))) / wFade);
                     const wOut = t <= w.end ? 1 : (1 - smoothstep((t - w.end) / 0.28));
                     const peak = wEnter * wOut;
-                    const baseLA = restAlpha + (0.40 - restAlpha) * activeBlend;
-                    const sungA = baseLA + (0.98 - baseLA) * wEnter;
+                    const unsungA = 0.42;
+                    const sungA = unsungA + (1.0 - unsungA) * wEnter;
                     alpha = restAlpha + (sungA - restAlpha) * activeBlend;
                     glow = state.glowStrength * peak * activeBlend;
-                    yLift = -3.0 * dpr * peak * activeBlend;
+                    yLift = -yLiftMax * peak * activeBlend;
                   }
                 }
-                const finalA = Math.max(0, Math.min(1, alpha * edgeAlpha * depthFade));
+                const finalA = Math.max(0, Math.min(1, alpha * edgeAlpha));
                 if (glow > 1 && finalA > 0.22 && !state.lightweightMode) {
-                  const haloA = Math.min(0.32, (glow / 100) * 0.28 * finalA);
-                  const sp = (1.5 + (glow / 100) * 2.5) * dpr;
+                  const haloA = Math.min(0.30, (glow / 100) * 0.28 * finalA);
+                  const sp = (2.0 + (glow / 100) * 2.0) * dpr;
                   ctx.fillStyle = `rgba(255,255,255,${haloA.toFixed(3)})`;
                   ctx.fillText(w.text, xCur - sp, yLift);
                   ctx.fillText(w.text, xCur + sp, yLift);
@@ -3900,11 +4289,11 @@
           const startL = Math.floor(safeIdx / pageSize) * pageSize;
           const pageItems = laidOut.slice(startL, startL + pageSize);
           const totalPageH = pageItems.reduce((a, it) => a + it.height + lineGap * 0.7, 0) - lineGap * 0.7;
-          let yCur = Math.max(20 * dpr, (H - totalPageH) * 0.45);
+          let yCur = Math.max(20 * dpr, (lyricViewportH - totalPageH) * 0.45);
 
           for (const item of pageItems) {
             const activeBlend = getLineGlowEnvelope(item.line, t);
-            const restAlpha = t > item.line.end ? 0.72 : 0.42;
+            const restAlpha = t > item.line.end ? 0.62 : 0.42;
             for (let rIdx = 0; rIdx < item.rows.length; rIdx++) {
               const row = item.rows[rIdx];
               const drawY = yCur + (rIdx + 1) * rowH - (rowH - fSize) * 0.35;
@@ -3921,14 +4310,14 @@
                     const wEnter = smoothstep((t - (w.start - 0.03)) / wFade);
                     const wOut = t <= w.end ? 1 : (1 - smoothstep((t - w.end) / 0.28));
                     const peak = wEnter * wOut;
-                    alpha = restAlpha + ((restAlpha + (1.0 - restAlpha) * wEnter) - restAlpha) * activeBlend;
+                    alpha = restAlpha + ((0.42 + 0.58 * wEnter) - restAlpha) * activeBlend;
                     glow = state.glowStrength * peak * activeBlend;
-                    yLift = -2.8 * dpr * peak * activeBlend;
+                    yLift = -yLiftMax * peak * activeBlend;
                   }
                 }
                 if (glow > 1 && alpha > 0.25 && !state.lightweightMode) {
                   const haloA = Math.min(0.30, (glow / 100) * 0.26 * alpha);
-                  const sp = (1.5 + (glow / 100) * 2.4) * dpr;
+                  const sp = (2.0 + (glow / 100) * 2.0) * dpr;
                   ctx.fillStyle = `rgba(255,255,255,${haloA.toFixed(3)})`;
                   ctx.fillText(w.text, xCur - sp, drawY + yLift);
                   ctx.fillText(w.text, xCur + sp, drawY + yLift);
@@ -4411,12 +4800,25 @@
           if (vc) scrollPositions.set(getViewKey(), vc.scrollTop);
           state.musicTab = tab.dataset.tab;
           renderCurrentView();
-          if (vc) vc.scrollTop = scrollPositions.get(getViewKey()) || 0;
+          if (vc) {
+            const targetTop = scrollPositions.get(getViewKey()) || 0;
+            requestAnimationFrame(() => { vc.scrollTop = targetTop; });
+          }
         }));
         document.getElementById('btnAddFolder')?.addEventListener('click', triggerAddFolder);
         document.getElementById('btnShufflePlay')?.addEventListener('click', () => shuffleAndPlay(filtered.map(t => t.id)));
-        document.getElementById('selectSort')?.addEventListener('change', (e) => { state.sortBy = e.target.value; renderCurrentView(); });
-        document.getElementById('selectGenre')?.addEventListener('change', (e) => { state.genreFilter = e.target.value; renderCurrentView(); });
+        document.getElementById('selectSort')?.addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderCurrentView();
+          const vc = document.getElementById('viewContainer');
+          if (vc) vc.scrollTop = 0;
+        });
+        document.getElementById('selectGenre')?.addEventListener('change', (e) => {
+          state.genreFilter = e.target.value;
+          renderCurrentView();
+          const vc = document.getElementById('viewContainer');
+          if (vc) vc.scrollTop = 0;
+        });
 
         if (state.musicTab === 'songs') bindSongRowEvents(container, filtered.map(t => t.id));
         else if (state.musicTab === 'albums') {
@@ -5080,7 +5482,7 @@
           <div class="panel-card">
             <h3>Keyboard Shortcuts</h3>
             <p class="desc" style="margin-bottom:0;">
-              <strong>Space</strong> Play/Pause &nbsp;•&nbsp; <strong>L</strong> Now Playing Lyrics &nbsp;•&nbsp; <strong>Esc</strong> Close &nbsp;•&nbsp;
+              <strong>Space</strong> Play/Pause &nbsp;•&nbsp; <strong>L</strong> Now Playing Lyrics &nbsp;•&nbsp; <strong>F</strong> Cinema Fullscreen &nbsp;•&nbsp; <strong>Esc</strong> Exit &nbsp;•&nbsp;
               <strong>←/→</strong> Seek ±5s &nbsp;•&nbsp; <strong>Ctrl+←/→</strong> Prev/Next &nbsp;•&nbsp; <strong>S</strong> Shuffle &nbsp;•&nbsp;
               <strong>R</strong> Repeat &nbsp;•&nbsp; <strong>M</strong> Mute &nbsp;•&nbsp; <strong>Ctrl+E</strong> Search
             </p>
@@ -5405,7 +5807,7 @@
           URL.revokeObjectURL(a.href);
           showToast('Downloaded manifest.json.');
         } else if (which === 'sw') {
-          const swCode = `const CACHE = 'wmp-pwa-v1.0.0';
+          const swCode = `const CACHE = 'wmp-pwa-v1.2.0';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const API_BYPASS = ['api.github.com', 'clashgram.org', 'lrclib.net', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
 
@@ -5790,6 +6192,8 @@ self.addEventListener('fetch', (e) => {
           if (savedPlayback.npTheme) state.npTheme = savedPlayback.npTheme;
           if (savedPlayback.npMotion) state.npMotion = savedPlayback.npMotion;
           if (savedPlayback.npHighlight) state.npHighlight = savedPlayback.npHighlight;
+          if (savedPlayback.lyricFontFamily) state.lyricFontFamily = savedPlayback.lyricFontFamily;
+          if (typeof savedPlayback.wrapLeading === 'number') state.wrapLeading = savedPlayback.wrapLeading;
           if (typeof savedPlayback.lineGapPx === 'number') state.lineGapPx = savedPlayback.lineGapPx;
           if (typeof savedPlayback.wordSpacingPx === 'number') state.wordSpacingPx = savedPlayback.wordSpacingPx;
         }
@@ -5818,6 +6222,8 @@ self.addEventListener('fetch', (e) => {
             if (target === 'playlists' && state.nav === 'playlists') {
               state.playlistsExpanded = !state.playlistsExpanded;
               renderPlaylistSidebar();
+            } else if (target === state.nav && !state.detailKey) {
+              document.getElementById('viewContainer')?.scrollTo({ top: 0, behavior: 'smooth' });
             } else {
               navigateTo(target);
             }
@@ -5834,6 +6240,8 @@ self.addEventListener('fetch', (e) => {
           state.searchQuery = e.target.value;
           if (state.nav !== 'music') navigateTo('music');
           else renderCurrentView();
+          const vc = document.getElementById('viewContainer');
+          if (vc) vc.scrollTop = 0;
         });
         document.getElementById('btnMobileMenu').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('mobile-open'));
         document.getElementById('btnMobileAdd').addEventListener('click', triggerAddFolder);
@@ -5876,9 +6284,69 @@ self.addEventListener('fetch', (e) => {
         document.getElementById('btnCloseNowPlaying').addEventListener('click', () => setNowPlaying(false));
         document.getElementById('btnMoreMenu').addEventListener('click', openMoreMenuModal);
         document.getElementById('btnFullscreen').addEventListener('click', () => {
-          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          if (state.nowPlayingOpen) toggleImmersiveFullscreen();
+          else if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
           else document.exitFullscreen?.().catch(() => {});
         });
+        document.getElementById('btnNpCinema').addEventListener('click', toggleImmersiveFullscreen);
+
+        document.addEventListener('fullscreenchange', () => {
+          if (!document.fullscreenElement && state.isImmersiveFullscreen && usedNativeFullscreen) {
+            exitImmersiveFullscreen(true);
+          }
+        });
+
+        // 2-second auto-hide activity listeners + hover-lock on player bar & top bar
+        const appShellEl = document.getElementById('appShell');
+        appShellEl.addEventListener('mousemove', (e) => {
+          if (!state.isImmersiveFullscreen) return;
+          const now = performance.now();
+          if (now - lastMouseMoveTs < 150) return;
+          if (Math.hypot(e.clientX - lastMouseX, e.clientY - lastMouseY) < 4) return;
+          lastMouseMoveTs = now;
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+          resetIdleTimer();
+        }, { passive: true });
+        appShellEl.addEventListener('mousedown', () => { if (state.isImmersiveFullscreen) resetIdleTimer(); }, { passive: true });
+        appShellEl.addEventListener('touchstart', () => { if (state.isImmersiveFullscreen) resetIdleTimer(); }, { passive: true });
+        appShellEl.addEventListener('keydown', () => { if (state.isImmersiveFullscreen) resetIdleTimer(); }, { passive: true });
+
+        ['playerBar', 'nowPlayingOverlay'].forEach(() => {});
+        const lockEls = [document.getElementById('playerBar'), document.querySelector('.np-topbar')].filter(Boolean);
+        lockEls.forEach(el => {
+          el.addEventListener('mouseenter', () => { isHoveringControls = true; if (state.isImmersiveFullscreen) resetIdleTimer(); });
+          el.addEventListener('mouseleave', () => { isHoveringControls = false; if (state.isImmersiveFullscreen) resetIdleTimer(); });
+          el.addEventListener('focusin', () => { isHoveringControls = true; if (state.isImmersiveFullscreen) resetIdleTimer(); });
+          el.addEventListener('focusout', () => { isHoveringControls = false; if (state.isImmersiveFullscreen) resetIdleTimer(); });
+        });
+
+        // Lock auto-hide while actively scrubbing seek or volume sliders
+        ['seekSlider', 'volSlider'].forEach(id => {
+          const el = document.getElementById(id);
+          el?.addEventListener('pointerdown', () => { isScrubbing = true; if (state.isImmersiveFullscreen) resetIdleTimer(); });
+        });
+        window.addEventListener('pointerup', () => { if (isScrubbing) { isScrubbing = false; if (state.isImmersiveFullscreen) resetIdleTimer(); } });
+        window.addEventListener('pointercancel', () => { if (isScrubbing) { isScrubbing = false; if (state.isImmersiveFullscreen) resetIdleTimer(); } });
+
+        // Zero-flicker ResizeObserver: store pending DPR dimensions and apply inside rAF right before drawing
+        const lyricsStageEl = document.getElementById('npLyricsStage');
+        if (lyricsStageEl && 'ResizeObserver' in window) {
+          new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (!entry) return;
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            if (entry.devicePixelContentBoxSize && entry.devicePixelContentBoxSize[0]) {
+              const box = entry.devicePixelContentBoxSize[0];
+              const ratio = Math.min(1, 2 / (window.devicePixelRatio || 1));
+              pendingCanvasW = Math.max(100, Math.round(box.inlineSize * ratio));
+              pendingCanvasH = Math.max(100, Math.round(box.blockSize * ratio));
+            } else {
+              pendingCanvasW = Math.max(100, Math.round(entry.contentRect.width * dpr));
+              pendingCanvasH = Math.max(100, Math.round(entry.contentRect.height * dpr));
+            }
+          }).observe(lyricsStageEl);
+        }
 
         const btnTheme = document.getElementById('btnNpTheme');
         btnTheme.textContent = state.npTheme === 'apple' ? 'Apple Music' : 'Spotify Card';
@@ -5969,8 +6437,31 @@ self.addEventListener('fetch', (e) => {
           persistPlaybackProgress(true);
         });
 
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(() => { cachedLyricsLayout = null; });
+        const selFont = document.getElementById('npSelectFont');
+        if (selFont) {
+          selFont.value = state.lyricFontFamily || 'auto';
+          selFont.addEventListener('change', (e) => {
+            state.lyricFontFamily = e.target.value;
+            cachedLyricsLayout = null;
+            persistPlaybackProgress(true);
+          });
+        }
+
+        const sliderWrapLead = document.getElementById('npSliderWrapLead');
+        if (sliderWrapLead) {
+          sliderWrapLead.value = state.wrapLeading;
+          document.getElementById('npValWrapLead').textContent = `${state.wrapLeading.toFixed(2)}×`;
+          sliderWrapLead.addEventListener('input', (e) => {
+            state.wrapLeading = Number(e.target.value);
+            document.getElementById('npValWrapLead').textContent = `${state.wrapLeading.toFixed(2)}×`;
+            cachedLyricsLayout = null;
+            persistPlaybackProgress(true);
+          });
+        }
+
+        if (document.fonts) {
+          document.fonts.ready?.then(() => { cachedLyricsLayout = null; });
+          document.fonts.addEventListener?.('loadingdone', () => { cachedLyricsLayout = null; });
         }
 
         const chkLight = document.getElementById('npCheckLightweight');
@@ -5997,7 +6488,16 @@ self.addEventListener('fetch', (e) => {
         // Interactive Canvas: Click any lyric line to seek; wheel to scroll manually
         const lCanvas = document.getElementById('npLyricsCanvas');
         const jumpBtn = document.getElementById('btnJumpCurrentLyric');
+        let wasHiddenOnPointerDown = false;
+        lCanvas.addEventListener('pointerdown', () => {
+          wasHiddenOnPointerDown = Boolean(state.isImmersiveFullscreen && state.controlsHidden);
+        }, { passive: true });
         lCanvas.addEventListener('click', (e) => {
+          if (wasHiddenOnPointerDown) {
+            wasHiddenOnPointerDown = false;
+            resetIdleTimer();
+            return;
+          }
           if (!cachedLyricsLayout || !parsedActiveLyrics.length) return;
           const rect = lCanvas.getBoundingClientRect();
           const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -6074,7 +6574,21 @@ self.addEventListener('fetch', (e) => {
             else state.isPlaying ? AudioEngine.pause() : AudioEngine.play();
           }
           else if (e.key === 'l' || e.key === 'L') setNowPlaying(!state.nowPlayingOpen);
-          else if (e.key === 'Escape') { closeModal(); if (state.nowPlayingOpen) setNowPlaying(false); }
+          else if (e.key === 'f' || e.key === 'F') {
+            if (state.nowPlayingOpen) toggleImmersiveFullscreen();
+            else enterImmersiveFullscreen();
+          }
+          else if (e.key === 'Escape') {
+            closeModal();
+            // Two-tier Esc: exit fullscreen first (or ignore if native fullscreen just exited), require second Esc to close Now Playing
+            if (state.isImmersiveFullscreen) {
+              exitImmersiveFullscreen(false);
+            } else if (performance.now() - lastFullscreenExitTs < 280) {
+              return;
+            } else if (state.nowPlayingOpen) {
+              setNowPlaying(false);
+            }
+          }
           else if (e.key === 'ArrowRight' && e.ctrlKey) { e.preventDefault(); playNext(); }
           else if (e.key === 'ArrowLeft' && e.ctrlKey) { e.preventDefault(); playPrev(); }
           else if (e.key === 'ArrowRight') AudioEngine.seek(state.currentTime + 5);

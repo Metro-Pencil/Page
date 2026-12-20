@@ -1,4 +1,4 @@
-const CACHE = 'wmp-pwa-v1.0.0';
+const CACHE = 'wmp-pwa-v1.2.0';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const API_BYPASS = ['api.github.com', 'clashgram.org', 'lrclib.net', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
 
