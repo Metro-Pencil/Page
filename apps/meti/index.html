@@ -2056,8 +2056,6 @@
         synthTimer: null,
         lastFrameTs: 0,
         currentMode: 'demo',
-        isLoadingTrack: false,
-        loadToken: 0,
 
         get activeEl() { return this.decks[this.activeDeckIdx]; },
         get standbyEl() { return this.decks[1 - this.activeDeckIdx]; },
@@ -2170,22 +2168,14 @@
         },
 
         async loadTrack(track, autoPlay, startTime = 0) {
-          const token = ++this.loadToken;
-          this.isLoadingTrack = true;
           this.stopSynth();
-          state.isPlaying = false;
           this.activeEl.pause();
-          try { this.activeEl.currentTime = 0; } catch (_) {}
 
           state.currentTrackId = track.id;
           state.duration = track.duration || 210;
-          const targetStart = Math.max(0, Math.min(startTime || 0, Math.max(0, state.duration - 1)));
-          state.currentTime = targetStart;
+          state.currentTime = Math.min(startTime, Math.max(0, state.duration - 1));
           state.activeLyricIdx = -1;
           state.activeWordIdx = -1;
-          updateTrackMetadataUI(track);
-          updatePlaybackUI();
-          renderNowPlayingLyrics(true);
 
           if (track.fileObj || track.fileHandle) {
             this.currentMode = 'file';
@@ -2201,40 +2191,25 @@
                 this.deckUrls[this.activeDeckIdx] = null;
               }
               const url = await this.resolveTrackBlobUrl(track);
-              if (token !== this.loadToken) {
-                if (url) URL.revokeObjectURL(url);
-                return;
-              }
               if (url) {
                 this.deckUrls[this.activeDeckIdx] = url;
                 this.activeEl.src = url;
-                this.activeEl.load();
               }
             }
-            if (token !== this.loadToken) return;
-            const el = this.activeEl;
-            const applyStartPos = () => {
-              if (token !== this.loadToken) return;
-              try { el.currentTime = targetStart; } catch (_) {}
-            };
-            if (el.readyState >= 1) applyStartPos();
-            else el.addEventListener('loadedmetadata', applyStartPos, { once: true });
-
-            el.playbackRate = state.playbackRate;
-            state.currentTime = targetStart;
-            this.isLoadingTrack = false;
+            this.activeEl.currentTime = state.currentTime;
+            this.activeEl.playbackRate = state.playbackRate;
             if (autoPlay) this.play();
             else { state.isPlaying = false; updatePlaybackUI(); }
           } else {
             this.currentMode = 'demo';
-            state.currentTime = targetStart;
-            this.isLoadingTrack = false;
             if (autoPlay) this.play();
             else { state.isPlaying = false; updatePlaybackUI(); }
           }
 
+          updateTrackMetadataUI(track);
+          renderNowPlayingLyrics(true);
           updateMediaSession(track);
-          persistPlaybackProgress(true);
+          persistPlaybackProgress();
         },
 
         play() {
@@ -2541,77 +2516,15 @@
       }
 
       /* ============================================================
-         8. MULTI-PROVIDER LYRICS WATERFALL ENGINE
-            (LastWave -> LRCLIB -> SimpMusic + 8s Timeout + 60s Circuit Breaker)
+         8. LRCLIB BULK LYRICS ENGINE (V2 SEARCH + WORD-SYNC + RETRY-AFTER)
          ============================================================ */
-      const LYRICS_TIMEOUT_MS = 8000;
-      const PROVIDER_COOLDOWN_MS = 60000;
-
-      const ProviderHealth = {
-        lastwave: { name: 'LastWave', failures: 0, benchedUntil: 0 },
-        lrclib: { name: 'LRCLIB', failures: 0, benchedUntil: 0 },
-        simpmusic: { name: 'SimpMusic', failures: 0, benchedUntil: 0 },
-        isAvailable(id) {
-          const p = this[id];
-          if (!p) return false;
-          if (p.benchedUntil > Date.now()) return false;
-          if (p.benchedUntil > 0 && p.benchedUntil <= Date.now()) {
-            p.benchedUntil = 0;
-            p.failures = 0;
-          }
-          return true;
-        },
-        remainingSec(id) {
-          const p = this[id];
-          return p && p.benchedUntil > Date.now() ? Math.ceil((p.benchedUntil - Date.now()) / 1000) : 0;
-        },
-        recordSuccess(id) {
-          const p = this[id];
-          if (!p) return;
-          p.failures = 0;
-          p.benchedUntil = 0;
-        },
-        recordFailure(id, isRateLimit = false, retryAfterSec = 60) {
-          const p = this[id];
-          if (!p) return false;
-          p.failures++;
-          if (isRateLimit || p.failures >= 2) {
-            const ms = isRateLimit ? Math.max(PROVIDER_COOLDOWN_MS, (retryAfterSec || 60) * 1000) : PROVIDER_COOLDOWN_MS;
-            p.benchedUntil = Date.now() + ms;
-            p.failures = 0;
-            return true; // newly benched
-          }
-          return false;
-        }
-      };
-
-      async function fetchWithTimeout(url, options = {}, timeoutMs = LYRICS_TIMEOUT_MS) {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-        try {
-          return await fetch(url, { ...options, signal: ctrl.signal });
-        } catch (err) {
-          if (err && err.name === 'AbortError') {
-            const tErr = new Error('TIMEOUT');
-            tErr.isTimeout = true;
-            throw tErr;
-          }
-          throw err;
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-
-      async function safeFetchJson(url, extraHeaders = {}, timeoutMs = LYRICS_TIMEOUT_MS) {
-        const res = await fetchWithTimeout(url, {
-          headers: { 'Accept': 'application/json', ...extraHeaders }
-        }, timeoutMs);
+      async function safeFetchJson(url) {
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
         if (res.status === 429 || res.status === 503) {
-          const retryAfter = parseInt(res.headers.get('Retry-After') || '60', 10);
+          const retryAfter = parseInt(res.headers.get('Retry-After') || '4', 10);
           const err = new Error('RATE_LIMIT');
           err.status = res.status;
-          err.isRateLimit = true;
-          err.retryAfterSec = isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 60;
+          err.retryAfterSec = isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 4;
           throw err;
         }
         const ct = (res.headers.get('content-type') || '').toLowerCase();
@@ -2619,112 +2532,13 @@
         return await res.json();
       }
 
-      function parseTtmlTime(str) {
-        if (!str) return 0;
-        const s = String(str).trim();
-        if (s.endsWith('s')) return parseFloat(s) || 0;
-        const parts = s.split(':').map(Number);
-        if (parts.length === 3) return (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
-        if (parts.length === 2) return (parts[0] || 0) * 60 + (parts[1] || 0);
-        return parseFloat(s) || 0;
-      }
-
-      function convertTtmlToEnhancedLrc(ttmlStr) {
-        if (!ttmlStr || !ttmlStr.includes('<p')) return '';
-        try {
-          const doc = new DOMParser().parseFromString(ttmlStr, 'application/xml');
-          const ps = Array.from(doc.querySelectorAll('p'));
-          const out = [];
-          for (const p of ps) {
-            const pBegin = p.getAttribute('begin');
-            if (!pBegin) continue;
-            const lineStart = parseTtmlTime(pBegin);
-            const spans = Array.from(p.querySelectorAll('span[begin]'));
-            if (spans.length) {
-              const words = spans
-                .map(sp => {
-                  const t = (sp.textContent || '').trim();
-                  if (!t) return '';
-                  return `<${formatTimestampLrc(parseTtmlTime(sp.getAttribute('begin')))}>${t}`;
-                })
-                .filter(Boolean);
-              if (words.length) out.push(`[${formatTimestampLrc(lineStart)}]${words.join(' ')}`);
-            } else {
-              const txt = (p.textContent || '').replace(/\s+/g, ' ').trim();
-              if (txt) out.push(`[${formatTimestampLrc(lineStart)}] ${txt}`);
-            }
-          }
-          return out.join('\n');
-        } catch (_) {
-          return '';
-        }
-      }
-
-      function convertLyricsfileYamlToEnhancedLrc(yamlText) {
-        const parsed = parseLyricsfileYaml(yamlText);
-        if (!parsed.length) return '';
-        return parsed.map(line => {
-          const tag = `[${formatTimestampLrc(line.time)}]`;
-          if (line.words && line.words.length) {
-            return `${tag}${line.words.map(w => `<${formatTimestampLrc(w.time)}>${w.text}`).join(' ')}`;
-          }
-          return `${tag} ${line.text}`;
-        }).join('\n');
-      }
-
-      // Provider 1: LastWave Lyrics API (clashgram.org)
-      async function fetchFromLastWave(track) {
-        const cleanTitle = cleanQueryText(track.title);
-        const cleanArtist = cleanQueryText(track.artist === 'Unknown artist' ? '' : track.artist);
-        const cleanAlbum = cleanQueryText(track.album === 'Unknown album' ? '' : track.album);
-        const duration = Math.round(track.duration || 0);
-        const headers = { 'X-Client-ID': 'win11-media-player-pwa' };
-
-        // Try LRCLIB-compatible /api/get first
-        const p1 = new URLSearchParams();
-        if (cleanTitle) p1.set('track_name', cleanTitle);
-        if (cleanArtist) p1.set('artist_name', cleanArtist);
-        if (cleanAlbum) p1.set('album_name', cleanAlbum);
-        if (duration >= 1 && duration <= 3600) p1.set('duration', String(duration));
-
-        let data = await safeFetchJson(`https://clashgram.org/api/get?${p1.toString()}`, headers);
-        if (!data || (!data.ttml && !data.syncedLyrics && !data.plainLyrics && !data.lyricsfile && !data.instrumental)) {
-          // Fallback to /v1/lyrics?title=...&artist=...
-          const p2 = new URLSearchParams();
-          if (cleanTitle) p2.set('title', cleanTitle);
-          if (cleanArtist) p2.set('artist', cleanArtist);
-          data = await safeFetchJson(`https://clashgram.org/v1/lyrics?${p2.toString()}`, headers);
-        }
-        if (!data) return null;
-
-        const payload = data.data || data;
-        let synced = payload.syncedLyrics || payload.lrc || '';
-        if (payload.ttml) {
-          const converted = convertTtmlToEnhancedLrc(payload.ttml);
-          if (converted) synced = converted;
-        } else if (payload.hasWordSync && payload.lyricsfile) {
-          const converted = convertLyricsfileYamlToEnhancedLrc(payload.lyricsfile);
-          if (converted) synced = converted;
-        }
-        const plain = payload.plainLyrics || payload.plain || '';
-        const instrumental = Boolean(payload.instrumental);
-        if (!synced && !plain && !instrumental) return null;
-        return {
-          lyricsfileYaml: payload.hasWordSync && payload.lyricsfile ? payload.lyricsfile : '',
-          syncedLyrics: synced,
-          plainLyrics: plain,
-          instrumental,
-          source: /<\d{1,2}:\d{2}/.test(synced) ? 'LastWave (Word-Synced)' : 'LastWave'
-        };
-      }
-
-      // Provider 2: LRCLIB (lrclib.net)
-      async function fetchFromLrclib(track) {
+      async function fetchLyricsFromLrclib(track) {
         const cleanTitle = cleanQueryText(track.title);
         const cleanArtist = cleanQueryText(track.artist === 'Unknown artist' ? '' : track.artist);
         const cleanAlbum = cleanQueryText(track.album === 'Unknown album' ? '' : track.album);
         const duration = Math.round(track.duration || 0);
 
+        // 1. Primary exact /api/get
         const params = new URLSearchParams();
         if (cleanTitle) params.set('track_name', cleanTitle);
         if (cleanArtist) params.set('artist_name', cleanArtist);
@@ -2733,20 +2547,16 @@
 
         const exact = await safeFetchJson(`https://lrclib.net/api/get?${params.toString()}`);
         if (exact && (exact.lyricsfile || exact.syncedLyrics || exact.plainLyrics || exact.instrumental)) {
-          let synced = exact.syncedLyrics || '';
-          if (exact.hasWordSync && exact.lyricsfile) {
-            const conv = convertLyricsfileYamlToEnhancedLrc(exact.lyricsfile);
-            if (conv) synced = conv;
-          }
           return {
             lyricsfileYaml: exact.hasWordSync && exact.lyricsfile ? exact.lyricsfile : '',
-            syncedLyrics: synced,
+            syncedLyrics: exact.syncedLyrics || '',
             plainLyrics: exact.plainLyrics || '',
             instrumental: Boolean(exact.instrumental),
             source: exact.hasWordSync ? 'LRCLIB (Word-Synced)' : 'LRCLIB'
           };
         }
 
+        // 2. Fallback /api/v2/search -> /api/get/{id}
         const q = [cleanTitle, cleanArtist].filter(Boolean).join(' ');
         if (!q) return null;
         let list = await safeFetchJson(`https://lrclib.net/api/v2/search?q=${encodeURIComponent(q)}`);
@@ -2769,14 +2579,9 @@
               const fetchedById = await safeFetchJson(`https://lrclib.net/api/get/${best.id}`);
               if (fetchedById) full = fetchedById;
             }
-            let synced = full.syncedLyrics || '';
-            if (full.hasWordSync && full.lyricsfile) {
-              const conv = convertLyricsfileYamlToEnhancedLrc(full.lyricsfile);
-              if (conv) synced = conv;
-            }
             return {
               lyricsfileYaml: full.hasWordSync && full.lyricsfile ? full.lyricsfile : '',
-              syncedLyrics: synced,
+              syncedLyrics: full.syncedLyrics || '',
               plainLyrics: full.plainLyrics || '',
               instrumental: Boolean(full.instrumental),
               source: full.hasWordSync ? 'LRCLIB v2 (Word-Synced)' : 'LRCLIB (Search)'
@@ -2784,80 +2589,6 @@
           }
         }
         return null;
-      }
-
-      // Provider 3: SimpMusic Lyrics API (lyrics.simpmusic.org)
-      async function fetchFromSimpMusic(track) {
-        const cleanTitle = cleanQueryText(track.title);
-        const cleanArtist = cleanQueryText(track.artist === 'Unknown artist' ? '' : track.artist);
-        const duration = Math.round(track.duration || 0);
-        const q = [cleanTitle, cleanArtist].filter(Boolean).join(' ');
-        if (!q) return null;
-
-        const res = await safeFetchJson(`https://lyrics.simpmusic.org/v1/search?q=${encodeURIComponent(q)}`);
-        const items = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
-        if (!items.length) return null;
-
-        const best = items
-          .filter(it => it.syncedLyrics || it.plainLyrics || it.lrc)
-          .sort((a, b) => {
-            const aHas = (a.syncedLyrics || a.lrc) ? 0 : 1;
-            const bHas = (b.syncedLyrics || b.lrc) ? 0 : 1;
-            if (aHas !== bHas) return aHas - bHas;
-            return Math.abs((a.duration || duration) - duration) - Math.abs((b.duration || duration) - duration);
-          })[0];
-
-        if (!best) return null;
-        return {
-          lyricsfileYaml: '',
-          syncedLyrics: best.syncedLyrics || best.lrc || '',
-          plainLyrics: best.plainLyrics || '',
-          instrumental: false,
-          source: 'SimpMusic'
-        };
-      }
-
-      // Multi-Provider Waterfall Orchestrator: LastWave -> LRCLIB -> SimpMusic
-      async function fetchLyricsWaterfall(track, logFn = null) {
-        const chain = [
-          { id: 'lastwave', fn: fetchFromLastWave },
-          { id: 'lrclib', fn: fetchFromLrclib },
-          { id: 'simpmusic', fn: fetchFromSimpMusic }
-        ];
-
-        let allBenched = true;
-        for (const p of chain) {
-          if (!ProviderHealth.isAvailable(p.id)) continue;
-          allBenched = false;
-          try {
-            const result = await p.fn(track);
-            ProviderHealth.recordSuccess(p.id);
-            if (result) return result;
-          } catch (err) {
-            const isRl = Boolean(err && (err.isRateLimit || err.status === 429 || err.status === 503));
-            const isTo = Boolean(err && err.isTimeout);
-            const benched = ProviderHealth.recordFailure(p.id, isRl, err?.retryAfterSec || 60);
-            if (logFn) {
-              const pName = ProviderHealth[p.id].name;
-              if (benched) {
-                logFn(`⏸ [${pName}] ${isRl ? 'Rate limited (429)' : 'Timed out twice'} — benched for 60s, routing to backups.`);
-              } else if (isTo) {
-                logFn(`⏱ [${pName}] 8s timeout on "${track.title}" — trying next provider…`);
-              }
-            }
-          }
-        }
-        if (allBenched) {
-          const err = new Error('ALL_BENCHED');
-          err.allBenched = true;
-          throw err;
-        }
-        return null;
-      }
-
-      // Alias kept for backwards compatibility
-      async function fetchLyricsFromLrclib(track) {
-        return fetchLyricsWaterfall(track);
       }
 
       async function saveLyricsForTrack(track, payload) {
@@ -2943,7 +2674,7 @@
         f.foundSynced = 0;
         f.foundPlain = 0;
         f.notFound = 0;
-        f.logs = [`[${new Date().toLocaleTimeString()}] Starting Multi-Provider Waterfall (LastWave → LRCLIB → SimpMusic, 8s timeout) for ${targets.length} song(s)…`];
+        f.logs = [`[${new Date().toLocaleTimeString()}] Starting LRCLIB batch fetch for ${targets.length} song(s)…`];
         WakeLockMgr.update();
         renderCurrentView();
 
@@ -2955,42 +2686,34 @@
             const idx = cursor++;
             const track = targets[idx];
             try {
-              const result = await fetchLyricsWaterfall(track, (msg) => {
-                f.logs.unshift(msg);
-                if (f.logs.length > 60) f.logs.length = 60;
-                renderLyricsStudioLive();
-              });
+              const result = await fetchLyricsFromLrclib(track);
               if (result) {
                 await saveLyricsForTrack(track, result);
-                if (result.syncedLyrics && /<\d{1,2}:\d{2}/.test(result.syncedLyrics)) {
+                if (result.lyricsfileYaml) {
                   f.foundWord++;
-                  f.logs.unshift(`✦ [WORD • ${result.source}] ${track.artist} — ${track.title}`);
+                  f.logs.unshift(`✦ [WORD-SYNC] ${track.artist} — ${track.title}`);
                 } else if (result.syncedLyrics) {
                   f.foundSynced++;
-                  f.logs.unshift(`✓ [LRC • ${result.source}] ${track.artist} — ${track.title}`);
+                  f.logs.unshift(`✓ [LRC] ${track.artist} — ${track.title}`);
                 } else {
                   f.foundPlain++;
-                  f.logs.unshift(`• [PLAIN • ${result.source}] ${track.artist} — ${track.title}`);
+                  f.logs.unshift(`• [PLAIN] ${track.artist} — ${track.title}`);
                 }
               } else {
                 f.notFound++;
                 f.logs.unshift(`✕ [MISS] ${track.artist} — ${track.title}`);
               }
             } catch (err) {
-              if (err && err.allBenched) {
-                const waitSec = Math.max(5, Math.min(
-                  ProviderHealth.remainingSec('lastwave') || 60,
-                  ProviderHealth.remainingSec('lrclib') || 60,
-                  ProviderHealth.remainingSec('simpmusic') || 60
-                ));
-                f.logs.unshift(`⏳ All providers cooling down — waiting ${waitSec}s before resuming…`);
+              if (err && (err.status === 429 || err.status === 503)) {
+                const waitSec = err.retryAfterSec || 4;
+                f.logs.unshift(`⏳ Server busy (${err.status}) — backing off ${waitSec}s…`);
                 renderLyricsStudioLive();
                 cursor--;
                 await new Promise(r => setTimeout(r, waitSec * 1000));
                 continue;
               } else {
                 f.notFound++;
-                f.logs.unshift(`⚠ [ERR] ${track.artist} — ${track.title}`);
+                f.logs.unshift(`⚠ [NET ERR] ${track.artist} — ${track.title}`);
               }
             }
             f.processed++;
@@ -3960,11 +3683,9 @@
           const dtSec = Math.max(0.004, Math.min(0.1, (ts - prevTs) / 1000));
           prevTs = ts;
 
-          if (state.isPlaying && !AudioEngine.isLoadingTrack) {
+          if (state.isPlaying) {
             if (AudioEngine.currentMode === 'file') {
-              if (AudioEngine.activeEl.readyState >= 1) {
-                state.currentTime = AudioEngine.activeEl.currentTime || 0;
-              }
+              state.currentTime = AudioEngine.activeEl.currentTime || 0;
               if (isFinite(AudioEngine.activeEl.duration) && AudioEngine.activeEl.duration > 0) state.duration = AudioEngine.activeEl.duration;
               if (state.duration - state.currentTime < 10) AudioEngine.preloadNextTrack();
             } else {
@@ -4366,15 +4087,8 @@
           </div>
 
           <div class="panel-card">
-            <h3>Multi-Provider Bulk Fetch Engine (1,000+ Songs Ready)</h3>
-            <p class="desc">Waterfalls through <strong>LastWave</strong> (<code>clashgram.org</code>, LRC + Word-Synced TTML) → <strong>LRCLIB</strong> (<code>lrclib.net</code>) → <strong>SimpMusic</strong> (<code>lyrics.simpmusic.org</code>) with a hard <strong>8s timeout</strong> per request and automatic <strong>60s cooldown</strong> if any provider stalls or rate-limits.</p>
-            <div id="lsProviderStatusRow" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-              ${['lastwave', 'lrclib', 'simpmusic'].map(id => {
-                const rem = ProviderHealth.remainingSec(id);
-                const label = ProviderHealth[id].name;
-                return `<span class="lrc-dot ${rem > 0 ? 'plain' : 'synced'}" style="padding:4px 9px;font-size:11.5px;">${label}: ${rem > 0 ? `Cooldown ${rem}s` : 'Ready'}</span>`;
-              }).join('')}
-            </div>
+            <h3>Resumable Bulk Fetch Engine (800+ Songs Ready)</h3>
+            <p class="desc">Hits <strong>LRCLIB</strong> <code>/api/get</code> (exact duration match) with automatic <code>/api/v2/search</code> fallback, <code>Retry-After</code> rate-limit backoff, Screen Wake Lock, and per-track IndexedDB checkpointing.</p>
             <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
               <label class="filter-label">Concurrency:
                 <select class="fluent-select" id="selLyricsConc">
@@ -4462,14 +4176,6 @@
         if (fill) fill.style.width = pct + '%';
         if (txt) txt.innerHTML = `<span>Processed ${f.processed} / ${f.total} songs</span><span>${pct}%</span>`;
         if (log) log.innerHTML = f.logs.map(l => `<div>${escapeHtml(l)}</div>`).join('');
-        const pRow = document.getElementById('lsProviderStatusRow');
-        if (pRow) {
-          pRow.innerHTML = ['lastwave', 'lrclib', 'simpmusic'].map(id => {
-            const rem = ProviderHealth.remainingSec(id);
-            const label = ProviderHealth[id].name;
-            return `<span class="lrc-dot ${rem > 0 ? 'plain' : 'synced'}" style="padding:4px 9px;font-size:11.5px;">${label}: ${rem > 0 ? `Cooldown ${rem}s` : 'Ready'}</span>`;
-          }).join('');
-        }
       }
 
       function exportLyricsBackup() {
@@ -5171,7 +4877,7 @@
         } else if (which === 'sw') {
           const swCode = `const CACHE = 'wmp-pwa-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const API_BYPASS = ['clashgram.org', 'lrclib.net', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
+const API_BYPASS = ['lrclib.net', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

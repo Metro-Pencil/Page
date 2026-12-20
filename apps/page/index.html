@@ -3135,6 +3135,8 @@
     </div>
   </main>
   <script src="app.js"><\/script>
+
+<script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});});}</script>
 </body>
 </html>`
           ).buffer,

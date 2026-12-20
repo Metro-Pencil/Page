@@ -1,6 +1,6 @@
-const CACHE = 'wmp-pwa-v4';
+const CACHE = 'wmp-pwa-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const API_BYPASS = ['clashgram.org', 'lrclib.net', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
+const API_BYPASS = ['lrclib.net', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
