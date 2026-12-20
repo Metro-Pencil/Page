@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "createdAt": "2026-12-20T08:51:46.369Z",
+  "createdBy": "Chrome on Android",
+  "pubJwk": {
+    "crv": "P-256",
+    "ext": true,
+    "key_ops": [
+      "verify"
+    ],
+    "kty": "EC",
+    "x": "kfrdQfrsQSCr1AjvV6B3uhPktZ4-34BP-XAfDIYDnzs",
+    "y": "4WzmHfpPKc9XqXolHxpDG_5KOtpkZIpxbSCtrgueXGE"
+  },
+  "wrappedPriv": {
+    "alg": "PBKDF2-AES-256-GCM",
+    "iter": 600000,
+    "salt": "BoU9ccxICQqTucfJ+DTcUA==",
+    "iv": "szTJHhQngLWOEiyB",
+    "ct": "/ZI/3V3WaDCMr2cj2F6NlsAdPOL8L2WIsgkFBip9luh67EYtJbhNPGqM5lf5QzB+el3R7athxZYFV9m4IICEgLmsSG2lnzW/Yo8lml35FtHcIhFHx61cdSzJS0BL7xelL4QxCiE0KNaDC7G2Mbgqrj7uhHhNz6Wi+ICb1yugjkEI0Y+QygpVrUfl9Vc5KtAPpCYO5ypqkfkwua+kCI+gO+uIPrbD2pvDcBBn2V9E4PWJlizuGiUGFLKSFMYL7aqZxD2UhlfX7efRUVsHaeyRcUrDhn7ugnHRH2KeGlDb"
+  },
+  "wrappedGitHub": {
+    "alg": "PBKDF2-AES-256-GCM",
+    "iter": 600000,
+    "salt": "IXktTWdLUmOagPycuqEEGA==",
+    "iv": "MiCbg+Z5nIV96dh+",
+    "ct": "db/zv3H2hnDvbZOLRE8sJClse2d2fN/44MmlMuvse0P8TTtUYGqtTVBQo51v1VVuLGB6McdFTkv+Ae+HmnfemjXyz4bmLFhFx90r+a9q9Ce2bE/aMeKNuAKAko2gaoGLoOPh+TW/XE5T5lfnHORN2Sswnj4WQX/aApxN67zdiHVuYNZMTjAfbBBo/MKjPOOfZw6DW6dLY+u+UiaVc7t5imTlvjQi3C9c9dMBaz0b1dslt1mX4QBHg8s/tnnCeyAv0PLS7HTsbAH0TNqTjLK9kXz/tRc="
+  }
+}
