@@ -1,6 +1,6 @@
 {
   "app": "win11-media-player-pwa",
-  "version": "v1.5.2",
-  "cache": "wmp-pwa-v1.5.2",
-  "notes": "v1.5.2 deduplication release: auto-cleans existing duplicate songs on boot & import, path-independent track IDs, playlist ID migration, and manual Remove Duplicates tool in Settings."
+  "version": "v1.6.0",
+  "cache": "wmp-pwa-v1.6.0",
+  "notes": "v1.6.0 interconnected navigation release: clickable artist/album/genre/lyrics links across all views, A-Z Semantic Zoom jump grid, Windows 11 right-click song context menu, stat card filters, and independent playlist chevron."
 }

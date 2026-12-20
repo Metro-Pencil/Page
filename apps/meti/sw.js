@@ -1,4 +1,4 @@
-const CACHE = 'wmp-pwa-v1.5.2';
+const CACHE = 'wmp-pwa-v1.6.0';
 const FONT_CACHE = 'wmp-pwa-fonts-v1';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 const OPTIONAL_ASSETS = ['./icon-192.png', './icon-512.png'];
