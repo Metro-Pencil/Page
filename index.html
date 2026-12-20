@@ -1875,6 +1875,9 @@
       .badge-tag {
         font-size: 10px;
         padding: 2px 6px;
+        flex-shrink: 0;
+        white-space: nowrap;
+        overflow: visible;
       }
       .header-actions {
         gap: 6px;
@@ -1927,7 +1930,7 @@
       </div>
       <span class="brand-title">Pages Studio</span>
       <div class="badge-group">
-        <button id="app-version-badge" type="button" class="badge badge-tag" data-update="current" title="Current app version — click to check GitHub for updates">v2.6.0</button>
+        <button id="app-version-badge" type="button" class="badge badge-tag" data-update="current" title="Current app version — click to check GitHub for updates">v2.7.0</button>
         <span id="cache-badge" class="badge badge-cache">cache: gh-pages-runner-v2.6.0</span>
       </div>
     </div>
@@ -2036,6 +2039,9 @@
               <span id="publish-target-label">repo/<strong>apps/main/</strong></span>
             </div>
             <div class="publish-strip-actions">
+              <button id="btn-pull-github-strip" type="button" class="btn btn-secondary btn-micro" title="Pull workspaces &amp; files from GitHub into this device">
+                Pull
+              </button>
               <button id="btn-mirror-all-strip" type="button" class="btn btn-secondary btn-micro" title="Sync all workspaces &amp; delete old/stale apps from GitHub apps/ folder">
                 Sync All
               </button>
@@ -2641,8 +2647,8 @@
     /* ==============================================================================
        GITHUB PAGES RUNNER ENGINE & STORAGE
        ============================================================================== */
-    const APP_VERSION = 'v2.6.1';
-    const CACHE_NAME  = 'gh-pages-runner-v2.6.1';
+    const APP_VERSION = 'v2.7.0';
+    const CACHE_NAME  = 'gh-pages-runner-v2.7.0';
 
     (async function checkVersionAndInvalidateCache() {
       try {
@@ -3719,6 +3725,194 @@
       }
     }
 
+    let isPullRunning = false;
+
+    async function clearProjectFiles(projectId) {
+      if (!db) {
+        memoryFallback.files = memoryFallback.files.filter(f => f.projectId !== projectId);
+        return;
+      }
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction('files', 'readwrite');
+          const store = tx.objectStore('files');
+          const idx = store.index('projectId');
+          const req = idx.getAllKeys(projectId);
+          req.onsuccess = () => {
+            for (const k of (req.result || [])) store.delete(k);
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch { resolve(); }
+      });
+    }
+
+    async function isDefaultStarterMain(projectId) {
+      if (projectId !== 'main') return false;
+      const files = await getProjectFiles('main');
+      if (files.length !== 3) return false;
+      const idx = files.find(f => f.path === 'index.html');
+      if (!idx || !idx.content) return false;
+      try {
+        const text = new TextDecoder().decode(new Uint8Array(idx.content));
+        return text.includes('Instant Preview + Atomic GitHub Sync') && text.includes('<h1>Pages Studio</h1>');
+      } catch {
+        return false;
+      }
+    }
+
+    async function pullWorkspacesFromGitHub({ mode = 'missing-only', silent = false } = {}) {
+      if (isPullRunning || isSyncRunning) {
+        if (!silent) showToast('Sync or pull already in progress. Please wait.', 'warning');
+        return { pulledCount: 0, pulledNames: [] };
+      }
+      if (!isGitHubConfigured()) {
+        if (!silent) {
+          openSyncModal('config');
+          showToast('Configure your GitHub repository & token first.', 'warning');
+        }
+        return { pulledCount: 0, pulledNames: [] };
+      }
+      if (!navigator.onLine) {
+        if (!silent) showToast('You are offline. Reconnect to pull workspaces from GitHub.', 'warning');
+        return { pulledCount: 0, pulledNames: [] };
+      }
+
+      isPullRunning = true;
+      const pullBtn = document.getElementById('btn-pull-github-strip');
+      if (pullBtn) {
+        pullBtn.disabled = true;
+        pullBtn.textContent = 'Pulling...';
+      }
+
+      try {
+        const owner = ghConfig.owner.trim();
+        const repo = ghConfig.repo.trim();
+        const branch = ghConfig.branch.trim() || 'main';
+        const baseFolder = slugifyFolder(ghConfig.baseFolder || 'apps');
+        const basePrefix = `${baseFolder}/`;
+
+        const refRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/ref/heads/${encodeURIComponent(branch)}`);
+        const commitSha = refRes.data && refRes.data.object && refRes.data.object.sha;
+        if (!commitSha) throw new Error(`Branch "${branch}" not found.`);
+
+        const commitRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/commits/${commitSha}`);
+        const treeSha = commitRes.data && commitRes.data.tree && commitRes.data.tree.sha;
+        if (!treeSha) throw new Error('Could not read repository tree.');
+
+        const treeRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${treeSha}?recursive=1`);
+        const entries = (treeRes.data && Array.isArray(treeRes.data.tree)) ? treeRes.data.tree : [];
+
+        // Group blobs by apps/<folder>/
+        const remoteWorkspaces = new Map(); // folderName -> [{ relPath, sha, size }]
+        for (const item of entries) {
+          if (item.type !== 'blob' || !item.path || !item.path.startsWith(basePrefix)) continue;
+          const rest = item.path.slice(basePrefix.length);
+          const slashIdx = rest.indexOf('/');
+          if (slashIdx <= 0) continue;
+          const folderName = rest.slice(0, slashIdx);
+          const relPath = rest.slice(slashIdx + 1);
+          if (!folderName || folderName.startsWith('_') || !relPath) continue;
+          if (!remoteWorkspaces.has(folderName)) remoteWorkspaces.set(folderName, []);
+          remoteWorkspaces.get(folderName).push({ relPath, sha: item.sha, size: item.size || 0 });
+        }
+
+        if (remoteWorkspaces.size === 0) {
+          if (!silent) showToast(`No workspaces found under ${basePrefix} in ${owner}/${repo}.`, 'info');
+          return { pulledCount: 0, pulledNames: [] };
+        }
+
+        const localProjects = await getStoredProjects();
+        const localBySlug = new Map();
+        for (const p of localProjects) {
+          localBySlug.set(slugifyFolder(p.name || p.id), p);
+          localBySlug.set(p.id, p);
+        }
+
+        const foldersToPull = [];
+        for (const [folderName, blobs] of remoteWorkspaces.entries()) {
+          const slug = slugifyFolder(folderName);
+          const existing = localBySlug.get(slug) || localBySlug.get(folderName);
+          if (mode === 'all') {
+            foldersToPull.push({ folderName, slug, existing, blobs });
+          } else if (!existing) {
+            foldersToPull.push({ folderName, slug, existing: null, blobs });
+          } else if (existing.id === 'main' && await isDefaultStarterMain('main')) {
+            foldersToPull.push({ folderName, slug, existing, blobs });
+          }
+        }
+
+        if (foldersToPull.length === 0) {
+          if (!silent) showToast('All GitHub workspaces are already loaded on this device.', 'info');
+          return { pulledCount: 0, pulledNames: [] };
+        }
+
+        if (mode === 'all' && !silent) {
+          const ok = await openConfirmDialog({
+            title: 'Pull Workspaces from GitHub?',
+            description: `Download ${foldersToPull.length} workspace(s) (${foldersToPull.map(f => f.folderName).join(', ')}) from ${owner}/${repo}/${basePrefix}? Matching local workspaces will be refreshed with the GitHub version.`,
+            confirmLabel: 'Pull from GitHub'
+          });
+          if (!ok) return { pulledCount: 0, pulledNames: [] };
+        }
+
+        setSyncPill('syncing', `Pulling ${foldersToPull.length}...`);
+        appendSyncLog(`Pulling ${foldersToPull.length} workspace(s) from ${owner}/${repo}/${basePrefix}...`, 'info');
+
+        const pulledNames = [];
+        for (const target of foldersToPull) {
+          const projectId = target.existing ? target.existing.id : target.slug;
+          const projectName = target.existing ? target.existing.name : target.folderName;
+
+          if (!target.existing) {
+            await saveProject({ id: projectId, name: projectName, createdAt: new Date().toISOString() });
+          } else {
+            await clearProjectFiles(projectId);
+          }
+
+          // Download blobs with concurrency limit
+          const queue = [...target.blobs];
+          const workers = Array.from({ length: Math.min(BLOB_CONCURRENCY, queue.length) }, async () => {
+            while (queue.length > 0) {
+              const blob = queue.shift();
+              if (!blob) break;
+              const blobRes = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs/${blob.sha}`);
+              const b64 = (blobRes.data && blobRes.data.content) ? blobRes.data.content.replace(/\s+/g, '') : '';
+              const bytes = base64ToBytes(b64);
+              await saveFileRecord(projectId, blob.relPath, bytes.buffer, getMimeType(blob.relPath));
+            }
+          });
+          await Promise.all(workers);
+          pulledNames.push(projectName);
+          appendSyncLog(`Pulled workspace "${projectName}" (${target.blobs.length} files).`, 'ok');
+        }
+
+        const updatedProjects = await getStoredProjects();
+        if (!updatedProjects.some(p => p.id === currentProjectId) && updatedProjects.length > 0) {
+          currentProjectId = updatedProjects[0].id;
+        }
+        renderProjectDropdown(updatedProjects);
+        await updatePublishStrip();
+        await refreshRepoFileList();
+        renderPreview();
+
+        setSyncPill('synced', ghConfig.repo);
+        showToast(`Loaded ${pulledNames.length} workspace${pulledNames.length === 1 ? '' : 's'} from GitHub: ${pulledNames.join(', ')}.`, 'success');
+        return { pulledCount: pulledNames.length, pulledNames };
+      } catch (err) {
+        appendSyncLog(`Pull from GitHub failed: ${err.message}`, 'err');
+        if (!silent) showToast(`Pull failed: ${err.message}`, 'error');
+        if (isGitHubConfigured()) setSyncPill('idle', ghConfig.repo);
+        return { pulledCount: 0, pulledNames: [] };
+      } finally {
+        isPullRunning = false;
+        if (pullBtn) {
+          pullBtn.disabled = false;
+          pullBtn.textContent = 'Pull';
+        }
+      }
+    }
+
     async function mirrorAllWorkspacesToGitHub({ skipConfirm = false } = {}) {
       if (githubSyncModal && githubSyncModal.open) {
         syncFormToConfig();
@@ -4270,6 +4464,10 @@ if (btn && label) {
       await updatePublishStrip();
       await refreshRepoFileList();
       renderPreview();
+
+      if (isGitHubConfigured() && navigator.onLine) {
+        pullWorkspacesFromGitHub({ mode: 'missing-only', silent: true });
+      }
     }
 
     function renderProjectDropdown(projects) {
@@ -4743,6 +4941,7 @@ if (btn && label) {
       if (isGitHubConfigured()) {
         setSyncPill('idle', ghConfig.repo);
         showToast(`GitHub sync configured for ${ghConfig.owner}/${ghConfig.repo}.`, 'success');
+        pullWorkspacesFromGitHub({ mode: 'missing-only', silent: true });
       } else {
         setSyncPill('idle', 'GitHub Sync');
         showToast('GitHub sync settings saved.', 'info');
@@ -4769,6 +4968,10 @@ if (btn && label) {
         return;
       }
       publishWorkspaceAtomically(currentProjectId);
+    });
+
+    document.getElementById('btn-pull-github-strip').addEventListener('click', () => {
+      pullWorkspacesFromGitHub({ mode: 'all', silent: false });
     });
 
     document.getElementById('btn-mirror-all-strip').addEventListener('click', () => {
@@ -6141,6 +6344,7 @@ if (btn && label) {
         await updatePublishStrip();
         updateDeviceRoleUI();
         showToast(`Logged in as Master! Connected to ${ghConfig.owner}/${ghConfig.repo}.`, 'success');
+        pullWorkspacesFromGitHub({ mode: 'missing-only', silent: true });
       } catch (err) {
         showToast(`Master login failed: ${err.message || 'Wrong password'}`, 'error');
       } finally {
@@ -6272,6 +6476,7 @@ if (btn && label) {
           await updatePublishStrip();
           updateDeviceRoleUI();
           if (!silent) showToast(`Approved by Master! Connected to ${ghConfig.owner}/${ghConfig.repo}.`, 'success');
+          pullWorkspacesFromGitHub({ mode: 'missing-only', silent: true });
           return true;
         }
       } catch (err) {
