@@ -11,6 +11,9 @@
   <link rel="manifest" href="./manifest.json" id="pwaManifestLink" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <title>Media Player — Music &amp; Synced Lyrics</title>
   <style>
     :root {
@@ -289,6 +292,43 @@
       flex-wrap: wrap;
     }
     .resume-folder-banner.visible { display: flex; }
+
+    .version-badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+      white-space: nowrap;
+    }
+    .version-badge:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .version-badge[data-update="available"] {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #4ade80;
+    }
+    .version-badge[data-update="deploying"] {
+      background: rgba(243, 115, 41, 0.22);
+      border-color: rgba(243, 115, 41, 0.55);
+      color: #ff9c63;
+    }
+
+    .update-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 24px;
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.06));
+      border-bottom: 1px solid rgba(34, 197, 94, 0.35);
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+    .update-banner.visible { display: flex; }
 
     .scan-progress-banner {
       display: none;
@@ -1187,6 +1227,7 @@
             </span>
             <span>Media Player</span>
           </div>
+          <button id="appVersionBadge" type="button" class="version-badge" data-update="current" title="Current app version — click to check GitHub for updates">v1.0.0</button>
         </div>
 
         <div class="search-wrap">
@@ -1254,6 +1295,18 @@
           <button class="btn-fluent" style="margin-left:auto;height:30px;font-size:12px;" id="btnMobileAdd">+ Add folder</button>
         </div>
 
+        <!-- GitHub Live Auto-Update Notification Banner -->
+        <div class="update-banner" id="updateBanner" role="status" aria-live="polite">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#4ade80;display:inline-block;flex-shrink:0;"></span>
+            <span id="updateBannerMsg">A new version of Media Player is available on GitHub Pages.</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-fluent btn-accent" style="height:28px;font-size:12px;" id="btnApplyUpdate">Update Now</button>
+            <button class="btn-fluent" style="height:28px;font-size:12px;" id="btnDismissUpdate">Later</button>
+          </div>
+        </div>
+
         <!-- 1-Click Persistent Folder Resume Banner -->
         <div class="resume-folder-banner" id="resumeFolderBanner">
           <div>
@@ -1319,6 +1372,14 @@
             <div class="np-pop-row">
               <div style="display:flex;justify-content:space-between;"><span>Word Bloom Glow</span><strong id="npValGlow">45%</strong></div>
               <input type="range" id="npSliderGlow" min="0" max="100" step="5" value="45" />
+            </div>
+            <div class="np-pop-row">
+              <div style="display:flex;justify-content:space-between;"><span>Line Gap</span><strong id="npValLineGap">24px</strong></div>
+              <input type="range" id="npSliderLineGap" min="8" max="64" step="2" value="24" />
+            </div>
+            <div class="np-pop-row">
+              <div style="display:flex;justify-content:space-between;"><span>Word Spacing</span><strong id="npValWordSpace">0px</strong></div>
+              <input type="range" id="npSliderWordSpace" min="-4" max="24" step="1" value="0" />
             </div>
             <div class="np-pop-row">
               <div style="display:flex;justify-content:space-between;"><span>Sync Offset</span><strong id="npValOffset">0.0s</strong></div>
@@ -1464,6 +1525,25 @@
   <script>
     (function () {
       'use strict';
+
+      /* ============================================================
+         0. APP VERSIONING & CACHE INVALIDATION (GITHUB AUTO-UPDATE)
+         ============================================================ */
+      const APP_VERSION = 'v1.0.0';
+      const CACHE_NAME = 'wmp-pwa-v1.0.0';
+
+      (async function checkVersionAndInvalidateCache() {
+        try {
+          const storedCacheKey = localStorage.getItem('wmp_pwa_cache_ver');
+          if (storedCacheKey && storedCacheKey !== CACHE_NAME) {
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map(k => caches.delete(k)));
+            }
+          }
+          localStorage.setItem('wmp_pwa_cache_ver', CACHE_NAME);
+        } catch (_) {}
+      })();
 
       /* ============================================================
          1. SVG ARTWORK GENERATOR & DYNAMIC CANVAS COLOR EXTRACTOR
@@ -1758,6 +1838,11 @@
         npMotion: 'scroll',      // 'scroll' | 'cards'
         npHighlight: 'word',     // 'word' | 'line'
         lyricFontSize: 34,
+        lineGapPx: 24,
+        wordSpacingPx: 0,
+        ambientPalette: null,
+        ambientPhase: 0,
+        audioEnergy: 0,
         scrollY: 0,
         targetScrollY: 0,
         snapScrollNextFrame: true,
@@ -2056,6 +2141,8 @@
         synthTimer: null,
         lastFrameTs: 0,
         currentMode: 'demo',
+        isLoadingTrack: false,
+        loadToken: 0,
 
         get activeEl() { return this.decks[this.activeDeckIdx]; },
         get standbyEl() { return this.decks[1 - this.activeDeckIdx]; },
@@ -2168,14 +2255,22 @@
         },
 
         async loadTrack(track, autoPlay, startTime = 0) {
+          const token = ++this.loadToken;
+          this.isLoadingTrack = true;
           this.stopSynth();
+          state.isPlaying = false;
           this.activeEl.pause();
+          try { this.activeEl.currentTime = 0; } catch (_) {}
 
           state.currentTrackId = track.id;
           state.duration = track.duration || 210;
-          state.currentTime = Math.min(startTime, Math.max(0, state.duration - 1));
+          const targetStart = Math.max(0, Math.min(startTime || 0, Math.max(0, state.duration - 1)));
+          state.currentTime = targetStart;
           state.activeLyricIdx = -1;
           state.activeWordIdx = -1;
+          updateTrackMetadataUI(track);
+          updatePlaybackUI();
+          renderNowPlayingLyrics(true);
 
           if (track.fileObj || track.fileHandle) {
             this.currentMode = 'file';
@@ -2191,25 +2286,40 @@
                 this.deckUrls[this.activeDeckIdx] = null;
               }
               const url = await this.resolveTrackBlobUrl(track);
+              if (token !== this.loadToken) {
+                if (url) URL.revokeObjectURL(url);
+                return;
+              }
               if (url) {
                 this.deckUrls[this.activeDeckIdx] = url;
                 this.activeEl.src = url;
+                this.activeEl.load();
               }
             }
-            this.activeEl.currentTime = state.currentTime;
-            this.activeEl.playbackRate = state.playbackRate;
+            if (token !== this.loadToken) return;
+            const el = this.activeEl;
+            const applyStartPos = () => {
+              if (token !== this.loadToken) return;
+              try { el.currentTime = targetStart; } catch (_) {}
+            };
+            if (el.readyState >= 1) applyStartPos();
+            else el.addEventListener('loadedmetadata', applyStartPos, { once: true });
+
+            el.playbackRate = state.playbackRate;
+            state.currentTime = targetStart;
+            this.isLoadingTrack = false;
             if (autoPlay) this.play();
             else { state.isPlaying = false; updatePlaybackUI(); }
           } else {
             this.currentMode = 'demo';
+            state.currentTime = targetStart;
+            this.isLoadingTrack = false;
             if (autoPlay) this.play();
             else { state.isPlaying = false; updatePlaybackUI(); }
           }
 
-          updateTrackMetadataUI(track);
-          renderNowPlayingLyrics(true);
           updateMediaSession(track);
-          persistPlaybackProgress();
+          persistPlaybackProgress(true);
         },
 
         play() {
@@ -2516,15 +2626,77 @@
       }
 
       /* ============================================================
-         8. LRCLIB BULK LYRICS ENGINE (V2 SEARCH + WORD-SYNC + RETRY-AFTER)
+         8. MULTI-PROVIDER LYRICS WATERFALL ENGINE
+            (LastWave -> LRCLIB -> SimpMusic + 8s Timeout + 60s Circuit Breaker)
          ============================================================ */
-      async function safeFetchJson(url) {
-        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      const LYRICS_TIMEOUT_MS = 8000;
+      const PROVIDER_COOLDOWN_MS = 60000;
+
+      const ProviderHealth = {
+        lastwave: { name: 'LastWave', failures: 0, benchedUntil: 0 },
+        lrclib: { name: 'LRCLIB', failures: 0, benchedUntil: 0 },
+        simpmusic: { name: 'SimpMusic', failures: 0, benchedUntil: 0 },
+        isAvailable(id) {
+          const p = this[id];
+          if (!p) return false;
+          if (p.benchedUntil > Date.now()) return false;
+          if (p.benchedUntil > 0 && p.benchedUntil <= Date.now()) {
+            p.benchedUntil = 0;
+            p.failures = 0;
+          }
+          return true;
+        },
+        remainingSec(id) {
+          const p = this[id];
+          return p && p.benchedUntil > Date.now() ? Math.ceil((p.benchedUntil - Date.now()) / 1000) : 0;
+        },
+        recordSuccess(id) {
+          const p = this[id];
+          if (!p) return;
+          p.failures = 0;
+          p.benchedUntil = 0;
+        },
+        recordFailure(id, isRateLimit = false, retryAfterSec = 60) {
+          const p = this[id];
+          if (!p) return false;
+          p.failures++;
+          if (isRateLimit || p.failures >= 2) {
+            const ms = isRateLimit ? Math.max(PROVIDER_COOLDOWN_MS, (retryAfterSec || 60) * 1000) : PROVIDER_COOLDOWN_MS;
+            p.benchedUntil = Date.now() + ms;
+            p.failures = 0;
+            return true; // newly benched
+          }
+          return false;
+        }
+      };
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = LYRICS_TIMEOUT_MS) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: ctrl.signal });
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            const tErr = new Error('TIMEOUT');
+            tErr.isTimeout = true;
+            throw tErr;
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function safeFetchJson(url, extraHeaders = {}, timeoutMs = LYRICS_TIMEOUT_MS) {
+        const res = await fetchWithTimeout(url, {
+          headers: { 'Accept': 'application/json', ...extraHeaders }
+        }, timeoutMs);
         if (res.status === 429 || res.status === 503) {
-          const retryAfter = parseInt(res.headers.get('Retry-After') || '4', 10);
+          const retryAfter = parseInt(res.headers.get('Retry-After') || '60', 10);
           const err = new Error('RATE_LIMIT');
           err.status = res.status;
-          err.retryAfterSec = isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 4;
+          err.isRateLimit = true;
+          err.retryAfterSec = isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 60;
           throw err;
         }
         const ct = (res.headers.get('content-type') || '').toLowerCase();
@@ -2532,13 +2704,112 @@
         return await res.json();
       }
 
-      async function fetchLyricsFromLrclib(track) {
+      function parseTtmlTime(str) {
+        if (!str) return 0;
+        const s = String(str).trim();
+        if (s.endsWith('s')) return parseFloat(s) || 0;
+        const parts = s.split(':').map(Number);
+        if (parts.length === 3) return (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+        if (parts.length === 2) return (parts[0] || 0) * 60 + (parts[1] || 0);
+        return parseFloat(s) || 0;
+      }
+
+      function convertTtmlToEnhancedLrc(ttmlStr) {
+        if (!ttmlStr || !ttmlStr.includes('<p')) return '';
+        try {
+          const doc = new DOMParser().parseFromString(ttmlStr, 'application/xml');
+          const ps = Array.from(doc.querySelectorAll('p'));
+          const out = [];
+          for (const p of ps) {
+            const pBegin = p.getAttribute('begin');
+            if (!pBegin) continue;
+            const lineStart = parseTtmlTime(pBegin);
+            const spans = Array.from(p.querySelectorAll('span[begin]'));
+            if (spans.length) {
+              const words = spans
+                .map(sp => {
+                  const t = (sp.textContent || '').trim();
+                  if (!t) return '';
+                  return `<${formatTimestampLrc(parseTtmlTime(sp.getAttribute('begin')))}>${t}`;
+                })
+                .filter(Boolean);
+              if (words.length) out.push(`[${formatTimestampLrc(lineStart)}]${words.join(' ')}`);
+            } else {
+              const txt = (p.textContent || '').replace(/\s+/g, ' ').trim();
+              if (txt) out.push(`[${formatTimestampLrc(lineStart)}] ${txt}`);
+            }
+          }
+          return out.join('\n');
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function convertLyricsfileYamlToEnhancedLrc(yamlText) {
+        const parsed = parseLyricsfileYaml(yamlText);
+        if (!parsed.length) return '';
+        return parsed.map(line => {
+          const tag = `[${formatTimestampLrc(line.time)}]`;
+          if (line.words && line.words.length) {
+            return `${tag}${line.words.map(w => `<${formatTimestampLrc(w.time)}>${w.text}`).join(' ')}`;
+          }
+          return `${tag} ${line.text}`;
+        }).join('\n');
+      }
+
+      // Provider 1: LastWave Lyrics API (clashgram.org)
+      async function fetchFromLastWave(track) {
+        const cleanTitle = cleanQueryText(track.title);
+        const cleanArtist = cleanQueryText(track.artist === 'Unknown artist' ? '' : track.artist);
+        const cleanAlbum = cleanQueryText(track.album === 'Unknown album' ? '' : track.album);
+        const duration = Math.round(track.duration || 0);
+        const headers = { 'X-Client-ID': 'win11-media-player-pwa' };
+
+        // Try LRCLIB-compatible /api/get first
+        const p1 = new URLSearchParams();
+        if (cleanTitle) p1.set('track_name', cleanTitle);
+        if (cleanArtist) p1.set('artist_name', cleanArtist);
+        if (cleanAlbum) p1.set('album_name', cleanAlbum);
+        if (duration >= 1 && duration <= 3600) p1.set('duration', String(duration));
+
+        let data = await safeFetchJson(`https://clashgram.org/api/get?${p1.toString()}`, headers);
+        if (!data || (!data.ttml && !data.syncedLyrics && !data.plainLyrics && !data.lyricsfile && !data.instrumental)) {
+          // Fallback to /v1/lyrics?title=...&artist=...
+          const p2 = new URLSearchParams();
+          if (cleanTitle) p2.set('title', cleanTitle);
+          if (cleanArtist) p2.set('artist', cleanArtist);
+          data = await safeFetchJson(`https://clashgram.org/v1/lyrics?${p2.toString()}`, headers);
+        }
+        if (!data) return null;
+
+        const payload = data.data || data;
+        let synced = payload.syncedLyrics || payload.lrc || '';
+        if (payload.ttml) {
+          const converted = convertTtmlToEnhancedLrc(payload.ttml);
+          if (converted) synced = converted;
+        } else if (payload.hasWordSync && payload.lyricsfile) {
+          const converted = convertLyricsfileYamlToEnhancedLrc(payload.lyricsfile);
+          if (converted) synced = converted;
+        }
+        const plain = payload.plainLyrics || payload.plain || '';
+        const instrumental = Boolean(payload.instrumental);
+        if (!synced && !plain && !instrumental) return null;
+        return {
+          lyricsfileYaml: payload.hasWordSync && payload.lyricsfile ? payload.lyricsfile : '',
+          syncedLyrics: synced,
+          plainLyrics: plain,
+          instrumental,
+          source: /<\d{1,2}:\d{2}/.test(synced) ? 'LastWave (Word-Synced)' : 'LastWave'
+        };
+      }
+
+      // Provider 2: LRCLIB (lrclib.net)
+      async function fetchFromLrclib(track) {
         const cleanTitle = cleanQueryText(track.title);
         const cleanArtist = cleanQueryText(track.artist === 'Unknown artist' ? '' : track.artist);
         const cleanAlbum = cleanQueryText(track.album === 'Unknown album' ? '' : track.album);
         const duration = Math.round(track.duration || 0);
 
-        // 1. Primary exact /api/get
         const params = new URLSearchParams();
         if (cleanTitle) params.set('track_name', cleanTitle);
         if (cleanArtist) params.set('artist_name', cleanArtist);
@@ -2547,16 +2818,20 @@
 
         const exact = await safeFetchJson(`https://lrclib.net/api/get?${params.toString()}`);
         if (exact && (exact.lyricsfile || exact.syncedLyrics || exact.plainLyrics || exact.instrumental)) {
+          let synced = exact.syncedLyrics || '';
+          if (exact.hasWordSync && exact.lyricsfile) {
+            const conv = convertLyricsfileYamlToEnhancedLrc(exact.lyricsfile);
+            if (conv) synced = conv;
+          }
           return {
             lyricsfileYaml: exact.hasWordSync && exact.lyricsfile ? exact.lyricsfile : '',
-            syncedLyrics: exact.syncedLyrics || '',
+            syncedLyrics: synced,
             plainLyrics: exact.plainLyrics || '',
             instrumental: Boolean(exact.instrumental),
             source: exact.hasWordSync ? 'LRCLIB (Word-Synced)' : 'LRCLIB'
           };
         }
 
-        // 2. Fallback /api/v2/search -> /api/get/{id}
         const q = [cleanTitle, cleanArtist].filter(Boolean).join(' ');
         if (!q) return null;
         let list = await safeFetchJson(`https://lrclib.net/api/v2/search?q=${encodeURIComponent(q)}`);
@@ -2579,9 +2854,14 @@
               const fetchedById = await safeFetchJson(`https://lrclib.net/api/get/${best.id}`);
               if (fetchedById) full = fetchedById;
             }
+            let synced = full.syncedLyrics || '';
+            if (full.hasWordSync && full.lyricsfile) {
+              const conv = convertLyricsfileYamlToEnhancedLrc(full.lyricsfile);
+              if (conv) synced = conv;
+            }
             return {
               lyricsfileYaml: full.hasWordSync && full.lyricsfile ? full.lyricsfile : '',
-              syncedLyrics: full.syncedLyrics || '',
+              syncedLyrics: synced,
               plainLyrics: full.plainLyrics || '',
               instrumental: Boolean(full.instrumental),
               source: full.hasWordSync ? 'LRCLIB v2 (Word-Synced)' : 'LRCLIB (Search)'
@@ -2589,6 +2869,80 @@
           }
         }
         return null;
+      }
+
+      // Provider 3: SimpMusic Lyrics API (lyrics.simpmusic.org)
+      async function fetchFromSimpMusic(track) {
+        const cleanTitle = cleanQueryText(track.title);
+        const cleanArtist = cleanQueryText(track.artist === 'Unknown artist' ? '' : track.artist);
+        const duration = Math.round(track.duration || 0);
+        const q = [cleanTitle, cleanArtist].filter(Boolean).join(' ');
+        if (!q) return null;
+
+        const res = await safeFetchJson(`https://lyrics.simpmusic.org/v1/search?q=${encodeURIComponent(q)}`);
+        const items = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        if (!items.length) return null;
+
+        const best = items
+          .filter(it => it.syncedLyrics || it.plainLyrics || it.lrc)
+          .sort((a, b) => {
+            const aHas = (a.syncedLyrics || a.lrc) ? 0 : 1;
+            const bHas = (b.syncedLyrics || b.lrc) ? 0 : 1;
+            if (aHas !== bHas) return aHas - bHas;
+            return Math.abs((a.duration || duration) - duration) - Math.abs((b.duration || duration) - duration);
+          })[0];
+
+        if (!best) return null;
+        return {
+          lyricsfileYaml: '',
+          syncedLyrics: best.syncedLyrics || best.lrc || '',
+          plainLyrics: best.plainLyrics || '',
+          instrumental: false,
+          source: 'SimpMusic'
+        };
+      }
+
+      // Multi-Provider Waterfall Orchestrator: LastWave -> LRCLIB -> SimpMusic
+      async function fetchLyricsWaterfall(track, logFn = null) {
+        const chain = [
+          { id: 'lastwave', fn: fetchFromLastWave },
+          { id: 'lrclib', fn: fetchFromLrclib },
+          { id: 'simpmusic', fn: fetchFromSimpMusic }
+        ];
+
+        let allBenched = true;
+        for (const p of chain) {
+          if (!ProviderHealth.isAvailable(p.id)) continue;
+          allBenched = false;
+          try {
+            const result = await p.fn(track);
+            ProviderHealth.recordSuccess(p.id);
+            if (result) return result;
+          } catch (err) {
+            const isRl = Boolean(err && (err.isRateLimit || err.status === 429 || err.status === 503));
+            const isTo = Boolean(err && err.isTimeout);
+            const benched = ProviderHealth.recordFailure(p.id, isRl, err?.retryAfterSec || 60);
+            if (logFn) {
+              const pName = ProviderHealth[p.id].name;
+              if (benched) {
+                logFn(`⏸ [${pName}] ${isRl ? 'Rate limited (429)' : 'Timed out twice'} — benched for 60s, routing to backups.`);
+              } else if (isTo) {
+                logFn(`⏱ [${pName}] 8s timeout on "${track.title}" — trying next provider…`);
+              }
+            }
+          }
+        }
+        if (allBenched) {
+          const err = new Error('ALL_BENCHED');
+          err.allBenched = true;
+          throw err;
+        }
+        return null;
+      }
+
+      // Alias kept for backwards compatibility
+      async function fetchLyricsFromLrclib(track) {
+        return fetchLyricsWaterfall(track);
       }
 
       async function saveLyricsForTrack(track, payload) {
@@ -2674,7 +3028,7 @@
         f.foundSynced = 0;
         f.foundPlain = 0;
         f.notFound = 0;
-        f.logs = [`[${new Date().toLocaleTimeString()}] Starting LRCLIB batch fetch for ${targets.length} song(s)…`];
+        f.logs = [`[${new Date().toLocaleTimeString()}] Starting Multi-Provider Waterfall (LastWave → LRCLIB → SimpMusic, 8s timeout) for ${targets.length} song(s)…`];
         WakeLockMgr.update();
         renderCurrentView();
 
@@ -2686,34 +3040,42 @@
             const idx = cursor++;
             const track = targets[idx];
             try {
-              const result = await fetchLyricsFromLrclib(track);
+              const result = await fetchLyricsWaterfall(track, (msg) => {
+                f.logs.unshift(msg);
+                if (f.logs.length > 60) f.logs.length = 60;
+                renderLyricsStudioLive();
+              });
               if (result) {
                 await saveLyricsForTrack(track, result);
-                if (result.lyricsfileYaml) {
+                if (result.syncedLyrics && /<\d{1,2}:\d{2}/.test(result.syncedLyrics)) {
                   f.foundWord++;
-                  f.logs.unshift(`✦ [WORD-SYNC] ${track.artist} — ${track.title}`);
+                  f.logs.unshift(`✦ [WORD • ${result.source}] ${track.artist} — ${track.title}`);
                 } else if (result.syncedLyrics) {
                   f.foundSynced++;
-                  f.logs.unshift(`✓ [LRC] ${track.artist} — ${track.title}`);
+                  f.logs.unshift(`✓ [LRC • ${result.source}] ${track.artist} — ${track.title}`);
                 } else {
                   f.foundPlain++;
-                  f.logs.unshift(`• [PLAIN] ${track.artist} — ${track.title}`);
+                  f.logs.unshift(`• [PLAIN • ${result.source}] ${track.artist} — ${track.title}`);
                 }
               } else {
                 f.notFound++;
                 f.logs.unshift(`✕ [MISS] ${track.artist} — ${track.title}`);
               }
             } catch (err) {
-              if (err && (err.status === 429 || err.status === 503)) {
-                const waitSec = err.retryAfterSec || 4;
-                f.logs.unshift(`⏳ Server busy (${err.status}) — backing off ${waitSec}s…`);
+              if (err && err.allBenched) {
+                const waitSec = Math.max(5, Math.min(
+                  ProviderHealth.remainingSec('lastwave') || 60,
+                  ProviderHealth.remainingSec('lrclib') || 60,
+                  ProviderHealth.remainingSec('simpmusic') || 60
+                ));
+                f.logs.unshift(`⏳ All providers cooling down — waiting ${waitSec}s before resuming…`);
                 renderLyricsStudioLive();
                 cursor--;
                 await new Promise(r => setTimeout(r, waitSec * 1000));
                 continue;
               } else {
                 f.notFound++;
-                f.logs.unshift(`⚠ [NET ERR] ${track.artist} — ${track.title}`);
+                f.logs.unshift(`⚠ [ERR] ${track.artist} — ${track.title}`);
               }
             }
             f.processed++;
@@ -3059,7 +3421,9 @@
           lightweightMode: state.lightweightMode,
           npTheme: state.npTheme,
           npMotion: state.npMotion,
-          npHighlight: state.npHighlight
+          npHighlight: state.npHighlight,
+          lineGapPx: state.lineGapPx,
+          wordSpacingPx: state.wordSpacingPx
         });
       }
 
@@ -3110,26 +3474,110 @@
       /* ============================================================
          10. NOW PLAYING CANVAS BACKDROP & 60 FPS LYRICS ENGINE
          ============================================================ */
+      function boostRgbSaturation(r, g, b, boost = 1.42) {
+        const rf = r / 255, gf = g / 255, bf = b / 255;
+        const max = Math.max(rf, gf, bf), min = Math.min(rf, gf, bf);
+        const l = (max + min) / 2;
+        if (max === min) return [r, g, b];
+        const d = max - min;
+        let s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        let h = 0;
+        if (max === rf) h = (gf - bf) / d + (gf < bf ? 6 : 0);
+        else if (max === gf) h = (bf - rf) / d + 2;
+        else h = (rf - gf) / d + 4;
+        h /= 6;
+        s = Math.min(1, s * boost);
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        const hue2rgb = (t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+        return [
+          Math.round(hue2rgb(h + 1 / 3) * 255),
+          Math.round(hue2rgb(h) * 255),
+          Math.round(hue2rgb(h - 1 / 3) * 255)
+        ];
+      }
+
+      function relativeLuminance(r, g, b) {
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      }
+
       function buildAppleBlurredBackdrop(imgSrc) {
-        if (!imgSrc) { state.appleBlurCanvas = null; return; }
+        if (!imgSrc) { state.ambientPalette = null; return; }
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           try {
-            const off = document.createElement('canvas');
-            off.width = 128; off.height = 128;
-            const ctx = off.getContext('2d');
-            ctx.filter = 'blur(18px) saturate(1.65)';
-            ctx.drawImage(img, -16, -16, 160, 160);
-            state.appleBlurCanvas = off;
-            if (!state.appleCompositeCanvas) {
-              const comp = document.createElement('canvas');
-              comp.width = 256; comp.height = 256;
-              state.appleCompositeCanvas = comp;
+            const c = document.createElement('canvas');
+            c.width = 32; c.height = 32;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, 32, 32);
+            const data = ctx.getImageData(0, 0, 32, 32).data;
+
+            // Sample 4 quadrants (TL, TR, BL, BR)
+            const quads = [
+              { x0: 0, x1: 16, y0: 0, y1: 16 },
+              { x0: 16, x1: 32, y0: 0, y1: 16 },
+              { x0: 0, x1: 16, y0: 16, y1: 32 },
+              { x0: 16, x1: 32, y0: 16, y1: 32 }
+            ];
+            const rawColors = quads.map(({ x0, x1, y0, y1 }) => {
+              let rS = 0, gS = 0, bS = 0, wS = 0;
+              for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                  const idx = (y * 32 + x) * 4;
+                  const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+                  const sat = max === 0 ? 0 : (max - min) / max;
+                  const w = 0.35 + sat * sat * 2.4;
+                  rS += r * w; gS += g * w; bS += b * w; wS += w;
+                }
+              }
+              const r = wS ? rS / wS : 40, g = wS ? gS / wS : 60, b = wS ? bS / wS : 110;
+              return boostRgbSaturation(r, g, b, 1.42);
+            });
+
+            // Compute average relative luminance (0..1)
+            const lums = rawColors.map(([r, g, b]) => relativeLuminance(r, g, b));
+            const avgLum = lums.reduce((a, b) => a + b, 0) / 4;
+
+            // Darkest color as base fill
+            let darkestIdx = 0;
+            for (let i = 1; i < 4; i++) if (lums[i] < lums[darkestIdx]) darkestIdx = i;
+            const [br, bg, bb] = rawColors[darkestIdx];
+            const baseRgb = [Math.round(br * 0.42), Math.round(bg * 0.42), Math.round(bb * 0.42)];
+
+            // Lift orb brightness on very dark covers so motion stays rich and visible
+            const lift = avgLum < 0.18 ? 1.55 : avgLum < 0.28 ? 1.2 : 1.0;
+            const orbs = rawColors.map(([r, g, b]) => [
+              Math.min(255, Math.round(r * lift + (avgLum < 0.18 ? 22 : 0))),
+              Math.min(255, Math.round(g * lift + (avgLum < 0.18 ? 22 : 0))),
+              Math.min(255, Math.round(b * lift + (avgLum < 0.18 ? 28 : 0)))
+            ]);
+
+            // Adaptive contrast scrim
+            let scrimAlpha = 0.32;
+            if (avgLum > 0.45) {
+              scrimAlpha = Math.min(0.58, 0.45 + (avgLum - 0.45) * 0.35);
+            } else if (avgLum < 0.18) {
+              scrimAlpha = Math.max(0.15, 0.22 - (0.18 - avgLum) * 0.4);
+            } else {
+              const t = (avgLum - 0.18) / (0.45 - 0.18);
+              scrimAlpha = 0.22 + t * (0.45 - 0.22);
             }
-          } catch (_) { state.appleBlurCanvas = null; }
+
+            state.ambientPalette = { baseRgb, orbs, avgLum, scrimAlpha };
+          } catch (_) {
+            state.ambientPalette = null;
+          }
         };
-        img.onerror = () => { state.appleBlurCanvas = null; };
+        img.onerror = () => { state.ambientPalette = null; };
         img.src = imgSrc;
       }
 
@@ -3211,10 +3659,10 @@
         return 0;
       }
 
-      function wrapCanvasWords(ctx, words, maxWidth) {
+      function wrapCanvasWords(ctx, words, maxWidth, effectiveSpaceW) {
         const rows = [];
         let row = [], rowW = 0;
-        const spaceW = ctx.measureText(' ').width;
+        const spaceW = typeof effectiveSpaceW === 'number' ? effectiveSpaceW : ctx.measureText(' ').width;
         for (const w of words) {
           const ww = ctx.measureText(w.text).width;
           const item = { ...w, width: ww };
@@ -3231,44 +3679,61 @@
         return rows;
       }
 
-      function renderAmbientBackdrop(ts) {
+      function renderAmbientBackdrop(dtSec) {
         const bgCanvas = document.getElementById('npAmbientCanvas');
         if (!bgCanvas || state.lightweightMode) return;
         const ctx = bgCanvas.getContext('2d');
         const W = bgCanvas.width, H = bgCanvas.height;
-        const phase = ts * 0.001;
+
+        // Smooth continuous animation clock (slows gently when paused instead of freezing)
+        const speedMult = state.isPlaying ? 1.0 : 0.22;
+        state.ambientPhase += dtSec * speedMult;
+        const t = state.ambientPhase;
+        const pulse = 1 + (state.audioEnergy || 0) * 0.18;
+
         ctx.save();
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
 
-        if (state.npTheme === 'apple' && state.appleBlurCanvas) {
-          ctx.fillStyle = adjustHex(state.activeBgHex, 0.45);
+        if (state.npTheme === 'apple') {
+          const pal = state.ambientPalette || {
+            baseRgb: [14, 24, 48],
+            orbs: [[59, 130, 246], [99, 102, 241], [14, 165, 233], [168, 85, 247]],
+            scrimAlpha: 0.26
+          };
+          const [br, bg, bb] = pal.baseRgb;
+          ctx.fillStyle = `rgb(${br}, ${bg}, ${bb})`;
           ctx.fillRect(0, 0, W, H);
-          const cx = W * 0.5, cy = H * 0.5;
-          // Layer 1
-          ctx.save();
-          ctx.translate(cx + Math.sin(phase * 0.28) * 26, cy + Math.cos(phase * 0.22) * 26);
-          ctx.rotate(phase * 0.09);
-          const s1 = W * 1.85;
-          ctx.drawImage(state.appleBlurCanvas, -s1 * 0.5, -s1 * 0.5, s1, s1);
-          ctx.restore();
-          // Layer 2
-          ctx.save();
-          ctx.globalAlpha = 0.58;
-          ctx.translate(cx + Math.cos(phase * 0.34) * 44, cy + Math.sin(phase * 0.26) * 38);
-          ctx.rotate(-phase * 0.13 + 1.2);
-          const s2 = W * 1.65;
-          ctx.drawImage(state.appleBlurCanvas, -s2 * 0.5, -s2 * 0.5, s2, s2);
-          ctx.restore();
-          // Layer 3 screen bloom
-          ctx.save();
-          ctx.globalCompositeOperation = 'screen';
-          ctx.globalAlpha = 0.26;
-          ctx.translate(cx + Math.sin(phase * 0.42 + 2.1) * 52, cy + Math.cos(phase * 0.31 + 0.8) * 48);
-          ctx.rotate(phase * 0.17 + 2.5);
-          const s3 = W * 1.45;
-          ctx.drawImage(state.appleBlurCanvas, -s3 * 0.5, -s3 * 0.5, s3, s3);
-          ctx.restore();
+
+          // 4 Lissajous orbs with 38-44% travel radius & subtle audio-reactive scale pulse
+          const orbDefs = [
+            { fx: 0.45, fy: 0.37, px: 0.0, py: 0.4, rx: 0.42, ry: 0.38, rad: 0.72, alpha: 0.86, screen: false },
+            { fx: 0.33, fy: 0.49, px: 1.7, py: 2.3, rx: 0.40, ry: 0.42, rad: 0.68, alpha: 0.80, screen: false },
+            { fx: 0.52, fy: 0.41, px: 3.1, py: 1.1, rx: 0.44, ry: 0.36, rad: 0.64, alpha: 0.58, screen: true },
+            { fx: 0.39, fy: 0.56, px: 4.5, py: 3.8, rx: 0.38, ry: 0.44, rad: 0.60, alpha: 0.50, screen: true }
+          ];
+
+          orbDefs.forEach((def, idx) => {
+            const [r, g, b] = pal.orbs[idx % pal.orbs.length];
+            const cx = W * (0.5 + Math.sin(t * def.fx + def.px) * def.rx);
+            const cy = H * (0.5 + Math.cos(t * def.fy + def.py) * def.ry);
+            const radius = Math.max(W, H) * def.rad * pulse;
+
+            ctx.save();
+            ctx.globalCompositeOperation = def.screen ? 'screen' : 'source-over';
+            const grad = ctx.createRadialGradient(cx, cy, radius * 0.05, cx, cy, radius);
+            grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${def.alpha})`);
+            grad.addColorStop(0.52, `rgba(${r}, ${g}, ${b}, ${(def.alpha * 0.45).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          });
+
+          // Adaptive contrast scrim based on cover luminance
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = `rgba(6, 8, 14, ${pal.scrimAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, W, H);
         } else {
           // Spotify Card Radial Vignette
           const grad = ctx.createRadialGradient(W * 0.28, H * 0.22, 20, W * 0.5, H * 0.55, W * 0.92);
@@ -3296,47 +3761,53 @@
         ctx.clearRect(0, 0, W, H);
 
         if (!parsedActiveLyrics.length) {
-          ctx.fillStyle = 'rgba(255,255,255,0.68)';
-          ctx.font = `600 ${20 * dpr}px "Segoe UI", Inter, sans-serif`;
+          ctx.fillStyle = 'rgba(255,255,255,0.72)';
+          ctx.font = `700 ${20 * dpr}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif`;
           ctx.textAlign = 'center';
           ctx.fillText('No synced lyrics cached yet', W * 0.5, H * 0.45);
-          ctx.fillStyle = 'rgba(255,255,255,0.42)';
-          ctx.font = `400 ${14 * dpr}px "Segoe UI", Inter, sans-serif`;
-          ctx.fillText('Click "Fetch / Edit" above or open Lyrics Studio to bulk-fetch from LRCLIB.', W * 0.5, H * 0.45 + 30 * dpr);
+          ctx.fillStyle = 'rgba(255,255,255,0.46)';
+          ctx.font = `500 ${14 * dpr}px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif`;
+          ctx.fillText('Click "Fetch / Edit" above or open Lyrics Studio to bulk-fetch lyrics.', W * 0.5, H * 0.45 + 30 * dpr);
           return;
         }
 
+        const isApple = state.npTheme === 'apple';
         const padX = 16 * dpr;
         const contentW = W - padX * 2;
         const fSize = state.lyricFontSize * dpr;
-        const rowH = fSize * 1.32;
-        const lineGap = 24 * dpr;
-        const layoutKey = `${W}|${fSize}|${parsedActiveLyrics.length}|${state.currentTrackId}`;
+        const rowH = fSize * (isApple ? 1.22 : 1.26);
+        const lineGap = (state.lineGapPx || 24) * dpr;
+        const wordSpacing = (state.wordSpacingPx || 0) * dpr;
+        const layoutKey = `${W}|${fSize}|${state.lineGapPx}|${state.wordSpacingPx}|${state.npTheme}|${parsedActiveLyrics.length}|${state.currentTrackId}`;
 
-        ctx.font = `800 ${fSize}px "Segoe UI Variable", "Segoe UI", Inter, sans-serif`;
+        ctx.font = isApple
+          ? `700 ${fSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif`
+          : `700 ${fSize}px "Plus Jakarta Sans", "Montserrat", "Inter", "Segoe UI", sans-serif`;
+        if ('letterSpacing' in ctx) {
+          ctx.letterSpacing = isApple ? '-0.022em' : '-0.015em';
+        }
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
 
         if (!cachedLyricsLayout || cachedLyricsLayoutKey !== layoutKey) {
-          const spaceW = ctx.measureText(' ').width;
+          const effectiveSpaceW = Math.max(2 * dpr, ctx.measureText(' ').width + wordSpacing);
           const safeW = contentW / 1.04;
           let yCur = 24 * dpr;
           const laidOut = parsedActiveLyrics.map(line => {
-            const rows = wrapCanvasWords(ctx, line.words, safeW);
+            const rows = wrapCanvasWords(ctx, line.words, safeW, effectiveSpaceW);
             const height = rows.length * rowH;
             const item = { line, rows, height, y: yCur };
             yCur += height + lineGap;
             return item;
           });
-          cachedLyricsLayout = { laidOut, spaceW, totalH: yCur };
+          cachedLyricsLayout = { laidOut, effectiveSpaceW, totalH: yCur };
           cachedLyricsLayoutKey = layoutKey;
         }
 
-        const { laidOut, spaceW } = cachedLyricsLayout;
+        const { laidOut, effectiveSpaceW } = cachedLyricsLayout;
         const track = getCurrentTrack();
         const rec = getLyricsRecord(track);
         const t = state.currentTime + (rec ? (rec.offset || 0) : 0);
-        const isApple = state.npTheme === 'apple';
 
         let anchorIdx = -1;
         for (let i = 0; i < parsedActiveLyrics.length; i++) {
@@ -3417,7 +3888,7 @@
                 }
                 ctx.fillStyle = `rgba(255,255,255,${finalA.toFixed(3)})`;
                 ctx.fillText(w.text, xCur, yLift);
-                xCur += w.width + spaceW;
+                xCur += w.width + effectiveSpaceW;
               }
               ctx.restore();
             }
@@ -3464,7 +3935,7 @@
                 }
                 ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
                 ctx.fillText(w.text, xCur, drawY + yLift);
-                xCur += w.width + spaceW;
+                xCur += w.width + effectiveSpaceW;
               }
             }
             yCur += item.height + lineGap * 0.7;
@@ -3683,9 +4154,11 @@
           const dtSec = Math.max(0.004, Math.min(0.1, (ts - prevTs) / 1000));
           prevTs = ts;
 
-          if (state.isPlaying) {
+          if (state.isPlaying && !AudioEngine.isLoadingTrack) {
             if (AudioEngine.currentMode === 'file') {
-              state.currentTime = AudioEngine.activeEl.currentTime || 0;
+              if (AudioEngine.activeEl.readyState >= 1) {
+                state.currentTime = AudioEngine.activeEl.currentTime || 0;
+              }
               if (isFinite(AudioEngine.activeEl.duration) && AudioEngine.activeEl.duration > 0) state.duration = AudioEngine.activeEl.duration;
               if (state.duration - state.currentTime < 10) AudioEngine.preloadNextTrack();
             } else {
@@ -3697,12 +4170,21 @@
           }
 
           if (state.nowPlayingOpen) {
-            renderAmbientBackdrop(ts);
+            let targetEnergy = 0;
+            if (AudioEngine.analyser && state.isPlaying) {
+              AudioEngine.analyser.getByteFrequencyData(freqData);
+              let sum = 0;
+              for (let i = 0; i < 12; i++) sum += freqData[i];
+              targetEnergy = Math.min(1, sum / (12 * 210));
+            } else if (state.isPlaying) {
+              targetEnergy = 0.28 + 0.16 * Math.sin(ts * 0.0032);
+            }
+            state.audioEnergy += (targetEnergy - state.audioEnergy) * Math.min(1, dtSec * 6);
+            renderAmbientBackdrop(dtSec);
             renderLyricCanvasFrame(dtSec);
             if (ctx) {
               ctx.clearRect(0, 0, canvas.width, canvas.height);
               const bars = 28, gap = 4, w = (canvas.width - gap * (bars - 1)) / bars;
-              if (AudioEngine.analyser && state.isPlaying) AudioEngine.analyser.getByteFrequencyData(freqData);
               for (let i = 0; i < bars; i++) {
                 let val = 0.08;
                 if (state.isPlaying) {
@@ -3924,7 +4406,13 @@
         }
 
         container.innerHTML = headerHtml + bodyHtml;
-        container.querySelectorAll('.pivot-tab').forEach(tab => tab.addEventListener('click', () => { state.musicTab = tab.dataset.tab; renderCurrentView(); }));
+        container.querySelectorAll('.pivot-tab').forEach(tab => tab.addEventListener('click', () => {
+          const vc = document.getElementById('viewContainer');
+          if (vc) scrollPositions.set(getViewKey(), vc.scrollTop);
+          state.musicTab = tab.dataset.tab;
+          renderCurrentView();
+          if (vc) vc.scrollTop = scrollPositions.get(getViewKey()) || 0;
+        }));
         document.getElementById('btnAddFolder')?.addEventListener('click', triggerAddFolder);
         document.getElementById('btnShufflePlay')?.addEventListener('click', () => shuffleAndPlay(filtered.map(t => t.id)));
         document.getElementById('selectSort')?.addEventListener('change', (e) => { state.sortBy = e.target.value; renderCurrentView(); });
@@ -4087,8 +4575,15 @@
           </div>
 
           <div class="panel-card">
-            <h3>Resumable Bulk Fetch Engine (800+ Songs Ready)</h3>
-            <p class="desc">Hits <strong>LRCLIB</strong> <code>/api/get</code> (exact duration match) with automatic <code>/api/v2/search</code> fallback, <code>Retry-After</code> rate-limit backoff, Screen Wake Lock, and per-track IndexedDB checkpointing.</p>
+            <h3>Multi-Provider Bulk Fetch Engine (1,000+ Songs Ready)</h3>
+            <p class="desc">Waterfalls through <strong>LastWave</strong> (<code>clashgram.org</code>, LRC + Word-Synced TTML) → <strong>LRCLIB</strong> (<code>lrclib.net</code>) → <strong>SimpMusic</strong> (<code>lyrics.simpmusic.org</code>) with a hard <strong>8s timeout</strong> per request and automatic <strong>60s cooldown</strong> if any provider stalls or rate-limits.</p>
+            <div id="lsProviderStatusRow" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+              ${['lastwave', 'lrclib', 'simpmusic'].map(id => {
+                const rem = ProviderHealth.remainingSec(id);
+                const label = ProviderHealth[id].name;
+                return `<span class="lrc-dot ${rem > 0 ? 'plain' : 'synced'}" style="padding:4px 9px;font-size:11.5px;">${label}: ${rem > 0 ? `Cooldown ${rem}s` : 'Ready'}</span>`;
+              }).join('')}
+            </div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
               <label class="filter-label">Concurrency:
                 <select class="fluent-select" id="selLyricsConc">
@@ -4176,6 +4671,14 @@
         if (fill) fill.style.width = pct + '%';
         if (txt) txt.innerHTML = `<span>Processed ${f.processed} / ${f.total} songs</span><span>${pct}%</span>`;
         if (log) log.innerHTML = f.logs.map(l => `<div>${escapeHtml(l)}</div>`).join('');
+        const pRow = document.getElementById('lsProviderStatusRow');
+        if (pRow) {
+          pRow.innerHTML = ['lastwave', 'lrclib', 'simpmusic'].map(id => {
+            const rem = ProviderHealth.remainingSec(id);
+            const label = ProviderHealth[id].name;
+            return `<span class="lrc-dot ${rem > 0 ? 'plain' : 'synced'}" style="padding:4px 9px;font-size:11.5px;">${label}: ${rem > 0 ? `Cooldown ${rem}s` : 'Ready'}</span>`;
+          }).join('');
+        }
       }
 
       function exportLyricsBackup() {
@@ -4519,13 +5022,22 @@
           <div class="music-header-row"><h1 class="page-title">Settings</h1></div>
 
           <div class="panel-card">
-            <h3>PWA Status &amp; Offline Storage</h3>
+            <h3>PWA Status, Versioning &amp; GitHub Auto-Update</h3>
             <div class="stats-grid" style="margin-bottom:14px;">
+              <div class="stat-card"><div class="k">App Version</div><div class="v" style="font-size:16px;color:#4ade80;">${APP_VERSION}</div></div>
               <div class="stat-card"><div class="k">App Install Status</div><div class="v" style="font-size:15px;color:${state.pwaStatus.installed || state.pwaInstallEvent ? '#4ade80' : '#ff9c63'};">${installLabel}</div></div>
               <div class="stat-card"><div class="k">Service Worker</div><div class="v" style="font-size:15px;color:${state.pwaStatus.swActive ? '#4ade80' : '#a6a6a6'};">${state.pwaStatus.swActive ? 'Active (Offline Ready)' : 'Standby'}</div></div>
               <div class="stat-card"><div class="k">Persistent Storage</div><div class="v" style="font-size:15px;color:${state.pwaStatus.storagePersisted ? '#4ade80' : '#fde047'};">${state.pwaStatus.storagePersisted ? 'Granted' : 'Standard'}</div></div>
             </div>
+            <p class="desc" style="margin-bottom:10px;">Checks <code>./version.json</code> on GitHub Pages (plus your GitHub repo's latest commit) to auto-detect new releases, clear stale caches, and reload cleanly.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px;">
+              <div><label style="font-size:11px;color:var(--text-secondary);">GitHub Owner (auto on github.io)</label><input class="text-input" id="ghUpdateOwner" value="${escapeHtml(ghUpdateConfig.owner)}" placeholder="username" /></div>
+              <div><label style="font-size:11px;color:var(--text-secondary);">Repository</label><input class="text-input" id="ghUpdateRepo" value="${escapeHtml(ghUpdateConfig.repo)}" placeholder="my-media-player" /></div>
+              <div><label style="font-size:11px;color:var(--text-secondary);">Branch</label><input class="text-input" id="ghUpdateBranch" value="${escapeHtml(ghUpdateConfig.branch)}" placeholder="main" /></div>
+            </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn-fluent btn-accent" id="btnCheckGithubUpdate">Check GitHub for Updates</button>
+              <button class="btn-fluent" id="btnSaveGhUpdateCfg">Save Repo Info</button>
               ${state.pwaInstallEvent ? `<button class="btn-fluent btn-accent" id="btnInstallPwa">Install App on Device</button>` : ''}
               <button class="btn-fluent btn-danger" id="btnClearLyricsCache">Clear Cached Lyrics</button>
             </div>
@@ -4533,19 +5045,20 @@
 
           <div class="panel-card">
             <h3>GitHub Pages PWA Deploy Kit</h3>
-            <p class="desc">Download all 5 ready-to-upload files below and push them to any GitHub repository to host this player as an installable, offline-first PWA on GitHub Pages (works on subpaths like <code>username.github.io/repo/</code>).</p>
+            <p class="desc">Download all 6 ready-to-upload files below and push them to any GitHub repository to host this player as an auto-updating, installable PWA on GitHub Pages (works on subpaths like <code>username.github.io/repo/</code>).</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
               <button class="btn-fluent btn-accent" id="btnDlIndexHtml">1. index.html</button>
               <button class="btn-fluent" id="btnDlManifest">2. manifest.json</button>
               <button class="btn-fluent" id="btnDlSwJs">3. sw.js</button>
-              <button class="btn-fluent" id="btnDlIcon192">4. icon-192.png</button>
-              <button class="btn-fluent" id="btnDlIcon512">5. icon-512.png</button>
+              <button class="btn-fluent" id="btnDlVersionJson">4. version.json</button>
+              <button class="btn-fluent" id="btnDlIcon192">5. icon-192.png</button>
+              <button class="btn-fluent" id="btnDlIcon512">6. icon-512.png</button>
             </div>
             <ol style="padding-left:18px;font-size:12.5px;color:var(--text-secondary);line-height:1.7;">
               <li>Create a new public repository on GitHub (e.g. <code>my-media-player</code>).</li>
-              <li>Upload all 5 downloaded files to the root of the repository.</li>
+              <li>Upload all 6 downloaded files to the root of the repository.</li>
               <li>Go to <strong>Settings → Pages</strong>, set Source to <strong>Deploy from a branch</strong> (<code>main</code> / <code>/root</code>), and save.</li>
-              <li>Open your live <code>https://username.github.io/my-media-player/</code> URL and click <strong>Install App</strong>!</li>
+              <li>When releasing a future update, bump <code>version</code> in <code>version.json</code> &amp; <code>APP_VERSION</code> in <code>index.html</code> — installed apps will fetch it from GitHub and update automatically!</li>
             </ol>
           </div>
 
@@ -4591,9 +5104,18 @@
           updateSidebarLyricsBadge();
           showToast('Cleared cached lyrics.');
         });
+        document.getElementById('btnCheckGithubUpdate')?.addEventListener('click', () => checkForRemoteAppUpdate({ manual: true, autoReload: true }));
+        document.getElementById('btnSaveGhUpdateCfg')?.addEventListener('click', () => {
+          ghUpdateConfig.owner = (document.getElementById('ghUpdateOwner')?.value || '').trim();
+          ghUpdateConfig.repo = (document.getElementById('ghUpdateRepo')?.value || '').trim();
+          ghUpdateConfig.branch = (document.getElementById('ghUpdateBranch')?.value || 'main').trim() || 'main';
+          try { localStorage.setItem('wmp_gh_update_cfg', JSON.stringify(ghUpdateConfig)); } catch (_) {}
+          showToast('Saved GitHub update repository settings.');
+        });
         document.getElementById('btnDlIndexHtml')?.addEventListener('click', () => downloadGitHubPwaFile('index'));
         document.getElementById('btnDlManifest')?.addEventListener('click', () => downloadGitHubPwaFile('manifest'));
         document.getElementById('btnDlSwJs')?.addEventListener('click', () => downloadGitHubPwaFile('sw'));
+        document.getElementById('btnDlVersionJson')?.addEventListener('click', () => downloadGitHubPwaFile('version'));
         document.getElementById('btnDlIcon192')?.addEventListener('click', () => generateAppIconPng(192));
         document.getElementById('btnDlIcon512')?.addEventListener('click', () => generateAppIconPng(512));
       }
@@ -4772,7 +5294,14 @@
         sub.querySelectorAll('[data-pl-nav]').forEach(b => b.addEventListener('click', () => navigateTo('playlist-detail', b.dataset.plNav)));
       }
 
+      const scrollPositions = new Map();
+      function getViewKey() {
+        return `${state.nav}|${state.musicTab}|${state.detailKey || ''}`;
+      }
+
       function navigateTo(nav, detailKey = null, pushHistory = true) {
+        const vc = document.getElementById('viewContainer');
+        if (vc) scrollPositions.set(getViewKey(), vc.scrollTop);
         if (pushHistory && (state.nav !== nav || state.detailKey !== detailKey)) {
           state.history.push({ nav: state.nav, detailKey: state.detailKey, musicTab: state.musicTab });
         }
@@ -4787,6 +5316,7 @@
         });
         renderPlaylistSidebar();
         renderCurrentView();
+        if (vc) vc.scrollTop = scrollPositions.get(getViewKey()) || 0;
       }
 
       function renderCurrentView() {
@@ -4875,28 +5405,72 @@
           URL.revokeObjectURL(a.href);
           showToast('Downloaded manifest.json.');
         } else if (which === 'sw') {
-          const swCode = `const CACHE = 'wmp-pwa-v3';
+          const swCode = `const CACHE = 'wmp-pwa-v1.0.0';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const API_BYPASS = ['lrclib.net', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
+const API_BYPASS = ['api.github.com', 'clashgram.org', 'lrclib.net', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((p) => new URL(p, self.registration.scope).href)))
+    caches.open(CACHE).then((cache) =>
+      cache.addAll(ASSETS.map((p) => new URL(p, self.registration.scope).href))
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+    )
   );
   self.clients.claim();
 });
 
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (e) => {
-  if (API_BYPASS.some((host) => e.request.url.includes(host))) return;
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  // Never cache GitHub API calls, version.json, or lyrics/metadata APIs
+  if (
+    url.pathname.endsWith('/version.json') ||
+    url.pathname === 'version.json' ||
+    API_BYPASS.some((host) => url.hostname.includes(host))
+  ) {
+    return;
+  }
+
+  const isHtmlNav = e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+  if (isHtmlNav) {
+    // Network-first for HTML so GitHub Pages updates appear immediately, with offline cache fallback
+    e.respondWith(
+      fetch(e.request).then((resp) => {
+        if (resp && resp.status === 200) {
+          const copy = resp.clone();
+          caches.open(CACHE).then((cache) => cache.put(e.request, copy));
+        }
+        return resp;
+      }).catch(() => caches.match(e.request).then((c) => c || caches.match(new URL('./index.html', self.registration.scope).href)))
+    );
+    return;
+  }
+
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
+    caches.match(e.request).then((cached) => {
+      const networkFetch = fetch(e.request).then((resp) => {
+        if (resp && resp.status === 200 && resp.type === 'basic') {
+          const copy = resp.clone();
+          caches.open(CACHE).then((cache) => cache.put(e.request, copy));
+        }
+        return resp;
+      }).catch(() => cached);
+      return cached || networkFetch;
+    })
   );
 });`;
           const a = document.createElement('a');
@@ -4905,6 +5479,18 @@ self.addEventListener('fetch', (e) => {
           a.click();
           URL.revokeObjectURL(a.href);
           showToast('Downloaded sw.js.');
+        } else if (which === 'version') {
+          const verObj = {
+            version: APP_VERSION,
+            cache: CACHE_NAME,
+            notes: 'Media Player PWA release with 4-color Lissajous backdrop, Multi-Provider Lyrics Studio, Metadata Fixer, and GitHub live auto-updater.'
+          };
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(verObj, null, 2)], { type: 'application/json' }));
+          a.download = 'version.json';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          showToast('Downloaded version.json.');
         }
       }
 
@@ -4967,11 +5553,189 @@ self.addEventListener('fetch', (e) => {
         });
 
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-          navigator.serviceWorker.register('./sw.js', { scope: './' }).then(() => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+            swRegistration = reg;
             state.pwaStatus.swActive = true;
             if (state.nav === 'settings') renderCurrentView();
           }).catch(() => {});
         }
+      }
+
+      /* ============================================================
+         15B. GITHUB LIVE VERSION CHECKER & AUTO-UPDATER
+         ============================================================ */
+      let swRegistration = null;
+      let lastVersionCheckTs = 0;
+      let postDeployPollTimer = null;
+      let pendingRemoteVersion = null;
+
+      function detectGitHubPagesRepo() {
+        try {
+          if (location.hostname.endsWith('.github.io')) {
+            const owner = location.hostname.replace(/\.github\.io$/i, '');
+            const segs = location.pathname.split('/').filter(Boolean);
+            const repo = segs.length ? segs[0] : `${owner}.github.io`;
+            return { owner, repo, branch: 'main' };
+          }
+        } catch (_) {}
+        return { owner: '', repo: '', branch: 'main' };
+      }
+
+      const ghUpdateConfig = (() => {
+        const auto = detectGitHubPagesRepo();
+        try {
+          const saved = JSON.parse(localStorage.getItem('wmp_gh_update_cfg') || 'null');
+          if (saved && typeof saved === 'object') {
+            return {
+              owner: saved.owner || auto.owner,
+              repo: saved.repo || auto.repo,
+              branch: saved.branch || 'main'
+            };
+          }
+        } catch (_) {}
+        return auto;
+      })();
+
+      function parseSemver(v) {
+        return String(v || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      }
+
+      function compareVersions(a, b) {
+        const pa = parseSemver(a);
+        const pb = parseSemver(b);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+          const diff = (pa[i] || 0) - (pb[i] || 0);
+          if (diff !== 0) return diff;
+        }
+        return 0;
+      }
+
+      async function applyLiveAppUpdate(targetVersion) {
+        try {
+          try { sessionStorage.setItem('wmp_last_auto_update', targetVersion || 'latest'); } catch (_) {}
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          if (swRegistration) {
+            await swRegistration.update().catch(() => {});
+            if (swRegistration.waiting) {
+              swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+          }
+        } catch (_) {}
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', (targetVersion || Date.now()).toString());
+        window.location.replace(url.toString());
+      }
+
+      async function fetchLiveHostedVersion() {
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+          return null;
+        }
+        try {
+          const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.version) return data.version;
+          }
+        } catch (_) {}
+        try {
+          const res = await fetch(`./index.html?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const txt = await res.text();
+            const m = txt.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+            if (m) return m[1];
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      async function fetchGitHubLatestRepoVersion() {
+        const owner = (ghUpdateConfig.owner || '').trim();
+        const repo = (ghUpdateConfig.repo || '').trim();
+        const branch = (ghUpdateConfig.branch || 'main').trim() || 'main';
+        if (!owner || !repo) return null;
+        try {
+          const res = await fetch(
+            `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/version.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`,
+            { headers: { 'Accept': 'application/vnd.github.raw+json' }, cache: 'no-store' }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.version) return data.version;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function startPostDeployVersionPoll() {
+        clearInterval(postDeployPollTimer);
+        let attempts = 0;
+        postDeployPollTimer = setInterval(async () => {
+          attempts += 1;
+          const foundLive = await checkForRemoteAppUpdate({ manual: false, autoReload: true });
+          if (foundLive || attempts >= 12) {
+            clearInterval(postDeployPollTimer);
+            postDeployPollTimer = null;
+          }
+        }, 10000);
+      }
+
+      async function checkForRemoteAppUpdate({ manual = false, autoReload = true } = {}) {
+        const now = Date.now();
+        if (!manual && now - lastVersionCheckTs < 45000) return false;
+        lastVersionCheckTs = now;
+
+        const badge = document.getElementById('appVersionBadge');
+        const banner = document.getElementById('updateBanner');
+        const bannerMsg = document.getElementById('updateBannerMsg');
+
+        if (!navigator.onLine) {
+          if (manual) showToast('Offline — cannot check GitHub for updates.');
+          return false;
+        }
+        if (manual && badge) badge.textContent = `${APP_VERSION} …`;
+
+        // 1. Check live hosted GitHub Pages version first (ready to reload immediately)
+        const hostedVer = await fetchLiveHostedVersion();
+        if (hostedVer && compareVersions(hostedVer, APP_VERSION) > 0) {
+          pendingRemoteVersion = hostedVer;
+          if (badge) {
+            badge.textContent = `${APP_VERSION} → ${hostedVer}`;
+            badge.setAttribute('data-update', 'available');
+          }
+          if (bannerMsg) bannerMsg.textContent = `New version ${hostedVer} is live on GitHub Pages (current: ${APP_VERSION}).`;
+          if (banner) banner.classList.add('visible');
+
+          let alreadyAutoUpdated = null;
+          try { alreadyAutoUpdated = sessionStorage.getItem('wmp_last_auto_update'); } catch (_) {}
+          if (autoReload && alreadyAutoUpdated !== hostedVer) {
+            showToast(`Updating Media Player to ${hostedVer}…`);
+            setTimeout(() => applyLiveAppUpdate(hostedVer), 1200);
+          }
+          return true;
+        }
+
+        // 2. Check GitHub repo's latest version.json (detects pushed update while Pages is deploying)
+        const repoVer = await fetchGitHubLatestRepoVersion();
+        if (repoVer && compareVersions(repoVer, APP_VERSION) > 0) {
+          if (badge) {
+            badge.textContent = `${APP_VERSION} (building ${repoVer})`;
+            badge.setAttribute('data-update', 'deploying');
+          }
+          if (bannerMsg) bannerMsg.textContent = `Detected ${repoVer} pushed to GitHub — waiting for GitHub Pages to finish deploying…`;
+          if (banner) banner.classList.add('visible');
+          startPostDeployVersionPoll();
+          return false;
+        }
+
+        if (badge) {
+          badge.textContent = APP_VERSION;
+          badge.setAttribute('data-update', 'current');
+        }
+        if (manual) showToast(`You're on the latest version (${APP_VERSION}).`);
+        return false;
       }
 
       /* ============================================================
@@ -5026,6 +5790,8 @@ self.addEventListener('fetch', (e) => {
           if (savedPlayback.npTheme) state.npTheme = savedPlayback.npTheme;
           if (savedPlayback.npMotion) state.npMotion = savedPlayback.npMotion;
           if (savedPlayback.npHighlight) state.npHighlight = savedPlayback.npHighlight;
+          if (typeof savedPlayback.lineGapPx === 'number') state.lineGapPx = savedPlayback.lineGapPx;
+          if (typeof savedPlayback.wordSpacingPx === 'number') state.wordSpacingPx = savedPlayback.wordSpacingPx;
         }
 
         // Check persistent saved folder handle
@@ -5114,10 +5880,14 @@ self.addEventListener('fetch', (e) => {
           else document.exitFullscreen?.().catch(() => {});
         });
 
-        document.getElementById('btnNpTheme').addEventListener('click', (e) => {
+        const btnTheme = document.getElementById('btnNpTheme');
+        btnTheme.textContent = state.npTheme === 'apple' ? 'Apple Music' : 'Spotify Card';
+        btnTheme.className = `np-pill-btn ${state.npTheme === 'apple' ? 'apple-active' : 'spotify-active'}`;
+        btnTheme.addEventListener('click', (e) => {
           state.npTheme = state.npTheme === 'apple' ? 'spotify' : 'apple';
           e.currentTarget.textContent = state.npTheme === 'apple' ? 'Apple Music' : 'Spotify Card';
           e.currentTarget.className = `np-pill-btn ${state.npTheme === 'apple' ? 'apple-active' : 'spotify-active'}`;
+          cachedLyricsLayout = null;
           persistPlaybackProgress(true);
         });
         document.getElementById('btnNpMotion').addEventListener('click', (e) => {
@@ -5178,6 +5948,30 @@ self.addEventListener('fetch', (e) => {
           document.getElementById('npValGlow').textContent = `${state.glowStrength}%`;
           persistPlaybackProgress(true);
         });
+
+        const sliderLineGap = document.getElementById('npSliderLineGap');
+        sliderLineGap.value = state.lineGapPx;
+        document.getElementById('npValLineGap').textContent = `${state.lineGapPx}px`;
+        sliderLineGap.addEventListener('input', (e) => {
+          state.lineGapPx = Number(e.target.value);
+          document.getElementById('npValLineGap').textContent = `${state.lineGapPx}px`;
+          cachedLyricsLayout = null;
+          persistPlaybackProgress(true);
+        });
+
+        const sliderWordSpace = document.getElementById('npSliderWordSpace');
+        sliderWordSpace.value = state.wordSpacingPx;
+        document.getElementById('npValWordSpace').textContent = `${state.wordSpacingPx}px`;
+        sliderWordSpace.addEventListener('input', (e) => {
+          state.wordSpacingPx = Number(e.target.value);
+          document.getElementById('npValWordSpace').textContent = `${state.wordSpacingPx}px`;
+          cachedLyricsLayout = null;
+          persistPlaybackProgress(true);
+        });
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => { cachedLyricsLayout = null; });
+        }
 
         const chkLight = document.getElementById('npCheckLightweight');
         chkLight.checked = state.lightweightMode;
@@ -5295,6 +6089,16 @@ self.addEventListener('fetch', (e) => {
         document.getElementById('btnRepeat').classList.toggle('active', state.repeat !== 'off');
         document.getElementById('btnMute').classList.toggle('active', state.muted);
         document.getElementById('sidebarInstallBtn')?.addEventListener('click', triggerPwaInstall);
+        document.getElementById('appVersionBadge')?.addEventListener('click', () => {
+          if (pendingRemoteVersion) applyLiveAppUpdate(pendingRemoteVersion);
+          else checkForRemoteAppUpdate({ manual: true, autoReload: true });
+        });
+        document.getElementById('btnApplyUpdate')?.addEventListener('click', () => applyLiveAppUpdate(pendingRemoteVersion));
+        document.getElementById('btnDismissUpdate')?.addEventListener('click', () => document.getElementById('updateBanner')?.classList.remove('visible'));
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') checkForRemoteAppUpdate({ manual: false, autoReload: true });
+        });
+        setTimeout(() => checkForRemoteAppUpdate({ manual: false, autoReload: true }), 2500);
         updateSidebarLyricsBadge();
         updateSidebarMetaBadge();
         renderPlaylistSidebar();
