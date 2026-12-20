@@ -1,9 +1,9 @@
-const CACHE_NAME = 'pwa-page-f75379e';
+const CACHE_NAME = 'pwa-page-174eb3d0';
 const ASSETS = [
   "./",
-  "./LyricFlow Studio — 1_1 Lyric Video Maker (2).html",
-  "./LyricFlow Studio — 1_1 Lyric Video Maker (4).html",
-  "./LyricFlow Studio — 1_1 Lyric Video Maker.html",
+  "./LyricFlow Studio — 1_1 Lyric Video Maker (10).html",
+  "./requirements.txt",
+  "./server.py",
   "./pwa-icon-192.png",
   "./pwa-icon-512.png",
   "./manifest.webmanifest"
@@ -13,7 +13,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then((r) => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NAME).then((ca) => ca.put(e.request, c)); } return r; }).catch(() => caches.match(e.request).then((m) => m || caches.match('./LyricFlow Studio — 1_1 Lyric Video Maker (2).html'))));
+    e.respondWith(fetch(e.request).then((r) => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NAME).then((ca) => ca.put(e.request, c)); } return r; }).catch(() => caches.match(e.request).then((m) => m || caches.match('./LyricFlow Studio — 1_1 Lyric Video Maker (10).html'))));
     return;
   }
   e.respondWith(caches.match(e.request).then((m) => m || fetch(e.request).then((r) => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NAME).then((ca) => ca.put(e.request, c)); } return r; })));

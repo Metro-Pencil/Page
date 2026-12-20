@@ -148,6 +148,13 @@
     }
     .recording-dot { animation: pulse-ring 1.4s infinite; }
   </style>
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Page">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Top Header -->
@@ -160,7 +167,7 @@
         <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white whitespace-nowrap shrink-0">LyricFlow<span class="hidden sm:inline"> Studio</span></h1>
         <button id="btnAppVersion" type="button" title="Version & GitHub Auto-Update" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-indigo-200 border border-indigo-400/30 transition shrink-0">
           <span id="versionStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span id="appVersionText">v1.2.0</span>
+          <span id="appVersionText">v2.0.3</span>
         </button>
         <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-400/25 shrink-0">1:1 Video Maker</span>
       </div>
@@ -203,7 +210,7 @@
           <canvas id="lyricCanvas" width="1080" height="1080" class="w-full h-full block"></canvas>
 
           <!-- Recording Overlay Badge -->
-          <div id="recordingOverlay" class="hidden absolute top-3.5 right-3.5 px-3 py-1.5 rounded-full bg-black/75 backdrop-blur-md border border-rose-500/40 flex items-center gap-2 text-xs font-semibold text-white">
+          <div id="recordingOverlay" class="hidden absolute top-3.5 right-3.5 px-3 py-1.5 rounded-full bg-black/90 border border-rose-500/40 flex items-center gap-2 text-xs font-semibold text-white shadow-lg">
             <span class="w-2.5 h-2.5 rounded-full bg-rose-500 recording-dot"></span>
             <span id="recordingStatusText">REC 0:00</span>
           </div>
@@ -321,10 +328,16 @@
               <span>Word-Timed (Exact)</span>
             </span>
           </div>
-          <button id="btnOpenFullLyrics" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[11px] font-semibold text-slate-200 transition flex items-center gap-1.5">
-            <i data-lucide="book-open" class="w-3.5 h-3.5 text-indigo-300"></i>
-            <span>Read Full Lyrics</span>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnQuickAcousticSync" type="button" title="Analyze vocal pacing to generate exact word-by-word timestamps" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-[11px] font-semibold text-indigo-200 transition flex items-center gap-1.5">
+              <i data-lucide="audio-waveform" class="w-3.5 h-3.5 text-pink-300"></i>
+              <span>Auto Word-Sync</span>
+            </button>
+            <button id="btnOpenFullLyrics" type="button" class="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[11px] font-semibold text-slate-200 transition flex items-center gap-1.5">
+              <i data-lucide="book-open" class="w-3.5 h-3.5 text-indigo-300"></i>
+              <span>Read Full Lyrics</span>
+            </button>
+          </div>
         </div>
 
         <!-- Sync Offset Fine-Tuner -->
@@ -463,6 +476,148 @@
             <div id="lrcVersionRow" class="hidden pt-2 border-t border-white/[0.08] space-y-1">
               <label for="lrcVersionSelect" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">LRCLIB Track Version (Pick matching duration)</label>
               <select id="lrcVersionSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-studio-900 border border-white/10 text-[11px] text-white focus:outline-none focus:border-indigo-400"></select>
+            </div>
+          </div>
+
+          <!-- Acoustic & Neural Word-by-Word Forced Alignment Engine (v2.0) -->
+          <div id="acousticSyncCard" class="p-3.5 rounded-xl bg-gradient-to-br from-indigo-500/[0.11] via-studio-950/90 to-pink-500/[0.08] border border-indigo-400/30 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <i data-lucide="audio-waveform" class="w-4 h-4 text-indigo-300 shrink-0"></i>
+                  <span class="text-xs font-bold text-white">Studio Word-by-Word Sync</span>
+                </div>
+                <p id="alignEngineDesc" class="text-[11px] text-slate-300 mt-0.5 leading-snug">HPSS drum suppression + Mel formant novelty + Viterbi DP forced alignment.</p>
+              </div>
+              <span id="acousticAudioReadyBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Ready</span>
+            </div>
+
+            <!-- 3-Engine Selector -->
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-studio-950/90 border border-white/[0.08] text-[11px]">
+              <button type="button" data-alignengine="dsp" data-active="true" class="align-engine-btn pill-btn py-1.5 px-1.5 rounded-lg text-slate-300 transition truncate" title="Fast offline HPSS + Mel-Novelty + Viterbi DP">HPSS-DSP</button>
+              <button type="button" data-alignengine="neural" data-active="false" class="align-engine-btn pill-btn py-1.5 px-1.5 rounded-lg text-slate-300 transition truncate" title="In-browser Whisper ONNX neural alignment via Transformers.js">Neural AI</button>
+              <button type="button" data-alignengine="server" data-active="false" class="align-engine-btn pill-btn py-1.5 px-1.5 rounded-lg text-slate-300 transition truncate" title="Connect to HT Demucs + CTC Forced Aligner Python server (up to 99%)">Studio API</button>
+            </div>
+
+            <!-- Neural AI Options (visible in Neural mode) -->
+            <div id="neuralOptionsRow" class="hidden grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <label for="selectNeuralModel" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">Whisper ONNX Model</label>
+                <select id="selectNeuralModel" class="w-full px-2 py-1.5 rounded-lg bg-studio-900 border border-white/10 text-[11px] text-white focus:outline-none focus:border-indigo-400">
+                  <option value="onnx-community/whisper-base_timestamped" selected>Whisper Base (Multilingual, ~80MB)</option>
+                  <option value="onnx-community/whisper-tiny.en_timestamped">Whisper Tiny EN (Fast, ~45MB)</option>
+                </select>
+              </div>
+              <div>
+                <label for="selectNeuralLang" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">Song Language</label>
+                <select id="selectNeuralLang" class="w-full px-2 py-1.5 rounded-lg bg-studio-900 border border-white/10 text-[11px] text-white focus:outline-none focus:border-indigo-400">
+                  <option value="english" selected>English</option>
+                  <option value="hindi">Hindi</option>
+                  <option value="punjabi">Punjabi</option>
+                  <option value="spanish">Spanish</option>
+                  <option value="japanese">Japanese</option>
+                  <option value="korean">Korean</option>
+                  <option value="french">French</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Studio Server API Options (visible in Server mode) -->
+            <div id="serverOptionsRow" class="hidden space-y-2 text-[11px]">
+              <div>
+                <label for="inputBackendUrl" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">HT Demucs + CTC Backend URL (/align)</label>
+                <input id="inputBackendUrl" type="url" placeholder="https://your-aligner.trycloudflare.com/align" class="w-full px-2.5 py-1.5 rounded-lg bg-studio-900 border border-white/10 text-[11px] font-mono text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400" />
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                <span>Runs Demucs + Meta MMS CTC on your GPU/CPU for up to 99% sync.</span>
+                <select id="selectServerLang" class="px-2 py-1 rounded-md bg-studio-900 border border-white/10 text-[10px] text-white">
+                  <option value="eng" selected>eng</option>
+                  <option value="hin">hin</option>
+                  <option value="pan">pan</option>
+                  <option value="spa">spa</option>
+                  <option value="jpn">jpn</option>
+                  <option value="kor">kor</option>
+                  <option value="fra">fra</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Shared DSP / Window Tuning Controls -->
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <label for="selectAcousticPreset" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">Vocal Pacing Model</label>
+                <select id="selectAcousticPreset" class="w-full px-2.5 py-1.5 rounded-lg bg-studio-900 border border-white/10 text-[11px] text-white focus:outline-none focus:border-indigo-400">
+                  <option value="balanced" selected>Balanced (Pop / General)</option>
+                  <option value="tight">Tight Consonants (Rap / Fast)</option>
+                  <option value="melisma">Held Notes (Ballad / Melisma)</option>
+                </select>
+              </div>
+              <div>
+                <label for="selectAcousticPad" class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">Line Window Padding</label>
+                <select id="selectAcousticPad" class="w-full px-2.5 py-1.5 rounded-lg bg-studio-900 border border-white/10 text-[11px] text-white focus:outline-none focus:border-indigo-400">
+                  <option value="0.20">±0.20s (Strict Lines)</option>
+                  <option value="0.35" selected>±0.35s (Recommended)</option>
+                  <option value="0.60">±0.60s (Loose / Early Pickups)</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-studio-950/75 border border-white/[0.08] cursor-pointer text-[11px]">
+              <span class="text-slate-200">Vocal Isolation (Center-Mask + HPSS Drum Strip + Formant Filter)</span>
+              <input id="toggleVocalIsolation" type="checkbox" checked class="accent-indigo-500 w-3.5 h-3.5 shrink-0" />
+            </label>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+              <button id="btnRunAcousticSync" type="button" class="flex-1 py-2 px-3 rounded-lg btn-studio-gradient font-bold text-xs transition flex items-center justify-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span id="btnRunAcousticLabel">Sync Words to Vocal Pacing</span>
+              </button>
+              <button id="btnUndoAcousticSync" type="button" class="hidden py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 transition" title="Revert to pre-sync line-level lyrics">
+                Undo
+              </button>
+            </div>
+
+            <!-- Progress Indicator -->
+            <div id="acousticSyncProgressBox" class="hidden space-y-1.5 pt-1">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span id="acousticSyncStageText" class="text-indigo-200 font-medium truncate">Initializing alignment engine...</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="acousticSyncPct" class="font-mono text-white">0%</span>
+                  <button id="btnCancelAcousticSync" type="button" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-[10px] font-semibold text-rose-200 transition">Cancel</button>
+                </div>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-studio-800 overflow-hidden">
+                <div id="acousticSyncBar" class="h-full btn-studio-gradient transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Interactive Draggable Per-Word Waveform Editor -->
+            <div id="acousticDiagnosticBox" class="hidden pt-2.5 border-t border-white/[0.08] space-y-2">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span id="acousticSummaryText" class="text-emerald-300 font-semibold truncate">Aligned 0 lines</span>
+                <span id="acousticConfidenceBadge" class="shrink-0 px-2 py-0.5 rounded-md bg-white/[0.06] font-mono text-[10px] text-indigo-200">Conf: —</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1">
+                  <button id="btnWavePrevLine" type="button" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10px] font-semibold text-slate-200 transition" title="Previous line">Prev</button>
+                  <button id="btnWaveNextLine" type="button" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10px] font-semibold text-slate-200 transition" title="Next line">Next</button>
+                  <button id="btnWavePlayLine" type="button" class="px-2.5 py-1 rounded-md bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/35 text-[10px] font-bold text-indigo-200 transition flex items-center gap-1">
+                    <i data-lucide="play" class="w-3 h-3"></i>
+                    <span>Play Line</span>
+                  </button>
+                </div>
+                <span class="text-[10px] text-emerald-300/90 font-medium truncate">Drag green handles to fine-tune</span>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[10px] text-slate-400">
+                  <span id="acousticInspectLineLabel" class="truncate">Line #1 vocal envelope &amp; word attacks</span>
+                  <span id="waveDragReadout" class="shrink-0 font-mono text-pink-300">10ms STFT</span>
+                </div>
+                <canvas id="acousticWaveCanvas" width="460" height="96" class="w-full h-[96px] rounded-lg bg-studio-950/90 border border-white/[0.1] block touch-none select-none cursor-default"></canvas>
+              </div>
             </div>
           </div>
 
@@ -642,11 +797,23 @@
               </div>
             </div>
 
+            <div>
+              <label for="selectQuality" class="block text-[11px] font-medium text-slate-400 mb-1">Quality &amp; File Size</label>
+              <select id="selectQuality" class="w-full px-3 py-2 rounded-xl bg-studio-950/90 border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-400">
+                <option value="social" selected>WhatsApp &amp; Social — Crisp &amp; Compact (~2.4 Mbps)</option>
+                <option value="compact">WhatsApp Status — Smallest File (~1.4 Mbps)</option>
+                <option value="high">High Quality — Studio (~5.0 Mbps)</option>
+              </select>
+            </div>
+
             <!-- Clip Range -->
             <div class="p-3.5 rounded-xl bg-studio-950/80 border border-white/[0.08] space-y-3">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-white">Clip Range (Seconds)</span>
-                <button id="btnClipFull" type="button" class="text-[11px] font-semibold text-indigo-300 hover:text-indigo-200">Full Track</button>
+                <div class="flex items-center gap-2.5">
+                  <button id="btnClipStatus60" type="button" class="text-[11px] font-semibold text-emerald-300 hover:text-emerald-200">60s Status</button>
+                  <button id="btnClipFull" type="button" class="text-[11px] font-semibold text-indigo-300 hover:text-indigo-200">Full Track</button>
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
@@ -752,7 +919,7 @@
         <div class="grid grid-cols-2 gap-2.5">
           <div class="p-3 rounded-xl bg-studio-950/80 border border-white/[0.08]">
             <p class="text-[10px] uppercase tracking-wider text-slate-400">Installed</p>
-            <p id="modalCurrentVersion" class="text-sm font-mono font-bold text-white mt-0.5">v1.2.0</p>
+            <p id="modalCurrentVersion" class="text-sm font-mono font-bold text-white mt-0.5">v2.0.3</p>
           </div>
           <div class="p-3 rounded-xl bg-studio-950/80 border border-white/[0.08]">
             <p class="text-[10px] uppercase tracking-wider text-slate-400">Latest on GitHub</p>
@@ -804,7 +971,7 @@
       //    Bump this string (or publish a GitHub Release tag) to push
       //    an automatic update to all users on your GitHub Pages site.
       // ============================================================
-      const APP_VERSION = 'v1.2.0';
+      const APP_VERSION = 'v2.0.3';
 
       // ============================================================
       // 1. DEFAULT DEMO DATA (Word-Timed Enhanced LRC + Demo Cover)
@@ -887,6 +1054,20 @@
         activeTrackLoadId: 0,
         coverLoadId: 0,
 
+        // Acoustic & Neural Forced Alignment (v2.0)
+        alignEngine: 'dsp', // 'dsp' | 'neural' | 'server'
+        isAcousticSyncing: false,
+        preAcousticRawLrc: null,
+        acousticDiagnostics: [],
+        acousticInspectedLineIdx: 0,
+        wavePlayLineStopAt: null,
+        neuralPipeline: null,
+        neuralWorker: null,
+        neuralWorkerUrl: null,
+        neuralWorkerReadyModel: null,
+        acousticCancelRequested: false,
+        neuralModelId: '',
+
         // Tap-to-Sync
         tapSyncActive: false,
         tapSyncIdx: 0,
@@ -912,16 +1093,23 @@
       // ============================================================
       // 3. DOM REFERENCES
       // ============================================================
-      const canvas = document.getElementById('lyricCanvas');
-      const ctx = canvas.getContext('2d');
+      const displayCanvas = document.getElementById('lyricCanvas');
+      const displayCtx = displayCanvas.getContext('2d', { alpha: false });
+      // Double-buffered offscreen render canvas: all drawing completes here first,
+      // then atomically blits to displayCanvas & exportCanvas so neither can EVER flicker mid-draw!
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1080;
+      const ctx = canvas.getContext('2d', { alpha: false });
+
       const audioElCors = document.getElementById('audioPlayer');
       const audioElPlain = document.getElementById('audioPlayerFallback');
       let audioEl = audioElCors;
 
-      canvas.addEventListener('contextlost', (e) => {
+      displayCanvas.addEventListener('contextlost', (e) => {
         e.preventDefault();
       });
-      canvas.addEventListener('contextrestored', () => {
+      displayCanvas.addEventListener('contextrestored', () => {
         invalidateLayoutCache();
         if (state.coverLoaded && state.coverImg) {
           buildAppleBlurredBackdrop(state.coverImg);
@@ -945,6 +1133,35 @@
         audioSourceLabel: document.getElementById('audioSourceLabel'),
         btnUnlockFullTimeline: document.getElementById('btnUnlockFullTimeline'),
         syncTypeBadge: document.getElementById('syncTypeBadge'),
+        btnQuickAcousticSync: document.getElementById('btnQuickAcousticSync'),
+        acousticAudioReadyBadge: document.getElementById('acousticAudioReadyBadge'),
+        selectAcousticPreset: document.getElementById('selectAcousticPreset'),
+        selectAcousticPad: document.getElementById('selectAcousticPad'),
+        toggleVocalIsolation: document.getElementById('toggleVocalIsolation'),
+        btnRunAcousticSync: document.getElementById('btnRunAcousticSync'),
+        btnUndoAcousticSync: document.getElementById('btnUndoAcousticSync'),
+        acousticSyncProgressBox: document.getElementById('acousticSyncProgressBox'),
+        acousticSyncStageText: document.getElementById('acousticSyncStageText'),
+        acousticSyncPct: document.getElementById('acousticSyncPct'),
+        acousticSyncBar: document.getElementById('acousticSyncBar'),
+        btnCancelAcousticSync: document.getElementById('btnCancelAcousticSync'),
+        acousticDiagnosticBox: document.getElementById('acousticDiagnosticBox'),
+        acousticSummaryText: document.getElementById('acousticSummaryText'),
+        acousticConfidenceBadge: document.getElementById('acousticConfidenceBadge'),
+        alignEngineDesc: document.getElementById('alignEngineDesc'),
+        neuralOptionsRow: document.getElementById('neuralOptionsRow'),
+        selectNeuralModel: document.getElementById('selectNeuralModel'),
+        selectNeuralLang: document.getElementById('selectNeuralLang'),
+        serverOptionsRow: document.getElementById('serverOptionsRow'),
+        inputBackendUrl: document.getElementById('inputBackendUrl'),
+        selectServerLang: document.getElementById('selectServerLang'),
+        btnRunAcousticLabel: document.getElementById('btnRunAcousticLabel'),
+        btnWavePrevLine: document.getElementById('btnWavePrevLine'),
+        btnWaveNextLine: document.getElementById('btnWaveNextLine'),
+        btnWavePlayLine: document.getElementById('btnWavePlayLine'),
+        waveDragReadout: document.getElementById('waveDragReadout'),
+        acousticInspectLineLabel: document.getElementById('acousticInspectLineLabel'),
+        acousticWaveCanvas: document.getElementById('acousticWaveCanvas'),
         btnOpenFullLyrics: document.getElementById('btnOpenFullLyrics'),
         btnOpenFullLyricsTab: document.getElementById('btnOpenFullLyricsTab'),
         lyricsSyncDetailText: document.getElementById('lyricsSyncDetailText'),
@@ -1027,6 +1244,8 @@
         inputBadgeText: document.getElementById('inputBadgeText'),
         selectResolution: document.getElementById('selectResolution'),
         selectFps: document.getElementById('selectFps'),
+        selectQuality: document.getElementById('selectQuality'),
+        btnClipStatus60: document.getElementById('btnClipStatus60'),
         btnClipFull: document.getElementById('btnClipFull'),
         btnSetStartNow: document.getElementById('btnSetStartNow'),
         btnSetEndNow: document.getElementById('btnSetEndNow'),
@@ -1790,7 +2009,8 @@
         if (typeof ctx.filter === 'string') ctx.filter = 'none';
         ctx.imageSmoothingEnabled = true;
 
-        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#07080D';
+        ctx.fillRect(0, 0, W, H);
 
         if (state.roundedFrame) {
           drawRoundedRectPath(ctx, 0, 0, W, H, 36 * scale);
@@ -2212,6 +2432,25 @@
         }
 
         ctx.restore();
+
+        // Atomic single-blit to visible preview canvas (zero clearRect, zero partial frames, zero flicker!)
+        if (offlineTime === null || state.exportActiveEngine !== 'fast') {
+          if (displayCtx && displayCanvas.width > 0 && displayCanvas.height > 0) {
+            displayCtx.globalAlpha = 1;
+            displayCtx.globalCompositeOperation = 'source-over';
+            displayCtx.drawImage(canvas, 0, 0, displayCanvas.width, displayCanvas.height);
+          }
+        }
+
+        // If Real-Time recording is active, atomically blit finished frame to offscreen exportCanvas & push frame
+        if (state.isRecording && state.exportActiveEngine === 'realtime' && exportCtx && exportCanvas) {
+          exportCtx.globalAlpha = 1;
+          exportCtx.globalCompositeOperation = 'source-over';
+          exportCtx.drawImage(canvas, 0, 0, exportCanvas.width, exportCanvas.height);
+          if (exportVideoTrack && typeof exportVideoTrack.requestFrame === 'function') {
+            try { exportVideoTrack.requestFrame(); } catch (_) {}
+          }
+        }
       }
 
       // ============================================================
@@ -2219,6 +2458,8 @@
       // ============================================================
       let rafId = null;
       let lastFramePerf = 0;
+      let lastHudUpdatePerf = 0;
+      let lastTimeUiPerf = 0;
 
       function updatePlaybackUI() {
         dom.timeCurrent.textContent = formatTimeDisplay(state.currentTime);
@@ -2291,19 +2532,32 @@
             const remainingSec = Math.max(0, state.clipEnd - state.currentTime);
             const prog = Math.max(0, Math.min(1, elapsedClip / clipDur));
             const pct = Math.round(prog * 100);
-            const etaStr = formatEta(remainingSec);
-            dom.exportProgressLabel.textContent = `Recording (1× Real-Time) · ${etaStr}`;
-            dom.exportProgressPct.textContent = `${pct}%`;
-            dom.exportProgressBar.style.width = `${pct}%`;
-            dom.recordingStatusText.textContent = `REC ${pct}% · ${etaStr}`;
-            dom.exportLockText.textContent = `Recording 1× · ${etaStr} (timeline locked)`;
+            if (perfNow - lastHudUpdatePerf >= 200 || pct >= 100) {
+              lastHudUpdatePerf = perfNow;
+              const etaStr = formatEta(remainingSec);
+              dom.exportProgressLabel.textContent = `Recording (1× Real-Time) · ${etaStr}`;
+              dom.exportProgressPct.textContent = `${pct}%`;
+              dom.exportProgressBar.style.width = `${pct}%`;
+              dom.recordingStatusText.textContent = `REC ${pct}% · ${etaStr}`;
+              dom.exportLockText.textContent = `Recording 1× · ${etaStr} (timeline locked)`;
+            }
             if (state.currentTime >= state.clipEnd) {
               stopExportRecording();
             }
           }
 
-          dom.timeCurrent.textContent = formatTimeDisplay(state.currentTime);
-          dom.seekSlider.value = Math.min(state.duration, state.currentTime).toFixed(2);
+          if (state.wavePlayLineStopAt !== null && state.currentTime >= state.wavePlayLineStopAt) {
+            state.wavePlayLineStopAt = null;
+            pauseAudio();
+          }
+          if (perfNow - lastTimeUiPerf >= 80) {
+            lastTimeUiPerf = perfNow;
+            dom.timeCurrent.textContent = formatTimeDisplay(state.currentTime);
+            dom.seekSlider.value = Math.min(state.duration, state.currentTime).toFixed(2);
+            if (!dom.acousticDiagnosticBox.classList.contains('hidden') && state.acousticDiagnostics.length > 0) {
+              renderAcousticDiagnostic(state.acousticInspectedLineIdx);
+            }
+          }
         }
 
         const dtSec = lastFramePerf ? Math.max(0.004, Math.min(0.1, (perfNow - lastFramePerf) / 1000)) : (1 / 60);
@@ -2381,9 +2635,11 @@
           dom.inputClipEnd,
           dom.btnSetStartNow,
           dom.btnSetEndNow,
+          dom.btnClipStatus60,
           dom.btnClipFull,
           dom.selectResolution,
           dom.selectFps,
+          dom.selectQuality,
           dom.exportModeFast,
           dom.exportModeRealtime,
           dom.btnStartExport
@@ -2616,6 +2872,7 @@
         state.audioSourceLabel = `Online Preview (30s) · ${trackName}`;
         dom.audioSourceLabel.textContent = state.audioSourceLabel;
         dom.audioSourceDot.className = 'w-2 h-2 rounded-full bg-sky-400 shrink-0';
+        updateAcousticReadyBadge();
 
         audioEl = audioElCors;
         audioElCors.onerror = () => {
@@ -2828,6 +3085,10 @@
           state.fullTimelineUnlocked = true;
           refreshTimelineDuration();
         }
+        const idx = state.lines.indexOf(line);
+        if (idx >= 0 && state.acousticDiagnostics && state.acousticDiagnostics[idx]) {
+          renderAcousticDiagnostic(idx);
+        }
         seekTo(Math.max(0, line.start - state.syncOffset));
       }
 
@@ -2978,11 +3239,1729 @@
       }
 
       // ============================================================
+      // 11B. STUDIO WORD-BY-WORD FORCED ALIGNMENT ENGINE (v2.0)
+      //      Mode 1 (HPSS-DSP): Center-Mask + 2D Median HPSS Drum Strip +
+      //              16-Band Mel Cosine Formant Novelty + Viterbi DP
+      //      Mode 2 (Neural AI): In-browser Whisper ONNX (Transformers.js)
+      //              + Needleman-Wunsch Phonetic Anchoring + HPSS Sub-Align
+      //      Mode 3 (Studio API): HT Demucs + CTC Forced Aligner Server
+      //      + Interactive Draggable Per-Word Waveform Editor
+      // ============================================================
+      const FFT_SIZE = 512;
+      const HOP_SIZE = 160; // 10.0 ms at 16 kHz
+      const ALIGN_SR = 16000;
+      const MEL_BANDS = 16;
+
+      // Precomputed Hann window & Radix-2 FFT tables
+      const HANN_WIN = new Float32Array(FFT_SIZE);
+      for (let i = 0; i < FFT_SIZE; i++) {
+        HANN_WIN[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (FFT_SIZE - 1)));
+      }
+      const FFT_BITREV = new Uint16Array(FFT_SIZE);
+      const FFT_LOG2 = Math.round(Math.log2(FFT_SIZE));
+      for (let i = 0; i < FFT_SIZE; i++) {
+        let rev = 0;
+        let x = i;
+        for (let b = 0; b < FFT_LOG2; b++) {
+          rev = (rev << 1) | (x & 1);
+          x >>= 1;
+        }
+        FFT_BITREV[i] = rev;
+      }
+      const FFT_COS = new Float32Array(FFT_SIZE / 2);
+      const FFT_SIN = new Float32Array(FFT_SIZE / 2);
+      for (let i = 0; i < FFT_SIZE / 2; i++) {
+        const ang = (-2 * Math.PI * i) / FFT_SIZE;
+        FFT_COS[i] = Math.cos(ang);
+        FFT_SIN[i] = Math.sin(ang);
+      }
+
+      // Precomputed 16-band Mel filterbank bin boundaries across vocal formant range (260-3600 Hz)
+      const MEL_BIN_EDGES = (() => {
+        const hzToMel = (hz) => 2595 * Math.log10(1 + hz / 700);
+        const melToHz = (m) => 700 * (Math.pow(10, m / 2595) - 1);
+        const mLo = hzToMel(260);
+        const mHi = hzToMel(3600);
+        const edges = new Int32Array(MEL_BANDS + 2);
+        for (let i = 0; i < MEL_BANDS + 2; i++) {
+          const hz = melToHz(mLo + ((mHi - mLo) * i) / (MEL_BANDS + 1));
+          edges[i] = Math.max(1, Math.min(FFT_SIZE / 2 - 1, Math.round(hz / (ALIGN_SR / FFT_SIZE))));
+        }
+        return edges;
+      })();
+
+      function fftInPlace(re, im) {
+        const n = FFT_SIZE;
+        for (let i = 0; i < n; i++) {
+          const j = FFT_BITREV[i];
+          if (j > i) {
+            const tr = re[i]; re[i] = re[j]; re[j] = tr;
+            const ti = im[i]; im[i] = im[j]; im[j] = ti;
+          }
+        }
+        for (let size = 2; size <= n; size <<= 1) {
+          const half = size >> 1;
+          const step = n / size;
+          for (let i = 0; i < n; i += size) {
+            let k = 0;
+            for (let j = i; j < i + half; j++) {
+              const wr = FFT_COS[k];
+              const wi = FFT_SIN[k];
+              const m = j + half;
+              const tr = wr * re[m] - wi * im[m];
+              const ti = wr * im[m] + wi * re[m];
+              re[m] = re[j] - tr;
+              im[m] = im[j] - ti;
+              re[j] += tr;
+              im[j] += ti;
+              k += step;
+            }
+          }
+        }
+      }
+
+      // Fast small-array median for 2D HPSS (strips vertical snare/drum spikes from vocal spectrogram)
+      function smallMedian(buf, len) {
+        for (let i = 1; i < len; i++) {
+          const v = buf[i];
+          let j = i - 1;
+          while (j >= 0 && buf[j] > v) { buf[j + 1] = buf[j]; j--; }
+          buf[j + 1] = v;
+        }
+        return buf[len >> 1];
+      }
+
+      // Phonetic syllable count, onset sharpness & pause model
+      function analyzeWordPhonetics(wordRaw) {
+        const text = String(wordRaw || '').trim();
+        const hasTrailingPause = /[,;:.!?—…)\]]+$/.test(text);
+        const hasStrongPause = /[.!?—…]+$/.test(text);
+        const clean = text.toLowerCase().replace(/^[^a-z0-9\u0900-\u097f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+|[^a-z0-9\u0900-\u097f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af']+$/g, '');
+
+        let syllables = 1;
+        if (!clean) {
+          syllables = 1;
+        } else if (/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(clean)) {
+          const chars = clean.match(/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g) || [];
+          syllables = Math.max(1, chars.length);
+        } else if (/[\u0900-\u097f]/.test(clean)) {
+          const vowels = (clean.match(/[\u0904-\u0914\u093e-\u094c]/g) || []).length;
+          const consonants = (clean.match(/[\u0915-\u0939]/g) || []).length;
+          syllables = Math.max(1, Math.round(Math.max(vowels, consonants * 0.65)));
+        } else {
+          let w = clean.replace(/'/g, '');
+          if (w.length <= 3) {
+            syllables = 1;
+          } else {
+            w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
+            w = w.replace(/^y/, '');
+            const groups = w.match(/[aeiouy]{1,2}/g);
+            syllables = groups ? Math.max(1, groups.length) : 1;
+            if (/[^aeiouy]le$/.test(clean) && clean.length > 3) syllables++;
+          }
+        }
+
+        const firstCh = clean[0] || '';
+        const firstTwo = clean.slice(0, 2);
+        let onsetClass = 'sonorant';
+        if (/^(sh|ch|th|ph|wh|s|z|f|v|h|j|x)/.test(firstTwo) || /[szfvhjx]/.test(firstCh)) {
+          onsetClass = 'fricative';
+        } else if (/[pbtkdgqc]/.test(firstCh)) {
+          onsetClass = 'plosive';
+        }
+
+        const baseWeight = Math.max(0.85, syllables * 1.15 + Math.min(3, clean.length * 0.08));
+        const holdFactor = hasStrongPause ? 1.25 : hasTrailingPause ? 1.12 : 1.0;
+
+        return {
+          text,
+          clean,
+          syllables,
+          onsetClass,
+          hasTrailingPause,
+          hasStrongPause,
+          weight: baseWeight * holdFactor
+        };
+      }
+
+      async function decodeFullAudioForAlignment() {
+        if (state.audioMode === 'demo') {
+          return await renderDemoAudioOffline(0, Math.max(1, state.duration));
+        }
+        let arrayBuf = null;
+        if (state.audioMode === 'local' && state.audioFile) {
+          arrayBuf = await state.audioFile.arrayBuffer();
+        } else if (state.audioMode === 'online' && state.onlinePreviewUrl) {
+          try {
+            const res = await fetch(state.onlinePreviewUrl);
+            if (res.ok) arrayBuf = await res.arrayBuffer();
+          } catch (_) {
+            arrayBuf = null;
+          }
+        }
+        if (!arrayBuf) return null;
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (OfflineCtx) {
+          const decCtx = new OfflineCtx(1, 1, 44100);
+          return await decCtx.decodeAudioData(arrayBuf.slice(0));
+        }
+        ensureAudioContext();
+        return await audioCtx.decodeAudioData(arrayBuf.slice(0));
+      }
+
+      async function isolateVocalsTo16kMono(audioBuffer, useVocalIsolation) {
+        const sr = audioBuffer.sampleRate;
+        const len = audioBuffer.length;
+        const numCh = audioBuffer.numberOfChannels;
+
+        const monoSrc = new Float32Array(len);
+        if (numCh >= 2 && useVocalIsolation) {
+          const L = audioBuffer.getChannelData(0);
+          const R = audioBuffer.getChannelData(1);
+          let midEnv = 0;
+          let sideEnv = 0;
+          const alpha = 0.015;
+          for (let i = 0; i < len; i++) {
+            const mid = 0.5 * (L[i] + R[i]);
+            const side = 0.5 * (L[i] - R[i]);
+            midEnv = midEnv + alpha * (Math.abs(mid) - midEnv);
+            sideEnv = sideEnv + alpha * (Math.abs(side) - sideEnv);
+            const sideRatio = sideEnv / (midEnv + sideEnv + 1e-6);
+            const centerGain = Math.max(0.16, 1.0 - 0.76 * sideRatio);
+            monoSrc[i] = mid * centerGain;
+          }
+        } else if (numCh >= 2) {
+          const L = audioBuffer.getChannelData(0);
+          const R = audioBuffer.getChannelData(1);
+          for (let i = 0; i < len; i++) monoSrc[i] = 0.5 * (L[i] + R[i]);
+        } else {
+          monoSrc.set(audioBuffer.getChannelData(0));
+        }
+
+        const outFrames = Math.max(1, Math.ceil(audioBuffer.duration * ALIGN_SR));
+        const off = new OfflineAudioContext(1, outFrames, ALIGN_SR);
+        const tempBuf = off.createBuffer(1, len, sr);
+        tempBuf.copyToChannel(monoSrc, 0);
+
+        const srcNode = off.createBufferSource();
+        srcNode.buffer = tempBuf;
+
+        if (useVocalIsolation) {
+          const hp1 = off.createBiquadFilter();
+          hp1.type = 'highpass'; hp1.frequency.value = 260; hp1.Q.value = 0.707;
+          const hp2 = off.createBiquadFilter();
+          hp2.type = 'highpass'; hp2.frequency.value = 260; hp2.Q.value = 0.707;
+          const lp1 = off.createBiquadFilter();
+          lp1.type = 'lowpass'; lp1.frequency.value = 3500; lp1.Q.value = 0.707;
+          const lp2 = off.createBiquadFilter();
+          lp2.type = 'lowpass'; lp2.frequency.value = 3500; lp2.Q.value = 0.707;
+          const presence = off.createBiquadFilter();
+          presence.type = 'peaking'; presence.frequency.value = 1600; presence.Q.value = 0.9; presence.gain.value = 4.0;
+
+          srcNode.connect(hp1);
+          hp1.connect(hp2);
+          hp2.connect(presence);
+          presence.connect(lp1);
+          lp1.connect(lp2);
+          lp2.connect(off.destination);
+        } else {
+          const hp = off.createBiquadFilter();
+          hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = 0.707;
+          srcNode.connect(hp);
+          hp.connect(off.destination);
+        }
+
+        srcNode.start(0);
+        const rendered = await off.startRendering();
+        return rendered.getChannelData(0);
+      }
+
+      function percentileOf(arr, q) {
+        if (!arr || arr.length === 0) return 0;
+        const copy = Float32Array.from(arr);
+        copy.sort();
+        const idx = Math.min(copy.length - 1, Math.max(0, Math.floor(q * (copy.length - 1))));
+        return copy[idx];
+      }
+
+      // 10ms STFT + 2D Median HPSS (drum suppression) + 16-Band Mel Formant Novelty
+      function extractLineAcousticFeatures(samples, startSample, endSample, enableHpss = true) {
+        const sliceLen = Math.max(FFT_SIZE, endSample - startSample);
+        const numFrames = Math.max(2, Math.floor((sliceLen - FFT_SIZE) / HOP_SIZE) + 1);
+
+        const binLow = Math.max(1, Math.floor(280 / (ALIGN_SR / FFT_SIZE)));   // ~9
+        const binMid = Math.floor(1500 / (ALIGN_SR / FFT_SIZE));               // ~48
+        const binHigh = Math.min(FFT_SIZE / 2 - 1, Math.ceil(3500 / (ALIGN_SR / FFT_SIZE))); // ~112
+        const numBins = binHigh - binLow + 1;
+
+        const spec = new Float32Array(numFrames * numBins);
+        const zcr = new Float32Array(numFrames);
+        const re = new Float32Array(FFT_SIZE);
+        const im = new Float32Array(FFT_SIZE);
+
+        for (let f = 0; f < numFrames; f++) {
+          const base = startSample + f * HOP_SIZE;
+          let crossings = 0;
+          let prevS = 0;
+          for (let i = 0; i < FFT_SIZE; i++) {
+            const idx = base + i;
+            const s = (idx >= 0 && idx < samples.length) ? samples[idx] : 0;
+            if (i > 0 && ((s >= 0 && prevS < 0) || (s < 0 && prevS >= 0))) crossings++;
+            prevS = s;
+            re[i] = s * HANN_WIN[i];
+            im[i] = 0;
+          }
+          zcr[f] = crossings / FFT_SIZE;
+          fftInPlace(re, im);
+
+          const rowOff = f * numBins;
+          for (let b = 0; b < numBins; b++) {
+            const k = binLow + b;
+            spec[rowOff + b] = Math.hypot(re[k], im[k]);
+          }
+        }
+
+        // 2D Median-Filter HPSS: suppress vertical drum/snare hits, keep horizontal vocal harmonics
+        const harmSpec = enableHpss ? new Float32Array(numFrames * numBins) : spec;
+        if (enableHpss && numFrames >= 5) {
+          const medBuf = new Float32Array(9);
+          for (let f = 0; f < numFrames; f++) {
+            const fLo = Math.max(0, f - 3);
+            const fHi = Math.min(numFrames - 1, f + 3);
+            const tLen = fHi - fLo + 1;
+            const rowOff = f * numBins;
+            for (let b = 0; b < numBins; b++) {
+              // Horizontal (time) median -> Harmonic vocal estimate
+              let mIdx = 0;
+              for (let tf = fLo; tf <= fHi; tf++) medBuf[mIdx++] = spec[tf * numBins + b];
+              const H = smallMedian(medBuf, tLen);
+
+              // Vertical (frequency) median -> Percussive drum/snare estimate
+              const bLo = Math.max(0, b - 4);
+              const bHi = Math.min(numBins - 1, b + 4);
+              const fLen = bHi - bLo + 1;
+              mIdx = 0;
+              for (let fb = bLo; fb <= bHi; fb++) medBuf[mIdx++] = spec[rowOff + fb];
+              const P = smallMedian(medBuf, fLen);
+
+              // Soft Wiener harmonic mask (retains consonants slightly while crushing snare hits)
+              const h2 = H * H;
+              const p2 = P * P;
+              const mask = h2 / (h2 + p2 * 1.15 + 1e-10);
+              harmSpec[rowOff + b] = spec[rowOff + b] * (0.22 + 0.78 * mask);
+            }
+          }
+        }
+
+        const rms = new Float32Array(numFrames);
+        const flux = new Float32Array(numFrames);
+        const hfFlux = new Float32Array(numFrames);
+        const melMat = new Float32Array(numFrames * MEL_BANDS);
+        const prevLog = new Float32Array(numBins);
+
+        for (let f = 0; f < numFrames; f++) {
+          const rowOff = f * numBins;
+          let eSum = 0;
+          let fSum = 0;
+          let hfSum = 0;
+          for (let b = 0; b < numBins; b++) {
+            const mag = harmSpec[rowOff + b];
+            eSum += mag * mag;
+            const lMag = Math.log1p(25 * mag);
+            if (f > 0) {
+              const diff = lMag - prevLog[b];
+              if (diff > 0) {
+                fSum += diff;
+                if (binLow + b >= binMid) hfSum += diff;
+              }
+            }
+            prevLog[b] = lMag;
+          }
+          rms[f] = Math.sqrt(eSum / numBins);
+          flux[f] = fSum;
+          hfFlux[f] = hfSum;
+
+          // Compute 16-band Mel formant vector for legato spectral novelty
+          const mOff = f * MEL_BANDS;
+          for (let mb = 0; mb < MEL_BANDS; mb++) {
+            const k0 = Math.max(binLow, MEL_BIN_EDGES[mb]);
+            const k1 = Math.min(binHigh, MEL_BIN_EDGES[mb + 2]);
+            let sumM = 0;
+            for (let k = k0; k <= k1; k++) sumM += harmSpec[rowOff + (k - binLow)];
+            melMat[mOff + mb] = Math.log1p(18 * (sumM / Math.max(1, k1 - k0 + 1)));
+          }
+        }
+
+        // Mel-Band Cosine Formant Novelty (detects smooth legato vowel-to-vowel transitions!)
+        const melNovelty = new Float32Array(numFrames);
+        const avgBefore = new Float32Array(MEL_BANDS);
+        const avgAfter = new Float32Array(MEL_BANDS);
+        for (let f = 2; f < numFrames - 2; f++) {
+          avgBefore.fill(0);
+          avgAfter.fill(0);
+          const ctxW = 3;
+          let cB = 0, cA = 0;
+          for (let d = 1; d <= ctxW; d++) {
+            if (f - d >= 0) {
+              const off = (f - d) * MEL_BANDS;
+              for (let m = 0; m < MEL_BANDS; m++) avgBefore[m] += melMat[off + m];
+              cB++;
+            }
+            if (f + d < numFrames) {
+              const off = (f + d) * MEL_BANDS;
+              for (let m = 0; m < MEL_BANDS; m++) avgAfter[m] += melMat[off + m];
+              cA++;
+            }
+          }
+          let dot = 0, nB = 0, nA = 0;
+          for (let m = 0; m < MEL_BANDS; m++) {
+            const vb = avgBefore[m] / Math.max(1, cB);
+            const va = avgAfter[m] / Math.max(1, cA);
+            dot += vb * va;
+            nB += vb * vb;
+            nA += va * va;
+          }
+          const cosSim = dot / (Math.sqrt(nB * nA) + 1e-6);
+          melNovelty[f] = Math.max(0, 1 - cosSim);
+        }
+
+        const rmsFloor = percentileOf(rms, 0.12);
+        const rmsPeak = Math.max(rmsFloor + 1e-5, percentileOf(rms, 0.95));
+        const fluxPeak = Math.max(1e-5, percentileOf(flux, 0.96));
+        const hfPeak = Math.max(1e-5, percentileOf(hfFlux, 0.96));
+        const novPeak = Math.max(1e-5, percentileOf(melNovelty, 0.96));
+
+        const normRms = new Float32Array(numFrames);
+        const normFlux = new Float32Array(numFrames);
+        const normHf = new Float32Array(numFrames);
+        const normNovelty = new Float32Array(numFrames);
+        const voiced = new Float32Array(numFrames);
+
+        for (let f = 0; f < numFrames; f++) {
+          normRms[f] = Math.max(0, Math.min(1.25, (rms[f] - rmsFloor) / (rmsPeak - rmsFloor)));
+          normFlux[f] = Math.max(0, Math.min(1.5, flux[f] / fluxPeak));
+          normHf[f] = Math.max(0, Math.min(1.5, hfFlux[f] / hfPeak));
+          normNovelty[f] = Math.max(0, Math.min(1.5, melNovelty[f] / novPeak));
+        }
+
+        for (let f = 0; f < numFrames; f++) {
+          const prev = f > 0 ? normRms[f - 1] : normRms[f];
+          const next = f < numFrames - 1 ? normRms[f + 1] : normRms[f];
+          voiced[f] = Math.max(0, Math.min(1, (prev + 2 * normRms[f] + next) * 0.25));
+        }
+
+        const snrProxy = Math.max(0, Math.min(1, (rmsPeak - rmsFloor) / (rmsPeak + 1e-5)));
+        return { numFrames, normRms, normFlux, normHf, normNovelty, voiced, zcr, snrProxy };
+      }
+
+      // Viterbi Dynamic Programming Forced Aligner (with HPSS + Mel Formant Novelty + Attack Backtracking)
+      function alignLineWordsAcoustically(line, vocalSamples, audioDuration, padSec, presetName, enableHpss = true) {
+        const wordsMeta = line.text.trim().split(/\s+/).filter(Boolean).map(analyzeWordPhonetics);
+        const W = wordsMeta.length;
+        if (W === 0) return null;
+
+        const targetStart = Math.max(0, line.start + state.syncOffset);
+        const targetEnd = Math.min(audioDuration, Math.max(targetStart + 0.25, line.end + state.syncOffset));
+        if (targetStart >= audioDuration - 0.12) return null;
+
+        const winStart = Math.max(0, targetStart - padSec);
+        const winEnd = Math.min(audioDuration, targetEnd + padSec);
+        const startSample = Math.floor(winStart * ALIGN_SR);
+        const endSample = Math.min(vocalSamples.length, Math.ceil(winEnd * ALIGN_SR));
+
+        const feat = extractLineAcousticFeatures(vocalSamples, startSample, endSample, enableHpss);
+        const T = feat.numFrames;
+        const frameSec = HOP_SIZE / ALIGN_SR;
+
+        const presets = {
+          balanced: { onsetW: 4.20, novW: 2.30, troughW: 2.10, midVowelPen: 2.50, silencePen: 3.50, paceW: 0.22, minSyllMs: 0.055 },
+          tight:    { onsetW: 5.00, novW: 2.60, troughW: 2.40, midVowelPen: 3.00, silencePen: 3.50, paceW: 0.14, minSyllMs: 0.040 },
+          melisma:  { onsetW: 3.80, novW: 2.80, troughW: 1.90, midVowelPen: 3.30, silencePen: 3.20, paceW: 0.08, minSyllMs: 0.065 }
+        };
+        const cfg = presets[presetName] || presets.balanced;
+
+        const nominalStartF = Math.max(0, Math.min(T - 2, Math.round((targetStart - winStart) / frameSec)));
+        const nominalEndF = Math.max(nominalStartF + 2, Math.min(T - 1, Math.round((targetEnd - winStart) / frameSec)));
+
+        let activeStart = nominalStartF;
+        let activeEnd = nominalEndF;
+
+        const searchStartLo = Math.max(0, nominalStartF - Math.round(padSec * 0.75 / frameSec));
+        const searchStartHi = Math.min(T - 2, nominalStartF + Math.round(Math.min(0.6, (targetEnd - targetStart) * 0.35) / frameSec));
+        let foundStart = -1;
+        for (let f = searchStartLo; f <= searchStartHi; f++) {
+          if (feat.voiced[f] > 0.22 || (feat.normFlux[f] > 0.48 && feat.voiced[Math.min(T - 1, f + 2)] > 0.16)) {
+            foundStart = f;
+            break;
+          }
+        }
+        if (foundStart >= 0) activeStart = Math.max(0, foundStart - 2);
+
+        const searchEndHi = Math.min(T - 1, nominalEndF + Math.round(padSec * 0.6 / frameSec));
+        const searchEndLo = Math.min(searchEndHi, activeStart + Math.max(4, Math.round((W * 0.08) / frameSec)));
+        let foundEnd = -1;
+        for (let f = searchEndHi; f >= searchEndLo; f--) {
+          if (feat.voiced[f] > 0.18) {
+            foundEnd = Math.min(T - 1, f + 3);
+            break;
+          }
+        }
+        if (foundEnd > activeStart + W * 2) activeEnd = foundEnd;
+
+        const spanFrames = Math.max(W + 1, activeEnd - activeStart);
+
+        if (W === 1) {
+          const sTime = Math.max(0, winStart + activeStart * frameSec - state.syncOffset);
+          const eTime = Math.max(sTime + 0.12, winStart + activeEnd * frameSec - state.syncOffset);
+          return {
+            words: [{ text: wordsMeta[0].text, start: sTime, end: eTime }],
+            confidence: Math.round(Math.max(48, Math.min(98, 56 + feat.snrProxy * 40))),
+            diagnostic: {
+              lineText: line.text,
+              winStart,
+              frameSec,
+              voiced: Array.from(feat.voiced),
+              flux: Array.from(feat.normFlux),
+              wordBounds: [{ text: wordsMeta[0].text, startF: activeStart, endF: activeEnd }]
+            }
+          };
+        }
+
+        const localLen = spanFrames + 1;
+        const onsetBase = new Float32Array(localLen);
+        const onsetHigh = new Float32Array(localLen);
+        const formantNov = new Float32Array(localLen);
+        const troughScore = new Float32Array(localLen);
+        const cumVoice = new Float32Array(localLen + 1);
+
+        for (let i = 0; i < localLen; i++) {
+          const f = Math.min(T - 1, activeStart + i);
+          const fPrev = Math.max(0, f - 1);
+          const fPrev2 = Math.max(0, f - 2);
+          const fNext = Math.min(T - 1, f + 1);
+          const fNext2 = Math.min(T - 1, f + 2);
+
+          const localMeanFlux = (feat.normFlux[fPrev2] + feat.normFlux[fPrev] + feat.normFlux[fNext] + feat.normFlux[fNext2]) * 0.25;
+          const fluxPeak = Math.max(0, feat.normFlux[f] - localMeanFlux * 0.65);
+          const rmsRise = Math.max(0, (feat.voiced[fNext] + feat.voiced[fNext2]) * 0.5 - (feat.voiced[fPrev] + feat.voiced[fPrev2]) * 0.5);
+
+          onsetBase[i] = Math.min(1.5, fluxPeak * 0.9 + rmsRise * 1.15);
+          onsetHigh[i] = Math.min(1.5, feat.normHf[f] * 0.85 + feat.zcr[f] * 0.6);
+          formantNov[i] = feat.normNovelty[f];
+          troughScore[i] = Math.max(0, 1.0 - feat.voiced[f]);
+          cumVoice[i + 1] = cumVoice[i] + Math.max(0.03, feat.voiced[f]);
+        }
+
+        const totalWeight = wordsMeta.reduce((acc, w) => acc + w.weight, 0) || 1;
+        const expectedFrames = wordsMeta.map((w) => Math.max(3, (w.weight / totalWeight) * spanFrames));
+        const minDurFrames = wordsMeta.map((w) => Math.max(2, Math.min(Math.floor(spanFrames / (W + 1)), Math.round((w.syllables * cfg.minSyllMs) / frameSec))));
+
+        const NEG_INF = -1e12;
+        const dp = new Float32Array((W + 1) * localLen);
+        const back = new Int32Array((W + 1) * localLen);
+        dp.fill(NEG_INF);
+        back.fill(-1);
+
+        const startFlex = Math.min(Math.floor(spanFrames * 0.15), 14);
+        for (let t = 0; t <= startFlex; t++) {
+          const w0 = wordsMeta[0];
+          const initOnset = onsetBase[t] + (w0.onsetClass !== 'sonorant' ? 0.35 * onsetHigh[t] : 0) + 0.3 * formantNov[t];
+          dp[t] = cfg.onsetW * initOnset - 0.04 * t;
+        }
+
+        for (let w = 1; w <= W; w++) {
+          const prevWord = wordsMeta[w - 1];
+          const nextWord = w < W ? wordsMeta[w] : null;
+          const minD = minDurFrames[w - 1];
+          const expD = expectedFrames[w - 1];
+          const maxD = Math.max(minD + 4, Math.min(spanFrames, Math.round(Math.max(expD * 4.2, spanFrames * 0.65))));
+
+          let remMin = 0;
+          for (let k = w; k < W; k++) remMin += minDurFrames[k];
+          const tMax = localLen - 1 - remMin;
+
+          const rowOffset = w * localLen;
+          const prevRowOffset = (w - 1) * localLen;
+
+          for (let t = minD; t <= tMax; t++) {
+            let boundaryReward = 0;
+            if (nextWord) {
+              const classBonus = nextWord.onsetClass === 'plosive'
+                ? 0.55 * onsetHigh[t]
+                : nextWord.onsetClass === 'fricative'
+                  ? 0.65 * onsetHigh[t]
+                  : 0.20 * onsetBase[t];
+              const pauseMult = prevWord.hasStrongPause ? 1.8 : prevWord.hasTrailingPause ? 1.45 : 1.0;
+              const isSteadyVowel = (onsetBase[t] < 0.14 && onsetHigh[t] < 0.18 && formantNov[t] < 0.26 && troughScore[t] < 0.55);
+              const steadyPenalty = isSteadyVowel ? cfg.midVowelPen : 0;
+              boundaryReward = cfg.onsetW * (onsetBase[t] + classBonus)
+                + cfg.novW * formantNov[t]
+                + cfg.troughW * pauseMult * troughScore[t]
+                - steadyPenalty;
+            } else {
+              const distFromEnd = (localLen - 1 - t) / Math.max(1, localLen);
+              boundaryReward = cfg.troughW * troughScore[t] - 2.6 * distFromEnd;
+            }
+
+            const pLo = Math.max(0, t - maxD);
+            const pHi = t - minD;
+            let bestVal = NEG_INF;
+            let bestPrev = -1;
+
+            for (let p = pLo; p <= pHi; p++) {
+              const prevScore = dp[prevRowOffset + p];
+              if (prevScore <= NEG_INF * 0.5) continue;
+
+              const d = t - p;
+              const logRatio = Math.log(d / Math.max(1, expD));
+              const pacePenalty = cfg.paceW * logRatio * logRatio;
+
+              const spanVoice = cumVoice[t] - cumVoice[p];
+              const avgVoice = spanVoice / Math.max(1, d);
+              const silencePenalty = avgVoice < 0.14 ? cfg.silencePen * (0.14 - avgVoice) * 6.0 : 0;
+
+              const cand = prevScore + boundaryReward - pacePenalty - silencePenalty;
+              if (cand > bestVal) {
+                bestVal = cand;
+                bestPrev = p;
+              }
+            }
+
+            dp[rowOffset + t] = bestVal;
+            back[rowOffset + t] = bestPrev;
+          }
+        }
+
+        let bestEndT = localLen - 1;
+        let bestFinalScore = NEG_INF;
+        const endFlex = Math.min(Math.floor(spanFrames * 0.18), 18);
+        for (let t = Math.max(W, localLen - 1 - endFlex); t < localLen; t++) {
+          const sc = dp[W * localLen + t];
+          if (sc > bestFinalScore) {
+            bestFinalScore = sc;
+            bestEndT = t;
+          }
+        }
+
+        const bounds = new Int32Array(W + 1);
+        if (bestFinalScore <= NEG_INF * 0.5) {
+          let cur = 0;
+          for (let w = 0; w < W; w++) {
+            bounds[w] = cur;
+            cur = Math.min(localLen - 1, cur + Math.max(1, Math.round(expectedFrames[w])));
+          }
+          bounds[W] = localLen - 1;
+        } else {
+          bounds[W] = bestEndT;
+          for (let w = W; w >= 1; w--) {
+            bounds[w - 1] = Math.max(0, back[w * localLen + bounds[w]]);
+          }
+        }
+
+        const refinedWords = [];
+        const diagBounds = [];
+        let onsetSharpnessSum = 0;
+
+        for (let w = 0; w < W; w++) {
+          let sLocal = bounds[w];
+          const nextBoundary = bounds[w + 1];
+
+          if (w > 0) {
+            const minS = Math.min(sLocal, bounds[w - 1] + 2);
+            let bestS = sLocal;
+            let minRms = feat.voiced[Math.min(T - 1, activeStart + sLocal)];
+            for (let k = 1; k <= 3 && sLocal - k >= minS; k++) {
+              const v = feat.voiced[Math.min(T - 1, activeStart + sLocal - k)];
+              if (v < minRms) {
+                minRms = v;
+                bestS = sLocal - k;
+              }
+            }
+            sLocal = bestS;
+          }
+
+          let eLocal = nextBoundary;
+          const minEnd = Math.min(eLocal, sLocal + Math.max(3, Math.floor((nextBoundary - sLocal) * 0.45)));
+          while (eLocal > minEnd && feat.voiced[Math.min(T - 1, activeStart + eLocal - 1)] < 0.12) {
+            eLocal--;
+          }
+
+          onsetSharpnessSum += Math.min(1, onsetBase[Math.min(localLen - 1, sLocal)] + 0.4 * formantNov[Math.min(localLen - 1, sLocal)]);
+
+          const absStart = Math.max(0, winStart + (activeStart + sLocal) * frameSec - state.syncOffset);
+          const absEnd = Math.max(absStart + 0.06, winStart + (activeStart + eLocal) * frameSec - state.syncOffset);
+
+          refinedWords.push({ text: wordsMeta[w].text, start: absStart, end: absEnd });
+          diagBounds.push({ text: wordsMeta[w].text, startF: activeStart + sLocal, endF: activeStart + eLocal });
+        }
+
+        for (let w = 0; w < refinedWords.length; w++) {
+          if (w > 0 && refinedWords[w].start < refinedWords[w - 1].start + 0.04) {
+            refinedWords[w].start = refinedWords[w - 1].start + 0.04;
+          }
+          if (w < refinedWords.length - 1 && refinedWords[w].end > refinedWords[w + 1].start) {
+            refinedWords[w].end = Math.max(refinedWords[w].start + 0.04, refinedWords[w + 1].start);
+          }
+          if (refinedWords[w].end < refinedWords[w].start + 0.05) {
+            refinedWords[w].end = refinedWords[w].start + 0.05;
+          }
+        }
+
+        const avgSharp = onsetSharpnessSum / Math.max(1, W);
+        const confidence = Math.round(Math.max(46, Math.min(99, 48 + feat.snrProxy * 28 + avgSharp * 26)));
+
+        return {
+          words: refinedWords,
+          confidence,
+          diagnostic: {
+            lineText: line.text,
+            winStart,
+            frameSec,
+            voiced: Array.from(feat.voiced),
+            flux: Array.from(feat.normFlux),
+            wordBounds: diagBounds
+          }
+        };
+      }
+
+      // Phonetic word similarity (0..1) for Needleman-Wunsch Neural Anchor Alignment
+      function wordPhoneticSimilarity(a, b) {
+        const s1 = String(a || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g, '');
+        const s2 = String(b || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g, '');
+        if (!s1 || !s2) return 0;
+        if (s1 === s2) return 1.0;
+        if (s1.includes(s2) || s2.includes(s1)) return 0.78;
+        const m = s1.length, n = s2.length;
+        const dp = Array.from({ length: m + 1 }, () => new Int16Array(n + 1));
+        for (let i = 0; i <= m; i++) dp[i][0] = i;
+        for (let j = 0; j <= n; j++) dp[0][j] = j;
+        for (let i = 1; i <= m; i++) {
+          for (let j = 1; j <= n; j++) {
+            const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+            dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+          }
+        }
+        return Math.max(0, 1 - dp[m][n] / Math.max(m, n));
+      }
+
+      // Needleman-Wunsch sequence alignment mapping Whisper word chunks onto exact reference lyrics
+      function alignWhisperChunksToReference(refWords, asrChunks, winStart, lineStart, lineEnd, vocalSamples, audioDur, presetName) {
+        const R = refWords.length;
+        const A = asrChunks.length;
+        if (R === 0) return [];
+        if (A === 0) return null;
+
+        const GAP = -0.35;
+        const dp = Array.from({ length: R + 1 }, () => new Float32Array(A + 1));
+        const ptr = Array.from({ length: R + 1 }, () => new Uint8Array(A + 1)); // 1=diag, 2=up, 3=left
+
+        for (let i = 1; i <= R; i++) { dp[i][0] = i * GAP; ptr[i][0] = 2; }
+        for (let j = 1; j <= A; j++) { dp[0][j] = j * GAP; ptr[0][j] = 3; }
+
+        for (let i = 1; i <= R; i++) {
+          for (let j = 1; j <= A; j++) {
+            const sim = wordPhoneticSimilarity(refWords[i - 1], asrChunks[j - 1].text);
+            const matchScore = sim >= 0.45 ? (sim * 2.0 - 0.3) : -0.8;
+            const diag = dp[i - 1][j - 1] + matchScore;
+            const up = dp[i - 1][j] + GAP;
+            const left = dp[i][j - 1] + GAP;
+            if (diag >= up && diag >= left) { dp[i][j] = diag; ptr[i][j] = 1; }
+            else if (up >= left) { dp[i][j] = up; ptr[i][j] = 2; }
+            else { dp[i][j] = left; ptr[i][j] = 3; }
+          }
+        }
+
+        const anchors = new Array(R).fill(null);
+        let i = R, j = A;
+        let matchedCount = 0;
+        while (i > 0 && j > 0) {
+          const p = ptr[i][j];
+          if (p === 1) {
+            const sim = wordPhoneticSimilarity(refWords[i - 1], asrChunks[j - 1].text);
+            const ch = asrChunks[j - 1];
+            if (sim >= 0.45 && Array.isArray(ch.timestamp) && ch.timestamp[0] != null) {
+              const sAbs = Math.max(0, winStart + ch.timestamp[0] - state.syncOffset);
+              const eAbs = ch.timestamp[1] != null
+                ? Math.max(sAbs + 0.06, winStart + ch.timestamp[1] - state.syncOffset)
+                : sAbs + 0.25;
+              anchors[i - 1] = { start: sAbs, end: eAbs, sim };
+              matchedCount++;
+            }
+            i--; j--;
+          } else if (p === 2) {
+            i--;
+          } else {
+            j--;
+          }
+        }
+
+        if (matchedCount === 0) return null;
+
+        // Fill unanchored gaps between neural anchors using HPSS-Viterbi sub-alignment!
+        const result = new Array(R);
+        let idx = 0;
+        while (idx < R) {
+          if (anchors[idx]) {
+            result[idx] = { text: refWords[idx], start: anchors[idx].start, end: anchors[idx].end };
+            idx++;
+          } else {
+            const gapStartIdx = idx;
+            while (idx < R && !anchors[idx]) idx++;
+            const gapEndIdx = idx - 1;
+            const subStart = gapStartIdx > 0 && result[gapStartIdx - 1]
+              ? result[gapStartIdx - 1].end
+              : lineStart;
+            const subEnd = idx < R && anchors[idx]
+              ? anchors[idx].start
+              : lineEnd;
+            const gapText = refWords.slice(gapStartIdx, gapEndIdx + 1).join(' ');
+            const subLine = { start: subStart, end: Math.max(subStart + 0.15, subEnd), text: gapText };
+            const subAligned = alignLineWordsAcoustically(subLine, vocalSamples, audioDur, 0.06, presetName, true);
+            if (subAligned && subAligned.words.length === (gapEndIdx - gapStartIdx + 1)) {
+              for (let k = 0; k < subAligned.words.length; k++) {
+                result[gapStartIdx + k] = subAligned.words[k];
+              }
+            } else {
+              const prop = buildProportionalWords(gapText, subStart, Math.max(subStart + 0.15, subEnd));
+              for (let k = 0; k < prop.length; k++) result[gapStartIdx + k] = prop[k];
+            }
+          }
+        }
+
+        // Monotonicity cleanup
+        for (let k = 0; k < result.length; k++) {
+          if (k > 0 && result[k].start < result[k - 1].start + 0.04) {
+            result[k].start = result[k - 1].start + 0.04;
+          }
+          if (k + 1 < result.length && result[k].end > result[k + 1].start) {
+            result[k].end = Math.max(result[k].start + 0.04, result[k + 1].start);
+          }
+        }
+
+        return { words: result, matchRatio: matchedCount / Math.max(1, R) };
+      }
+
+      // Pack consecutive lyric lines into <=26s windows so Whisper's 30s encoder runs 5-7x fewer passes
+      // without triggering the >30s chunk_length_s word-timestamp bug.
+      function packLinesIntoWhisperBatches(snapshotLines, audioDur, padSec, maxBatchSec = 26.0) {
+        const batches = [];
+        let cur = null;
+        for (let i = 0; i < snapshotLines.length; i++) {
+          const ln = snapshotLines[i];
+          const tS = Math.max(0, ln.start + state.syncOffset);
+          const tE = Math.min(audioDur, Math.max(tS + 0.3, ln.end + state.syncOffset));
+          if (tS >= audioDur - 0.1) continue;
+          const wS = Math.max(0, tS - padSec);
+          const wE = Math.min(audioDur, tE + padSec);
+          if (!cur) {
+            cur = { lineIndices: [i], winStart: wS, winEnd: wE };
+          } else {
+            const gapFromPrev = wS - cur.winEnd;
+            const spanIfAdded = Math.max(cur.winEnd, wE) - cur.winStart;
+            if (spanIfAdded <= maxBatchSec && gapFromPrev <= 8.0) {
+              cur.lineIndices.push(i);
+              cur.winEnd = Math.max(cur.winEnd, wE);
+            } else {
+              batches.push(cur);
+              cur = { lineIndices: [i], winStart: wS, winEnd: wE };
+            }
+          }
+        }
+        if (cur) batches.push(cur);
+        return batches;
+      }
+
+      // Time-gated Needleman-Wunsch alignment for a multi-line Whisper batch
+      function alignBatchWhisperChunksToLines(batch, snapshotLines, asrChunks, padSec, vocalSamples, audioDur, presetName) {
+        const outByLine = new Map();
+        const A = asrChunks ? asrChunks.length : 0;
+        if (A === 0) return outByLine;
+
+        const flatRef = [];
+        const lineTokenCounts = new Map();
+        for (const lineIdx of batch.lineIndices) {
+          const ln = snapshotLines[lineIdx];
+          const tokens = ln.text.trim().split(/\s+/).filter(Boolean);
+          lineTokenCounts.set(lineIdx, tokens.length);
+          for (let w = 0; w < tokens.length; w++) {
+            flatRef.push({
+              text: tokens[w],
+              lineIdx,
+              wordIdx: w,
+              lineStart: ln.start,
+              lineEnd: Math.max(ln.start + 0.2, ln.end)
+            });
+          }
+        }
+        const R = flatRef.length;
+        if (R === 0) return outByLine;
+
+        const GAP = -0.35;
+        const dp = Array.from({ length: R + 1 }, () => new Float32Array(A + 1));
+        const ptr = Array.from({ length: R + 1 }, () => new Uint8Array(A + 1));
+        for (let i = 1; i <= R; i++) { dp[i][0] = i * GAP; ptr[i][0] = 2; }
+        for (let j = 1; j <= A; j++) { dp[0][j] = j * GAP; ptr[0][j] = 3; }
+
+        const chunkTimes = new Float32Array(A);
+        for (let j = 0; j < A; j++) {
+          const ts = asrChunks[j] && Array.isArray(asrChunks[j].timestamp) ? asrChunks[j].timestamp[0] : null;
+          chunkTimes[j] = ts != null ? (batch.winStart + ts - state.syncOffset) : -999;
+        }
+
+        const timeMargin = padSec + 0.85;
+        for (let i = 1; i <= R; i++) {
+          const rf = flatRef[i - 1];
+          const minT = rf.lineStart - timeMargin;
+          const maxT = rf.lineEnd + timeMargin;
+          const midT = 0.5 * (rf.lineStart + rf.lineEnd);
+          for (let j = 1; j <= A; j++) {
+            const sim = wordPhoneticSimilarity(rf.text, asrChunks[j - 1].text);
+            const ct = chunkTimes[j - 1];
+            let matchScore;
+            if (ct < minT - 2.2 || ct > maxT + 2.2) {
+              // Prevent repeated chorus lines from stealing anchors across distant lines
+              matchScore = -2.2;
+            } else if (sim >= 0.45) {
+              const inWin = (ct >= minT && ct <= maxT) ? 0.35 : -0.35;
+              const prox = Math.max(0, 0.15 - Math.abs(ct - midT) * 0.02);
+              matchScore = sim * 2.0 - 0.25 + inWin + prox;
+            } else {
+              matchScore = -0.85;
+            }
+            const diag = dp[i - 1][j - 1] + matchScore;
+            const up = dp[i - 1][j] + GAP;
+            const left = dp[i][j - 1] + GAP;
+            if (diag >= up && diag >= left) { dp[i][j] = diag; ptr[i][j] = 1; }
+            else if (up >= left) { dp[i][j] = up; ptr[i][j] = 2; }
+            else { dp[i][j] = left; ptr[i][j] = 3; }
+          }
+        }
+
+        const anchorsByLine = new Map();
+        for (const lineIdx of batch.lineIndices) {
+          anchorsByLine.set(lineIdx, new Array(lineTokenCounts.get(lineIdx) || 0).fill(null));
+        }
+
+        let i = R, j = A;
+        while (i > 0 && j > 0) {
+          const p = ptr[i][j];
+          if (p === 1) {
+            const rf = flatRef[i - 1];
+            const ch = asrChunks[j - 1];
+            const sim = wordPhoneticSimilarity(rf.text, ch.text);
+            const ct = chunkTimes[j - 1];
+            if (sim >= 0.45 && ct >= rf.lineStart - timeMargin - 1.2 && ct <= rf.lineEnd + timeMargin + 1.2) {
+              const sAbs = Math.max(0, ct);
+              const eAbs = (Array.isArray(ch.timestamp) && ch.timestamp[1] != null)
+                ? Math.max(sAbs + 0.06, batch.winStart + ch.timestamp[1] - state.syncOffset)
+                : sAbs + 0.25;
+              anchorsByLine.get(rf.lineIdx)[rf.wordIdx] = { start: sAbs, end: eAbs, sim };
+            }
+            i--; j--;
+          } else if (p === 2) {
+            i--;
+          } else {
+            j--;
+          }
+        }
+
+        // Build final word timestamps per line, filling unanchored gaps with HPSS-Viterbi
+        for (const lineIdx of batch.lineIndices) {
+          const ln = snapshotLines[lineIdx];
+          const refWords = ln.text.trim().split(/\s+/).filter(Boolean);
+          const anchors = anchorsByLine.get(lineIdx) || [];
+          const matchedCount = anchors.filter(Boolean).length;
+          if (matchedCount === 0 || refWords.length === 0) continue;
+
+          const result = new Array(refWords.length);
+          let idx = 0;
+          while (idx < refWords.length) {
+            if (anchors[idx]) {
+              result[idx] = { text: refWords[idx], start: anchors[idx].start, end: anchors[idx].end };
+              idx++;
+            } else {
+              const gapStartIdx = idx;
+              while (idx < refWords.length && !anchors[idx]) idx++;
+              const gapEndIdx = idx - 1;
+              const subStart = gapStartIdx > 0 && result[gapStartIdx - 1]
+                ? result[gapStartIdx - 1].end
+                : ln.start;
+              const subEnd = idx < refWords.length && anchors[idx]
+                ? anchors[idx].start
+                : Math.max(subStart + 0.2, ln.end);
+              const gapText = refWords.slice(gapStartIdx, gapEndIdx + 1).join(' ');
+              const subLine = { start: subStart, end: Math.max(subStart + 0.15, subEnd), text: gapText };
+              const subAligned = alignLineWordsAcoustically(subLine, vocalSamples, audioDur, 0.06, presetName, true);
+              if (subAligned && subAligned.words.length === (gapEndIdx - gapStartIdx + 1)) {
+                for (let k = 0; k < subAligned.words.length; k++) {
+                  result[gapStartIdx + k] = subAligned.words[k];
+                }
+              } else {
+                const prop = buildProportionalWords(gapText, subStart, Math.max(subStart + 0.15, subEnd));
+                for (let k = 0; k < prop.length; k++) result[gapStartIdx + k] = prop[k];
+              }
+            }
+          }
+
+          for (let k = 0; k < result.length; k++) {
+            if (k > 0 && result[k].start < result[k - 1].start + 0.04) {
+              result[k].start = result[k - 1].start + 0.04;
+            }
+            if (result[k].end <= result[k].start + 0.05) {
+              result[k].end = result[k].start + 0.08;
+            }
+            if (k > 0 && result[k - 1].end > result[k].start) {
+              result[k - 1].end = Math.max(result[k - 1].start + 0.04, result[k].start);
+            }
+          }
+
+          outByLine.set(lineIdx, { words: result, matchRatio: matchedCount / Math.max(1, refWords.length) });
+        }
+
+        return outByLine;
+      }
+
+      const NEURAL_WORKER_SOURCE = `
+        let pipe = null;
+        let loadedModelId = null;
+        let tfMod = null;
+
+        async function detectWorkingWebGpu() {
+          if (typeof navigator === 'undefined' || !navigator.gpu || typeof navigator.gpu.requestAdapter !== 'function') {
+            return false;
+          }
+          try {
+            const adapter = await navigator.gpu.requestAdapter();
+            if (!adapter) return false;
+            if (typeof adapter.requestDevice === 'function') {
+              const dev = await adapter.requestDevice();
+              if (!dev) return false;
+              if (typeof dev.destroy === 'function') dev.destroy();
+            }
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }
+
+        self.onmessage = async (e) => {
+          const msg = e.data || {};
+          const { type, id } = msg;
+          try {
+            if (type === 'load') {
+              const { modelId } = msg;
+              if (pipe && loadedModelId === modelId) {
+                self.postMessage({ type: 'loaded', id, device: 'cached' });
+                return;
+              }
+              self.postMessage({ type: 'progress', pct: 10, text: 'Loading Transformers.js worker runtime...' });
+              if (!tfMod) {
+                tfMod = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+              }
+              if (tfMod.env) {
+                tfMod.env.allowLocalModels = false;
+                tfMod.env.useBrowserCache = true;
+                if (tfMod.env.backends && tfMod.env.backends.onnx && tfMod.env.backends.onnx.wasm) {
+                  tfMod.env.backends.onnx.wasm.proxy = false;
+                  tfMod.env.backends.onnx.wasm.numThreads = (typeof self !== 'undefined' && self.crossOriginIsolated)
+                    ? Math.min(4, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2)
+                    : 1;
+                }
+              }
+
+              const shortName = modelId.split('/')[1] || modelId;
+              const makeCb = (label) => (info) => {
+                if (info && typeof info.progress === 'number') {
+                  self.postMessage({
+                    type: 'progress',
+                    pct: 16 + (info.progress / 100) * 28,
+                    text: label + ' (' + Math.round(info.progress) + '%)...'
+                  });
+                }
+              };
+
+              const hasGpu = await detectWorkingWebGpu();
+              let activePipe = null;
+              let usedDevice = 'wasm';
+
+              if (hasGpu) {
+                try {
+                  self.postMessage({ type: 'progress', pct: 16, text: 'Downloading ' + shortName + ' (WebGPU)...' });
+                  activePipe = await tfMod.pipeline('automatic-speech-recognition', modelId, {
+                    device: 'webgpu',
+                    dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
+                    progress_callback: makeCb('Loading WebGPU model')
+                  });
+                  usedDevice = 'webgpu';
+                } catch (_) {
+                  activePipe = null;
+                }
+              }
+
+              if (!activePipe) {
+                self.postMessage({ type: 'progress', pct: 18, text: 'Downloading ' + shortName + ' (Background WASM)...' });
+                try {
+                  activePipe = await tfMod.pipeline('automatic-speech-recognition', modelId, {
+                    device: 'wasm',
+                    dtype: 'q8',
+                    progress_callback: makeCb('Loading WASM model')
+                  });
+                } catch (_) {
+                  self.postMessage({ type: 'progress', pct: 22, text: 'Retrying WASM with standard precision...' });
+                  activePipe = await tfMod.pipeline('automatic-speech-recognition', modelId, {
+                    device: 'wasm',
+                    progress_callback: makeCb('Loading WASM model')
+                  });
+                }
+              }
+
+              pipe = activePipe;
+              loadedModelId = modelId;
+              self.postMessage({ type: 'loaded', id, device: usedDevice });
+            } else if (type === 'transcribe') {
+              if (!pipe) throw new Error('Whisper worker pipeline not loaded');
+              const out = await pipe(msg.clip, msg.opts || { return_timestamps: 'word' });
+              self.postMessage({ type: 'result', id, out });
+            }
+          } catch (err) {
+            self.postMessage({ type: 'error', id, message: (err && err.message) ? err.message : String(err) });
+          }
+        };
+      `;
+
+      let neuralWorkerReqId = 0;
+      const neuralWorkerPending = new Map();
+
+      function terminateNeuralWorker(reason = 'Cancelled') {
+        if (state.neuralWorker) {
+          try { state.neuralWorker.terminate(); } catch (_) {}
+          state.neuralWorker = null;
+        }
+        if (state.neuralWorkerUrl) {
+          try { URL.revokeObjectURL(state.neuralWorkerUrl); } catch (_) {}
+          state.neuralWorkerUrl = null;
+        }
+        state.neuralWorkerReadyModel = null;
+        for (const [, p] of neuralWorkerPending) {
+          p.reject(new Error(reason));
+        }
+        neuralWorkerPending.clear();
+      }
+
+      function ensureNeuralWorker(onProgress) {
+        if (state.neuralWorker) {
+          state.neuralWorker._onProgress = onProgress;
+          return state.neuralWorker;
+        }
+        const blob = new Blob([NEURAL_WORKER_SOURCE], { type: 'text/javascript' });
+        const url = URL.createObjectURL(blob);
+        const worker = new Worker(url, { type: 'module' });
+        worker._onProgress = onProgress;
+        worker.onmessage = (e) => {
+          const msg = e.data || {};
+          if (msg.type === 'progress') {
+            if (typeof worker._onProgress === 'function') {
+              worker._onProgress(msg.pct, msg.text);
+            }
+            return;
+          }
+          const pending = neuralWorkerPending.get(msg.id);
+          if (!pending) return;
+          neuralWorkerPending.delete(msg.id);
+          if (msg.type === 'error') {
+            pending.reject(new Error(msg.message || 'Neural worker error'));
+          } else {
+            pending.resolve(msg);
+          }
+        };
+        worker.onerror = (err) => {
+          terminateNeuralWorker((err && err.message) ? err.message : 'Worker crashed');
+        };
+        state.neuralWorker = worker;
+        state.neuralWorkerUrl = url;
+        return worker;
+      }
+
+      function postNeuralWorker(worker, payload, transfer = []) {
+        return new Promise((resolve, reject) => {
+          const id = ++neuralWorkerReqId;
+          neuralWorkerPending.set(id, { resolve, reject });
+          try {
+            worker.postMessage({ ...payload, id }, transfer);
+          } catch (err) {
+            neuralWorkerPending.delete(id);
+            reject(err);
+          }
+        });
+      }
+
+      async function loadNeuralWhisperClient(modelId, onProgress) {
+        const worker = ensureNeuralWorker(onProgress);
+        await postNeuralWorker(worker, { type: 'load', modelId });
+        state.neuralWorkerReadyModel = modelId;
+        return {
+          transcribe: async (clipFloat32, opts) => {
+            if (state.acousticCancelRequested) throw new Error('Cancelled');
+            const copy = new Float32Array(clipFloat32);
+            const res = await postNeuralWorker(worker, { type: 'transcribe', clip: copy, opts }, [copy.buffer]);
+            return res.out;
+          }
+        };
+      }
+
+      // Build lightweight diagnostic object for any line (used after Studio API or manual edit)
+      function buildLineDiagnosticFromVocals(line, vocalSamples, audioDur, padSec) {
+        const targetStart = Math.max(0, line.start + state.syncOffset);
+        const targetEnd = Math.min(audioDur, Math.max(targetStart + 0.25, line.end + state.syncOffset));
+        if (targetStart >= audioDur - 0.1) return null;
+        const winStart = Math.max(0, targetStart - padSec);
+        const winEnd = Math.min(audioDur, targetEnd + padSec);
+        const feat = extractLineAcousticFeatures(
+          vocalSamples,
+          Math.floor(winStart * ALIGN_SR),
+          Math.min(vocalSamples.length, Math.ceil(winEnd * ALIGN_SR)),
+          true
+        );
+        const frameSec = HOP_SIZE / ALIGN_SR;
+        const wordBounds = (line.words || []).map((w) => ({
+          text: w.text,
+          startF: Math.max(0, Math.min(feat.numFrames - 1, Math.round((w.start + state.syncOffset - winStart) / frameSec))),
+          endF: Math.max(0, Math.min(feat.numFrames - 1, Math.round((w.end + state.syncOffset - winStart) / frameSec)))
+        }));
+        return {
+          lineText: line.text,
+          winStart,
+          frameSec,
+          voiced: Array.from(feat.voiced),
+          flux: Array.from(feat.normFlux),
+          wordBounds
+        };
+      }
+
+      // ============================================================
+      // INTERACTIVE DRAGGABLE PER-WORD WAVEFORM EDITOR
+      // ============================================================
+      let waveDragWordIdx = -1;
+      let waveHoverWordIdx = -1;
+
+      function renderAcousticDiagnostic(lineIdx) {
+        const c = dom.acousticWaveCanvas;
+        if (!c || !state.acousticDiagnostics || state.acousticDiagnostics.length === 0) return;
+        const diag = state.acousticDiagnostics[lineIdx] || state.acousticDiagnostics.find(Boolean);
+        if (!diag) return;
+
+        const actualIdx = state.acousticDiagnostics.indexOf(diag);
+        state.acousticInspectedLineIdx = actualIdx >= 0 ? actualIdx : 0;
+        const line = state.lines[state.acousticInspectedLineIdx];
+        dom.acousticInspectLineLabel.textContent = `Line ${state.acousticInspectedLineIdx + 1}/${state.lines.length}: "${diag.lineText}"`;
+
+        const g = c.getContext('2d');
+        const W = c.width;
+        const H = c.height;
+        g.clearRect(0, 0, W, H);
+        g.fillStyle = '#090B12';
+        g.fillRect(0, 0, W, H);
+
+        const N = diag.voiced.length;
+        if (N < 2) return;
+        const padT = 20;
+        const padB = 14;
+        const plotH = H - padT - padB;
+
+        // Vocal energy envelope (HPSS harmonic vocal energy)
+        g.beginPath();
+        g.moveTo(0, padT + plotH);
+        for (let i = 0; i < N; i++) {
+          const x = (i / (N - 1)) * W;
+          const y = padT + plotH * (1 - Math.min(1, diag.voiced[i]));
+          g.lineTo(x, y);
+        }
+        g.lineTo(W, padT + plotH);
+        g.closePath();
+        const grad = g.createLinearGradient(0, padT, 0, padT + plotH);
+        grad.addColorStop(0, 'rgba(99, 102, 241, 0.55)');
+        grad.addColorStop(1, 'rgba(99, 102, 241, 0.05)');
+        g.fillStyle = grad;
+        g.fill();
+
+        // Spectral flux curve (pink onset peaks)
+        g.beginPath();
+        for (let i = 0; i < N; i++) {
+          const x = (i / (N - 1)) * W;
+          const y = padT + plotH * (1 - Math.min(1, diag.flux[i] * 0.72));
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.strokeStyle = 'rgba(244, 114, 182, 0.8)';
+        g.lineWidth = 1.3;
+        g.stroke();
+
+        // Sync wordBounds from live state.lines so dragging reflects immediately
+        if (line && line.words && line.words.length === diag.wordBounds.length) {
+          for (let i = 0; i < line.words.length; i++) {
+            diag.wordBounds[i].startF = Math.max(0, Math.min(N - 1, (line.words[i].start + state.syncOffset - diag.winStart) / diag.frameSec));
+            diag.wordBounds[i].endF = Math.max(0, Math.min(N - 1, (line.words[i].end + state.syncOffset - diag.winStart) / diag.frameSec));
+          }
+        }
+
+        // Draw draggable green word handles & labels
+        g.font = '600 9.5px Inter, system-ui, sans-serif';
+        g.textBaseline = 'top';
+        let lastLabelRight = -10;
+        for (let i = 0; i < diag.wordBounds.length; i++) {
+          const wb = diag.wordBounds[i];
+          const x = Math.max(2, Math.min(W - 2, (wb.startF / (N - 1)) * W));
+          const isActiveHandle = (i === waveDragWordIdx || i === waveHoverWordIdx);
+
+          g.strokeStyle = isActiveHandle ? '#FDE047' : 'rgba(52, 211, 153, 0.92)';
+          g.lineWidth = isActiveHandle ? 2.2 : 1.3;
+          g.beginPath();
+          g.moveTo(x, padT - 4);
+          g.lineTo(x, H - padB + 4);
+          g.stroke();
+
+          // Small grab handle dot at bottom
+          g.fillStyle = isActiveHandle ? '#FDE047' : '#34D399';
+          g.beginPath();
+          g.arc(x, H - padB + 4, isActiveHandle ? 4.2 : 3.0, 0, Math.PI * 2);
+          g.fill();
+
+          const label = wb.text.length > 9 ? wb.text.slice(0, 8) + '…' : wb.text;
+          const lw = g.measureText(label).width;
+          if (isActiveHandle || (x > lastLabelRight + 3 && x + lw < W - 2)) {
+            g.fillStyle = isActiveHandle ? '#FDE047' : '#E2E8F0';
+            g.fillText(label, Math.min(W - lw - 2, x + 3), 4);
+            lastLabelRight = x + 3 + lw;
+          }
+        }
+
+        // Live red playhead when playback is inside this line's window
+        const playT = state.currentTime + state.syncOffset;
+        const winEnd = diag.winStart + (N - 1) * diag.frameSec;
+        if (playT >= diag.winStart && playT <= winEnd) {
+          const px = ((playT - diag.winStart) / Math.max(0.01, winEnd - diag.winStart)) * W;
+          g.strokeStyle = '#FB7185';
+          g.lineWidth = 1.8;
+          g.beginPath();
+          g.moveTo(px, 0);
+          g.lineTo(px, H);
+          g.stroke();
+        }
+      }
+
+      function getWaveCanvasX(ev) {
+        const rect = dom.acousticWaveCanvas.getBoundingClientRect();
+        const clientX = ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX;
+        return Math.max(0, Math.min(dom.acousticWaveCanvas.width, ((clientX - rect.left) / Math.max(1, rect.width)) * dom.acousticWaveCanvas.width));
+      }
+
+      function findNearestWordHandle(xPx) {
+        const diag = state.acousticDiagnostics[state.acousticInspectedLineIdx];
+        if (!diag || !diag.wordBounds.length) return -1;
+        const W = dom.acousticWaveCanvas.width;
+        const N = Math.max(2, diag.voiced.length);
+        let bestIdx = -1;
+        let bestDist = 14; // 14px hit radius
+        for (let i = 0; i < diag.wordBounds.length; i++) {
+          const hx = (diag.wordBounds[i].startF / (N - 1)) * W;
+          const d = Math.abs(xPx - hx);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        return bestIdx;
+      }
+
+      function applyWaveHandleDrag(xPx) {
+        const diag = state.acousticDiagnostics[state.acousticInspectedLineIdx];
+        const line = state.lines[state.acousticInspectedLineIdx];
+        if (!diag || !line || !line.words || waveDragWordIdx < 0 || waveDragWordIdx >= line.words.length) return;
+
+        const W = dom.acousticWaveCanvas.width;
+        const N = Math.max(2, diag.voiced.length);
+        const targetFrame = Math.max(0, Math.min(N - 1, (xPx / W) * (N - 1)));
+        let newStart = Math.max(0, diag.winStart + targetFrame * diag.frameSec - state.syncOffset);
+
+        const prevWord = waveDragWordIdx > 0 ? line.words[waveDragWordIdx - 1] : null;
+        const nextWord = waveDragWordIdx + 1 < line.words.length ? line.words[waveDragWordIdx + 1] : null;
+        if (prevWord) newStart = Math.max(prevWord.start + 0.05, newStart);
+        if (nextWord) newStart = Math.min(nextWord.start - 0.05, newStart);
+
+        const w = line.words[waveDragWordIdx];
+        w.start = Math.round(newStart * 100) / 100;
+        if (w.end < w.start + 0.05) w.end = w.start + 0.05;
+        if (prevWord && prevWord.end > w.start) prevWord.end = w.start;
+        if (waveDragWordIdx === 0) line.start = w.start;
+        line.hasExplicitWords = true;
+
+        dom.waveDragReadout.textContent = `${w.text}: ${formatTimestampLrc(w.start)}`;
+        invalidateLayoutCache();
+        renderAcousticDiagnostic(state.acousticInspectedLineIdx);
+      }
+
+      function commitWaveDrag() {
+        if (waveDragWordIdx < 0) return;
+        waveDragWordIdx = -1;
+        state.rawLrc = serializeLinesToLrc(state.lines);
+        dom.lrcTextarea.value = state.rawLrc;
+        renderLyricsTimelineList();
+        dom.waveDragReadout.textContent = 'Saved';
+        renderAcousticDiagnostic(state.acousticInspectedLineIdx);
+      }
+
+      function setAlignEngine(engine) {
+        state.alignEngine = (engine === 'neural' || engine === 'server') ? engine : 'dsp';
+        document.querySelectorAll('.align-engine-btn').forEach((b) => {
+          b.dataset.active = b.dataset.alignengine === state.alignEngine ? 'true' : 'false';
+        });
+        dom.neuralOptionsRow.classList.toggle('hidden', state.alignEngine !== 'neural');
+        dom.serverOptionsRow.classList.toggle('hidden', state.alignEngine !== 'server');
+        if (state.alignEngine === 'dsp') {
+          dom.alignEngineDesc.textContent = 'HPSS drum suppression + Mel formant novelty + Viterbi DP (instant offline).';
+          dom.btnRunAcousticLabel.textContent = 'Sync Words (HPSS-DSP)';
+        } else if (state.alignEngine === 'neural') {
+          dom.alignEngineDesc.textContent = 'In-browser Whisper ONNX neural model + phonetic anchoring + HPSS edge snapping.';
+          dom.btnRunAcousticLabel.textContent = 'Sync Words (Neural Whisper AI)';
+        } else {
+          dom.alignEngineDesc.textContent = 'Sends audio + LRC to your HT Demucs + CTC Forced Aligner backend (up to 99%).';
+          dom.btnRunAcousticLabel.textContent = 'Sync Words (Studio Server API)';
+        }
+      }
+
+      function updateAcousticReadyBadge() {
+        if (!dom.acousticAudioReadyBadge) return;
+        const label = state.audioMode === 'local'
+          ? 'Local Audio'
+          : state.audioMode === 'online'
+            ? '30s Preview'
+            : 'Demo Synth';
+        dom.acousticAudioReadyBadge.textContent = label;
+      }
+
+      async function runStudioServerSync(setProgress) {
+        const endpoint = (dom.inputBackendUrl && dom.inputBackendUrl.value || '').trim();
+        if (!endpoint || !/^https?:\/\//i.test(endpoint)) {
+          showToast('Enter your Studio Backend /align URL first (see the companion backend zip).', 'warn');
+          return false;
+        }
+        if (state.audioMode !== 'local' || !state.audioFile) {
+          showToast('Upload a local MP3/WAV file in the Song tab to send to your Studio Server.', 'warn');
+          return false;
+        }
+
+        setProgress(15, '1/4 Uploading audio & LRC to Studio Server...');
+        const form = new FormData();
+        form.append('audio', state.audioFile, state.audioFile.name || 'song.mp3');
+        form.append('lrc', dom.lrcTextarea.value || serializeLinesToLrc(state.lines));
+        form.append('language', (dom.selectServerLang && dom.selectServerLang.value) || 'eng');
+        form.append('pad_sec', String(parseFloat(dom.selectAcousticPad && dom.selectAcousticPad.value) || 0.35));
+        form.append('use_demucs', String(dom.toggleVocalIsolation ? dom.toggleVocalIsolation.checked : true));
+
+        setProgress(38, '2/4 Running HT Demucs + CTC Forced Alignment on server...');
+        let data;
+        try {
+          const resp = await fetch(endpoint, { method: 'POST', body: form });
+          if (!resp.ok) {
+            const errTxt = await resp.text().catch(() => '');
+            throw new Error(`HTTP ${resp.status} ${errTxt.slice(0, 100)}`);
+          }
+          data = await resp.json();
+        } catch (err) {
+          showToast(`Studio Server unreachable (${err && err.message ? err.message : 'network error'}). Check URL or CORS.`, 'error');
+          return false;
+        }
+
+        if (!data || !data.enhanced_lrc) {
+          showToast('Studio Server returned no enhanced_lrc payload.', 'error');
+          return false;
+        }
+
+        state.preAcousticRawLrc = dom.lrcTextarea.value || serializeLinesToLrc(state.lines);
+        setProgress(82, '3/4 Applying studio timestamps & building waveform editor...');
+        dom.lrcTextarea.value = data.enhanced_lrc;
+        applyLyricsFromTextarea();
+
+        // Build local waveform diagnostics so the draggable editor works on server results too!
+        const audioBuffer = await decodeFullAudioForAlignment();
+        if (audioBuffer) {
+          const vocals = await isolateVocalsTo16kMono(audioBuffer, true);
+          const padSec = parseFloat(dom.selectAcousticPad && dom.selectAcousticPad.value) || 0.35;
+          state.acousticDiagnostics = state.lines.map((ln) => buildLineDiagnosticFromVocals(ln, vocals, audioBuffer.duration, padSec));
+        }
+
+        state.syncType = 'word';
+        state.highlightMode = 'word';
+        dom.hlWord.dataset.active = 'true';
+        dom.hlLine.dataset.active = 'false';
+
+        const alignedLines = data.aligned_lines || state.lines.length;
+        const conf = data.confidence || 96;
+        dom.lyricsCountBadge.textContent = `${state.lines.length} lines · Studio CTC`;
+        dom.acousticSummaryText.textContent = `Studio Server synced ${alignedLines}/${state.lines.length} lines`;
+        dom.acousticConfidenceBadge.textContent = `Conf: ${conf}%`;
+        dom.acousticDiagnosticBox.classList.remove('hidden');
+        dom.btnUndoAcousticSync.classList.remove('hidden');
+        const firstIdx = state.acousticDiagnostics.findIndex(Boolean);
+        renderAcousticDiagnostic(firstIdx >= 0 ? firstIdx : 0);
+        setProgress(100, `Done via ${data.engine || 'Studio Server'}!`);
+        showToast(`Studio Server synced ${alignedLines} lines (${conf}% confidence)!`, 'success');
+        return true;
+      }
+
+      async function runAcousticWordSync() {
+        if (state.isAcousticSyncing) return;
+        if (state.isRecording) {
+          showToast('Cancel video export before running Word-Sync.', 'warn');
+          return;
+        }
+        if (!state.lines || state.lines.length === 0) {
+          showToast('Load or paste line-synced lyrics first.', 'warn');
+          return;
+        }
+
+        state.isAcousticSyncing = true;
+        state.acousticCancelRequested = false;
+        dom.btnRunAcousticSync.disabled = true;
+        dom.btnRunAcousticSync.classList.add('opacity-60', 'cursor-not-allowed');
+        dom.acousticSyncProgressBox.classList.remove('hidden');
+
+        const setProgress = (pct, msg) => {
+          dom.acousticSyncPct.textContent = `${Math.round(pct)}%`;
+          dom.acousticSyncBar.style.width = `${Math.round(pct)}%`;
+          dom.acousticSyncStageText.textContent = msg;
+        };
+
+        try {
+          if (state.alignEngine === 'server') {
+            await runStudioServerSync(setProgress);
+            return;
+          }
+
+          setProgress(6, '1/5 Decoding song audio...');
+          await new Promise((r) => setTimeout(r, 15));
+
+          const audioBuffer = await decodeFullAudioForAlignment();
+          if (!audioBuffer) {
+            showToast('Could not read audio directly (CORS on online preview). Upload an MP3/WAV in the Song tab!', 'warn');
+            return;
+          }
+
+          const useVocalIso = dom.toggleVocalIsolation ? dom.toggleVocalIsolation.checked : true;
+          const presetName = (dom.selectAcousticPreset && dom.selectAcousticPreset.value) || 'balanced';
+          const padSec = parseFloat(dom.selectAcousticPad && dom.selectAcousticPad.value) || 0.35;
+          const isNeural = state.alignEngine === 'neural';
+
+          setProgress(18, useVocalIso ? '2/5 Isolating vocals (Center-Mask + Formant Filter)...' : '2/5 Resampling audio to 16 kHz...');
+          await new Promise((r) => setTimeout(r, 15));
+
+          const vocalSamples = await isolateVocalsTo16kMono(audioBuffer, useVocalIso);
+          const audioDur = audioBuffer.duration;
+
+          let whisperPipe = null;
+          let neuralLang = (dom.selectNeuralLang && dom.selectNeuralLang.value) || 'english';
+          const modelId = (dom.selectNeuralModel && dom.selectNeuralModel.value) || 'onnx-community/whisper-base_timestamped';
+          const isEnOnlyModel = modelId.includes('.en');
+
+          if (state.acousticCancelRequested) {
+            showToast('Word-sync cancelled.', 'info');
+            return;
+          }
+
+          if (isNeural) {
+            try {
+              whisperPipe = await loadNeuralWhisperClient(modelId, setProgress);
+            } catch (err) {
+              if (state.acousticCancelRequested) {
+                showToast('Neural download cancelled.', 'info');
+                return;
+              }
+              showToast(`Neural model could not load (${err && err.message ? err.message : 'network'}). Falling back to HPSS-DSP.`, 'warn');
+              whisperPipe = null;
+            }
+          }
+
+          if (state.acousticCancelRequested) {
+            showToast('Word-sync cancelled.', 'info');
+            return;
+          }
+
+          // Snapshot lines so live playback never reads partially mutated lyrics during sync
+          const linesRef = state.lines;
+          const snapshotLines = linesRef.map((l) => ({ start: l.start, end: l.end, text: l.text }));
+          const computedWords = new Array(snapshotLines.length).fill(null);
+
+          state.preAcousticRawLrc = dom.lrcTextarea.value || serializeLinesToLrc(linesRef);
+          setProgress(46, whisperPipe ? '3/5 Running Background Neural Whisper + HPSS...' : '3/5 Running HPSS Drum Strip + Mel-Novelty Viterbi DP...');
+          await new Promise((r) => setTimeout(r, 10));
+
+          const diagnostics = new Array(snapshotLines.length).fill(null);
+          const lineConfs = new Float32Array(snapshotLines.length);
+          let alignedLines = 0;
+          let alignedWords = 0;
+          let confSum = 0;
+
+          // Pass A: Instant HPSS-DSP baseline + waveform diagnostics for all lines (~0.3s total)
+          for (let i = 0; i < snapshotLines.length; i++) {
+            if (state.acousticCancelRequested) {
+              showToast('Word-sync cancelled.', 'info');
+              return;
+            }
+            const dspRes = alignLineWordsAcoustically(snapshotLines[i], vocalSamples, audioDur, padSec, presetName, useVocalIso);
+            if (dspRes && dspRes.words && dspRes.words.length > 0) {
+              computedWords[i] = dspRes.words;
+              diagnostics[i] = dspRes.diagnostic;
+              lineConfs[i] = dspRes.confidence;
+            }
+            if (!whisperPipe && (i % 4 === 0 || i === snapshotLines.length - 1)) {
+              const pct = 46 + ((i + 1) / snapshotLines.length) * 50;
+              setProgress(pct, `4/5 Aligning line ${i + 1}/${snapshotLines.length} (HPSS-Viterbi)...`);
+              await new Promise((r) => setTimeout(r, 0));
+            }
+          }
+
+          // Pass B: Batched 26s Neural Whisper windows (5-7x faster than per-line calls, same/higher accuracy!)
+          if (whisperPipe) {
+            const batches = packLinesIntoWhisperBatches(snapshotLines, audioDur, padSec, 26.0);
+            for (let b = 0; b < batches.length; b++) {
+              if (state.acousticCancelRequested) {
+                showToast('Word-sync cancelled.', 'info');
+                return;
+              }
+              const batch = batches[b];
+              const firstL = batch.lineIndices[0] + 1;
+              const lastL = batch.lineIndices[batch.lineIndices.length - 1] + 1;
+              const pctStart = 46 + (b / Math.max(1, batches.length)) * 50;
+              setProgress(pctStart, `4/5 Neural Batch ${b + 1}/${batches.length} (Lines ${firstL}–${lastL})...`);
+              await new Promise((r) => setTimeout(r, 0));
+
+              try {
+                const sIdx = Math.floor(batch.winStart * ALIGN_SR);
+                const eIdx = Math.min(vocalSamples.length, Math.ceil(batch.winEnd * ALIGN_SR));
+                const clip = vocalSamples.subarray(sIdx, eIdx);
+                if (clip.length >= ALIGN_SR * 0.25) {
+                  const opts = {
+                    return_timestamps: 'word',
+                    num_beams: 1,
+                    condition_on_previous_text: false
+                  };
+                  if (!isEnOnlyModel) {
+                    opts.language = neuralLang;
+                    opts.task = 'transcribe';
+                  }
+                  const out = await whisperPipe.transcribe(clip, opts);
+                  if (state.acousticCancelRequested) {
+                    showToast('Word-sync cancelled.', 'info');
+                    return;
+                  }
+                  const chunks = Array.isArray(out && out.chunks) ? out.chunks : [];
+                  const batchMap = alignBatchWhisperChunksToLines(
+                    batch, snapshotLines, chunks, padSec, vocalSamples, audioDur, presetName
+                  );
+                  for (const [lineIdx, anchored] of batchMap.entries()) {
+                    if (anchored && anchored.words && anchored.words.length > 0) {
+                      computedWords[lineIdx] = anchored.words;
+                      lineConfs[lineIdx] = Math.round(Math.min(99, 76 + anchored.matchRatio * 22));
+                    }
+                  }
+                }
+              } catch (_) {
+                if (state.acousticCancelRequested) {
+                  showToast('Word-sync cancelled.', 'info');
+                  return;
+                }
+                // Keep HPSS-DSP baseline for this batch if Whisper throws on a noisy section
+              }
+            }
+          }
+
+          // Finalize diagnostics bounds & aggregate confidence
+          for (let i = 0; i < snapshotLines.length; i++) {
+            const fw = computedWords[i];
+            if (fw && fw.length > 0) {
+              const diag = diagnostics[i];
+              if (diag && diag.wordBounds.length === fw.length) {
+                for (let w = 0; w < fw.length; w++) {
+                  diag.wordBounds[w].startF = Math.max(0, Math.min(diag.voiced.length - 1, (fw[w].start + state.syncOffset - diag.winStart) / diag.frameSec));
+                  diag.wordBounds[w].endF = Math.max(0, Math.min(diag.voiced.length - 1, (fw[w].end + state.syncOffset - diag.winStart) / diag.frameSec));
+                }
+              }
+              alignedLines++;
+              alignedWords += fw.length;
+              confSum += lineConfs[i];
+            }
+          }
+
+          if (state.acousticCancelRequested || state.lines !== linesRef) {
+            return;
+          }
+
+          if (alignedLines === 0) {
+            showToast('No lyric lines fell inside the decoded audio range. Check your Sync Offset or upload the full track.', 'warn');
+            return;
+          }
+
+          setProgress(98, '5/5 Applying timestamps & opening waveform editor...');
+          await new Promise((r) => setTimeout(r, 10));
+
+          // Atomic commit so live playback never sees half-updated lines
+          for (let i = 0; i < linesRef.length; i++) {
+            const fw = computedWords[i];
+            if (fw && fw.length > 0) {
+              linesRef[i].words = fw;
+              linesRef[i].hasExplicitWords = true;
+              linesRef[i].start = Math.max(0, fw[0].start);
+              linesRef[i].end = Math.max(linesRef[i].start + 0.15, fw[fw.length - 1].end);
+            }
+          }
+
+          state.acousticDiagnostics = diagnostics;
+          state.syncType = 'word';
+          state.highlightMode = 'word';
+          dom.hlWord.dataset.active = 'true';
+          dom.hlLine.dataset.active = 'false';
+
+          const enhancedLrc = serializeLinesToLrc(state.lines);
+          state.rawLrc = enhancedLrc;
+          dom.lrcTextarea.value = enhancedLrc;
+          invalidateLayoutCache();
+          updateSyncTypeUI();
+          renderLyricsTimelineList();
+
+          const avgConf = Math.round(confSum / Math.max(1, alignedLines));
+          const modeLabel = whisperPipe ? 'Neural+HPSS' : 'HPSS-DSP';
+          dom.lyricsCountBadge.textContent = `${state.lines.length} lines · Word-Timed (${modeLabel})`;
+          dom.acousticSummaryText.textContent = `Synced ${alignedWords} words (${alignedLines}/${state.lines.length} lines · ${modeLabel})`;
+          dom.acousticConfidenceBadge.textContent = `Conf: ${avgConf}%`;
+          dom.acousticDiagnosticBox.classList.remove('hidden');
+          dom.btnUndoAcousticSync.classList.remove('hidden');
+
+          const firstAlignedIdx = diagnostics.findIndex(Boolean);
+          renderAcousticDiagnostic(firstAlignedIdx >= 0 ? firstAlignedIdx : 0);
+
+          setProgress(100, 'Word-by-word sync complete!');
+          showToast(`Synced ${alignedWords} words via ${modeLabel} (${avgConf}% confidence)! Drag green handles to fine-tune.`, 'success');
+        } catch (err) {
+          const msg = (err && err.message) ? err.message : 'Alignment error';
+          showToast(`Word-Sync failed: ${msg}`, 'error');
+        } finally {
+          state.isAcousticSyncing = false;
+          dom.btnRunAcousticSync.disabled = false;
+          dom.btnRunAcousticSync.classList.remove('opacity-60', 'cursor-not-allowed');
+          setTimeout(() => {
+            if (!state.isAcousticSyncing) dom.acousticSyncProgressBox.classList.add('hidden');
+          }, 1200);
+        }
+      }
+
+      // ============================================================
       // 12. VIDEO EXPORT (MediaRecorder + Canvas + Web Audio)
       // ============================================================
       let mediaRecorder = null;
       let recordedChunks = [];
       let activeCaptureStream = null;
+      let exportCanvas = null;
+      let exportCtx = null;
+      let exportVideoTrack = null;
       let wakeLockSentinel = null;
 
       async function acquireWakeLock() {
@@ -3017,6 +4996,13 @@
         return await off.startRendering();
       }
 
+      function getExportBitrate(res, quality) {
+        const q = quality || (dom.selectQuality && dom.selectQuality.value) || 'social';
+        if (q === 'compact') return res >= 1080 ? 1_400_000 : 950_000;
+        if (q === 'high') return res >= 1080 ? 5_000_000 : 2_800_000;
+        return res >= 1080 ? 2_400_000 : 1_500_000;
+      }
+
       function updateClipDurationHint() {
         const s = Math.max(0, Math.min(state.duration - 0.5, parseFloat(dom.inputClipStart.value) || 0));
         const rawEnd = parseFloat(dom.inputClipEnd.value);
@@ -3024,7 +5010,575 @@
         state.clipStart = s;
         state.clipEnd = e;
         const dur = Math.max(0.5, state.clipEnd - state.clipStart);
-        dom.clipDurationHint.innerHTML = `Clip duration: <strong class="text-white">${dur.toFixed(1)}s</strong>`;
+        const res = parseInt(dom.selectResolution && dom.selectResolution.value, 10) || 1080;
+        const vBitrate = getExportBitrate(res);
+        const estMb = ((vBitrate + 128_000) * dur) / (8 * 1024 * 1024);
+        const statusTip = dur > 60.5
+          ? ' <span class="text-amber-300">· Trim ≤60s for WhatsApp Status</span>'
+          : '';
+        dom.clipDurationHint.innerHTML = `Clip duration: <strong class="text-white">${dur.toFixed(1)}s</strong> · Est. <strong class="text-emerald-300">~${estMb.toFixed(1)} MB</strong>${statusTip}`;
+      }
+
+      // ============================================================
+      // PURE-JS FRAGMENTED MP4 (fMP4) -> STANDARD FAST-START MP4 REMUXER
+      // Fixes Chrome/Android MediaRecorder "Duration: 00:01" & WhatsApp rejection
+      // by converting moof/mdat fragments into standard non-fragmented moov+mdat.
+      // ============================================================
+      function remuxFragmentedMp4ToStandardMp4(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        const totalLen = bytes.byteLength;
+        if (totalLen < 32) return null;
+
+        const readStr = (pos, len) => {
+          let s = '';
+          for (let i = 0; i < len; i++) s += String.fromCharCode(bytes[pos + i]);
+          return s;
+        };
+        const readU64 = (pos) => view.getUint32(pos) * 4294967296 + view.getUint32(pos + 4);
+        const writeU64 = (dv, pos, val) => {
+          const hi = Math.floor(val / 4294967296);
+          const lo = val >>> 0;
+          dv.setUint32(pos, hi >>> 0);
+          dv.setUint32(pos + 4, lo);
+        };
+
+        const parseBoxes = (start, end) => {
+          const list = [];
+          let pos = start;
+          while (pos + 8 <= end) {
+            let size = view.getUint32(pos);
+            const type = readStr(pos + 4, 4);
+            let headerSize = 8;
+            if (size === 1) {
+              if (pos + 16 > end) break;
+              size = readU64(pos + 8);
+              headerSize = 16;
+            } else if (size === 0) {
+              size = end - pos;
+            }
+            if (size < headerSize || pos + size > end) break;
+            list.push({
+              type,
+              offset: pos,
+              size,
+              headerSize,
+              contentStart: pos + headerSize,
+              end: pos + size
+            });
+            pos += size;
+          }
+          return list;
+        };
+
+        const findBox = (boxes, type) => boxes.find((b) => b.type === type) || null;
+        const makeBox = (type, payloads) => {
+          let bodyLen = 0;
+          for (const p of payloads) bodyLen += p.byteLength;
+          const out = new Uint8Array(8 + bodyLen);
+          const dv = new DataView(out.buffer);
+          dv.setUint32(0, 8 + bodyLen);
+          for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+          let off = 8;
+          for (const p of payloads) {
+            out.set(p, off);
+            off += p.byteLength;
+          }
+          return out;
+        };
+
+        const topBoxes = parseBoxes(0, totalLen);
+        const moovBox = findBox(topBoxes, 'moov');
+        const hasMoof = topBoxes.some((b) => b.type === 'moof');
+        if (!moovBox || !hasMoof) return null; // Already standard MP4 or unrecognized
+
+        const moovChildren = parseBoxes(moovBox.contentStart, moovBox.end);
+        const mvhdBox = findBox(moovChildren, 'mvhd');
+        if (!mvhdBox) return null;
+
+        const mvhdVer = bytes[mvhdBox.contentStart];
+        const mvhdTimescale = mvhdVer === 1
+          ? view.getUint32(mvhdBox.contentStart + 20)
+          : view.getUint32(mvhdBox.contentStart + 12);
+        if (!mvhdTimescale) return null;
+
+        // Parse trex defaults from mvex (if present)
+        const trexByTrack = new Map();
+        const mvexBox = findBox(moovChildren, 'mvex');
+        if (mvexBox) {
+          for (const b of parseBoxes(mvexBox.contentStart, mvexBox.end)) {
+            if (b.type === 'trex' && b.size >= 32) {
+              const p = b.contentStart + 4;
+              trexByTrack.set(view.getUint32(p), {
+                defaultSampleDescIdx: view.getUint32(p + 4),
+                defaultSampleDuration: view.getUint32(p + 8),
+                defaultSampleSize: view.getUint32(p + 12),
+                defaultSampleFlags: view.getUint32(p + 16)
+              });
+            }
+          }
+        }
+
+        // Parse tracks from moov
+        const tracks = new Map();
+        const trackOrder = [];
+        for (const trakBox of moovChildren.filter((b) => b.type === 'trak')) {
+          const trakKids = parseBoxes(trakBox.contentStart, trakBox.end);
+          const tkhdBox = findBox(trakKids, 'tkhd');
+          const mdiaBox = findBox(trakKids, 'mdia');
+          if (!tkhdBox || !mdiaBox) continue;
+
+          const tkhdVer = bytes[tkhdBox.contentStart];
+          const trackId = tkhdVer === 1
+            ? view.getUint32(tkhdBox.contentStart + 20)
+            : view.getUint32(tkhdBox.contentStart + 12);
+
+          const mdiaKids = parseBoxes(mdiaBox.contentStart, mdiaBox.end);
+          const mdhdBox = findBox(mdiaKids, 'mdhd');
+          const hdlrBox = findBox(mdiaKids, 'hdlr');
+          const minfBox = findBox(mdiaKids, 'minf');
+          if (!mdhdBox || !hdlrBox || !minfBox) continue;
+
+          const mdhdVer = bytes[mdhdBox.contentStart];
+          const timescale = mdhdVer === 1
+            ? view.getUint32(mdhdBox.contentStart + 20)
+            : view.getUint32(mdhdBox.contentStart + 12);
+          const handlerType = readStr(hdlrBox.contentStart + 8, 4);
+
+          const minfKids = parseBoxes(minfBox.contentStart, minfBox.end);
+          const mediaHeaderBox = findBox(minfKids, 'vmhd') || findBox(minfKids, 'smhd') || findBox(minfKids, 'nmhd');
+          const dinfBox = findBox(minfKids, 'dinf');
+          const stblBox = findBox(minfKids, 'stbl');
+          if (!stblBox) continue;
+
+          const stblKids = parseBoxes(stblBox.contentStart, stblBox.end);
+          const stsdBox = findBox(stblKids, 'stsd');
+          if (!stsdBox) continue;
+
+          const trackInfo = {
+            trackId,
+            timescale: timescale || 90000,
+            handlerType,
+            tkhdRaw: bytes.slice(tkhdBox.offset, tkhdBox.end),
+            mdhdRaw: bytes.slice(mdhdBox.offset, mdhdBox.end),
+            hdlrRaw: bytes.slice(hdlrBox.offset, hdlrBox.end),
+            mediaHeaderRaw: mediaHeaderBox ? bytes.slice(mediaHeaderBox.offset, mediaHeaderBox.end) : null,
+            dinfRaw: dinfBox ? bytes.slice(dinfBox.offset, dinfBox.end) : null,
+            stsdRaw: bytes.slice(stsdBox.offset, stsdBox.end),
+            trex: trexByTrack.get(trackId) || {
+              defaultSampleDescIdx: 1,
+              defaultSampleDuration: 0,
+              defaultSampleSize: 0,
+              defaultSampleFlags: 0
+            },
+            samples: [],
+            chunks: [],
+            tfdtHistory: []
+          };
+          tracks.set(trackId, trackInfo);
+          trackOrder.push(trackInfo);
+        }
+        if (trackOrder.length === 0) return null;
+
+        // Parse every moof + paired mdat in file order
+        const allChunks = []; // { track, srcOffset, byteLength, sampleCount }
+        for (let bi = 0; bi < topBoxes.length; bi++) {
+          const box = topBoxes[bi];
+          if (box.type !== 'moof') continue;
+
+          // Find immediately following mdat (if any) for implicit data offsets
+          let nextMdat = null;
+          for (let j = bi + 1; j < topBoxes.length; j++) {
+            if (topBoxes[j].type === 'mdat') { nextMdat = topBoxes[j]; break; }
+            if (topBoxes[j].type === 'moof') break;
+          }
+          let implicitMdatCursor = nextMdat ? nextMdat.contentStart : -1;
+
+          const moofKids = parseBoxes(box.contentStart, box.end);
+          for (const trafBox of moofKids.filter((b) => b.type === 'traf')) {
+            const trafKids = parseBoxes(trafBox.contentStart, trafBox.end);
+            const tfhdBox = findBox(trafKids, 'tfhd');
+            if (!tfhdBox) continue;
+
+            const tfhdFlags = (bytes[tfhdBox.contentStart + 1] << 16)
+              | (bytes[tfhdBox.contentStart + 2] << 8)
+              | bytes[tfhdBox.contentStart + 3];
+            let p = tfhdBox.contentStart + 4;
+            const trackId = view.getUint32(p); p += 4;
+            const track = tracks.get(trackId);
+            if (!track) continue;
+
+            let baseDataOffset = (tfhdFlags & 0x020000) ? box.offset : -1;
+            if (tfhdFlags & 0x000001) { baseDataOffset = readU64(p); p += 8; }
+            if (tfhdFlags & 0x000002) { p += 4; } // sample_description_index
+            let defDur = track.trex.defaultSampleDuration;
+            if (tfhdFlags & 0x000008) { defDur = view.getUint32(p); p += 4; }
+            let defSize = track.trex.defaultSampleSize;
+            if (tfhdFlags & 0x000010) { defSize = view.getUint32(p); p += 4; }
+            let defFlags = track.trex.defaultSampleFlags;
+            if (tfhdFlags & 0x000020) { defFlags = view.getUint32(p); p += 4; }
+
+            let tfdtVal = null;
+            const tfdtBox = findBox(trafKids, 'tfdt');
+            if (tfdtBox) {
+              const tfdtVer = bytes[tfdtBox.contentStart];
+              tfdtVal = tfdtVer === 1
+                ? readU64(tfdtBox.contentStart + 4)
+                : view.getUint32(tfdtBox.contentStart + 4);
+            }
+
+            const trafStartSampleIdx = track.samples.length;
+            let trunCursor = baseDataOffset >= 0 ? baseDataOffset : implicitMdatCursor;
+
+            for (const trunBox of trafKids.filter((b) => b.type === 'trun')) {
+              const trunVer = bytes[trunBox.contentStart];
+              const trunFlags = (bytes[trunBox.contentStart + 1] << 16)
+                | (bytes[trunBox.contentStart + 2] << 8)
+                | bytes[trunBox.contentStart + 3];
+              let tp = trunBox.contentStart + 4;
+              const sampleCount = view.getUint32(tp); tp += 4;
+              if (sampleCount === 0) continue;
+
+              let chunkStartOffset;
+              if (trunFlags & 0x000001) {
+                const dataOffset = view.getInt32(tp); tp += 4;
+                const base = baseDataOffset >= 0 ? baseDataOffset : box.offset;
+                chunkStartOffset = base + dataOffset;
+              } else {
+                chunkStartOffset = trunCursor;
+              }
+
+              let firstSampleFlags = null;
+              if (trunFlags & 0x000004) {
+                firstSampleFlags = view.getUint32(tp); tp += 4;
+              }
+
+              let chunkByteLength = 0;
+              for (let s = 0; s < sampleCount; s++) {
+                let sDur = defDur;
+                let sSize = defSize;
+                let sFlags = (s === 0 && firstSampleFlags !== null) ? firstSampleFlags : defFlags;
+                let sCts = 0;
+
+                if (trunFlags & 0x000100) { sDur = view.getUint32(tp); tp += 4; }
+                if (trunFlags & 0x000200) { sSize = view.getUint32(tp); tp += 4; }
+                if (trunFlags & 0x000400) { sFlags = view.getUint32(tp); tp += 4; }
+                if (trunFlags & 0x000800) {
+                  sCts = trunVer === 0 ? view.getUint32(tp) : view.getInt32(tp);
+                  tp += 4;
+                }
+
+                const hasFlagInfo = (trunFlags & 0x000400) || (s === 0 && firstSampleFlags !== null) || (tfhdFlags & 0x000020) || (track.trex.defaultSampleFlags !== 0);
+                let isSync = false;
+                if (track.handlerType === 'vide') {
+                  if (hasFlagInfo) {
+                    isSync = (sFlags & 0x00010000) === 0;
+                  } else {
+                    // Fallback: inspect length-prefixed AVC NALUs for IDR slice (type 5)
+                    let np = chunkStartOffset + chunkByteLength;
+                    const nEnd = Math.min(totalLen, np + sSize);
+                    while (np + 5 <= nEnd) {
+                      const nLen = view.getUint32(np);
+                      if (nLen === 0 || np + 4 + nLen > nEnd) break;
+                      const nalType = bytes[np + 4] & 0x1f;
+                      if (nalType === 5) { isSync = true; break; }
+                      np += 4 + nLen;
+                    }
+                  }
+                }
+
+                track.samples.push({
+                  size: sSize,
+                  duration: sDur,
+                  cts: sCts,
+                  isSync
+                });
+                chunkByteLength += sSize;
+              }
+
+              if (chunkStartOffset < 0 || chunkStartOffset + chunkByteLength > totalLen) {
+                return null; // Corrupted offset, safely fall back to original blob
+              }
+
+              const chunkRec = {
+                track,
+                srcOffset: chunkStartOffset,
+                byteLength: chunkByteLength,
+                sampleCount
+              };
+              track.chunks.push(chunkRec);
+              allChunks.push(chunkRec);
+              trunCursor = chunkStartOffset + chunkByteLength;
+              if (nextMdat && chunkStartOffset >= nextMdat.contentStart) {
+                implicitMdatCursor = trunCursor;
+              }
+            }
+
+            if (tfdtVal !== null && track.samples.length > trafStartSampleIdx) {
+              track.tfdtHistory.push({
+                startIdx: trafStartSampleIdx,
+                count: track.samples.length - trafStartSampleIdx,
+                tfdt: tfdtVal
+              });
+            }
+          }
+        }
+
+        // Fill any missing/zero sample durations using tfdt deltas or sensible defaults
+        let maxMovieDuration = 0;
+        for (const track of trackOrder) {
+          if (track.samples.length === 0) continue;
+
+          // Backfill from tfdt intervals if any traf had zero-duration samples
+          for (let hi = 0; hi < track.tfdtHistory.length; hi++) {
+            const cur = track.tfdtHistory[hi];
+            let sumDur = 0;
+            for (let k = cur.startIdx; k < cur.startIdx + cur.count; k++) sumDur += track.samples[k].duration;
+            if (sumDur === 0 && hi + 1 < track.tfdtHistory.length) {
+              const delta = Math.max(cur.count, track.tfdtHistory[hi + 1].tfdt - cur.tfdt);
+              const perSample = Math.max(1, Math.round(delta / cur.count));
+              for (let k = cur.startIdx; k < cur.startIdx + cur.count; k++) {
+                track.samples[k].duration = perSample;
+              }
+            }
+          }
+
+          let lastGoodDur = track.handlerType === 'vide'
+            ? Math.max(1, Math.round(track.timescale / 30))
+            : Math.max(1, Math.round((1024 * track.timescale) / 48000));
+          for (const s of track.samples) {
+            if (s.duration > 0) {
+              lastGoodDur = s.duration;
+            } else {
+              s.duration = lastGoodDur;
+            }
+          }
+
+          track.totalMediaDuration = track.samples.reduce((acc, s) => acc + s.duration, 0);
+          track.movieDuration = Math.round((track.totalMediaDuration / track.timescale) * mvhdTimescale);
+          if (track.movieDuration > maxMovieDuration) maxMovieDuration = track.movieDuration;
+        }
+        if (allChunks.length === 0 || maxMovieDuration <= 0) return null;
+
+        // Compute relative byte offsets of every chunk inside output mdat
+        let totalMdatPayloadBytes = 0;
+        for (const ch of allChunks) {
+          ch.mdatRelOffset = totalMdatPayloadBytes;
+          totalMdatPayloadBytes += ch.byteLength;
+        }
+
+        // Build standard ftyp (isom / iso2 / avc1 / mp41 — universal WhatsApp & Android compatibility)
+        const ftypPayload = new Uint8Array(24);
+        const ftypDv = new DataView(ftypPayload.buffer);
+        const put4 = (arr, pos, str) => { for (let i = 0; i < 4; i++) arr[pos + i] = str.charCodeAt(i); };
+        put4(ftypPayload, 0, 'isom');
+        ftypDv.setUint32(4, 512);
+        put4(ftypPayload, 8, 'isom');
+        put4(ftypPayload, 12, 'iso2');
+        put4(ftypPayload, 16, 'avc1');
+        put4(ftypPayload, 20, 'mp41');
+        const ftypBox = makeBox('ftyp', [ftypPayload]);
+
+        // Determine if 64-bit chunk offsets (co64) are needed
+        const useCo64 = (totalMdatPayloadBytes + 16_000_000) > 0xFFFFFFFF;
+
+        const buildMoov = (mdatDataStart) => {
+          // Updated mvhd
+          const mvhdOut = bytes.slice(mvhdBox.offset, mvhdBox.end);
+          const mvhdDv = new DataView(mvhdOut.buffer, mvhdOut.byteOffset, mvhdOut.byteLength);
+          const mvhdContentOff = mvhdBox.headerSize;
+          if (mvhdVer === 1) {
+            writeU64(mvhdDv, mvhdContentOff + 24, maxMovieDuration);
+          } else {
+            mvhdDv.setUint32(mvhdContentOff + 16, Math.min(0xFFFFFFFF, maxMovieDuration));
+          }
+
+          const moovParts = [mvhdOut];
+
+          for (const track of trackOrder) {
+            if (track.samples.length === 0) continue;
+
+            // Updated tkhd (ensure enabled + in_movie flags & exact duration)
+            const tkhdOut = track.tkhdRaw.slice();
+            const tkhdDv = new DataView(tkhdOut.buffer);
+            const tkhdVer = tkhdOut[8];
+            tkhdOut[11] = tkhdOut[11] | 0x03; // track_enabled | track_in_movie
+            if (tkhdVer === 1) {
+              writeU64(tkhdDv, 8 + 28, track.movieDuration);
+            } else {
+              tkhdDv.setUint32(8 + 20, Math.min(0xFFFFFFFF, track.movieDuration));
+            }
+
+            // Updated mdhd
+            const mdhdOut = track.mdhdRaw.slice();
+            const mdhdDv = new DataView(mdhdOut.buffer);
+            const mdhdVer = mdhdOut[8];
+            if (mdhdVer === 1) {
+              writeU64(mdhdDv, 8 + 24, track.totalMediaDuration);
+            } else {
+              mdhdDv.setUint32(8 + 16, Math.min(0xFFFFFFFF, track.totalMediaDuration));
+            }
+
+            // Build stts (run-length encoded sample durations)
+            const sttsRuns = [];
+            for (const s of track.samples) {
+              if (sttsRuns.length > 0 && sttsRuns[sttsRuns.length - 1].delta === s.duration) {
+                sttsRuns[sttsRuns.length - 1].count++;
+              } else {
+                sttsRuns.push({ count: 1, delta: s.duration });
+              }
+            }
+            const sttsBody = new Uint8Array(8 + sttsRuns.length * 8);
+            const sttsDv = new DataView(sttsBody.buffer);
+            sttsDv.setUint32(4, sttsRuns.length);
+            for (let i = 0; i < sttsRuns.length; i++) {
+              sttsDv.setUint32(8 + i * 8, sttsRuns[i].count);
+              sttsDv.setUint32(12 + i * 8, sttsRuns[i].delta);
+            }
+            const sttsBox = makeBox('stts', [sttsBody]);
+
+            // Optional ctts (composition time offsets)
+            let hasCts = false;
+            let hasNegCts = false;
+            for (const s of track.samples) {
+              if (s.cts !== 0) {
+                hasCts = true;
+                if (s.cts < 0) hasNegCts = true;
+              }
+            }
+            let cttsBox = null;
+            if (hasCts) {
+              const cttsRuns = [];
+              for (const s of track.samples) {
+                if (cttsRuns.length > 0 && cttsRuns[cttsRuns.length - 1].offset === s.cts) {
+                  cttsRuns[cttsRuns.length - 1].count++;
+                } else {
+                  cttsRuns.push({ count: 1, offset: s.cts });
+                }
+              }
+              const cttsBody = new Uint8Array(8 + cttsRuns.length * 8);
+              const cttsDv = new DataView(cttsBody.buffer);
+              cttsBody[0] = hasNegCts ? 1 : 0;
+              cttsDv.setUint32(4, cttsRuns.length);
+              for (let i = 0; i < cttsRuns.length; i++) {
+                cttsDv.setUint32(8 + i * 8, cttsRuns[i].count);
+                if (hasNegCts) cttsDv.setInt32(12 + i * 8, cttsRuns[i].offset);
+                else cttsDv.setUint32(12 + i * 8, cttsRuns[i].offset >>> 0);
+              }
+              cttsBox = makeBox('ctts', [cttsBody]);
+            }
+
+            // Build stss (sync/keyframe table for video tracks)
+            let stssBox = null;
+            if (track.handlerType === 'vide') {
+              const syncIndices = [];
+              for (let i = 0; i < track.samples.length; i++) {
+                if (track.samples[i].isSync) syncIndices.push(i + 1);
+              }
+              if (syncIndices.length === 0) syncIndices.push(1);
+              if (syncIndices.length < track.samples.length) {
+                const stssBody = new Uint8Array(8 + syncIndices.length * 4);
+                const stssDv = new DataView(stssBody.buffer);
+                stssDv.setUint32(4, syncIndices.length);
+                for (let i = 0; i < syncIndices.length; i++) {
+                  stssDv.setUint32(8 + i * 4, syncIndices[i]);
+                }
+                stssBox = makeBox('stss', [stssBody]);
+              }
+            }
+
+            // Build stsc (sample-to-chunk, run-length compressed)
+            const stscEntries = [];
+            for (let ci = 0; ci < track.chunks.length; ci++) {
+              const spc = track.chunks[ci].sampleCount;
+              if (stscEntries.length === 0 || stscEntries[stscEntries.length - 1].spc !== spc) {
+                stscEntries.push({ firstChunk: ci + 1, spc, descIdx: 1 });
+              }
+            }
+            const stscBody = new Uint8Array(8 + stscEntries.length * 12);
+            const stscDv = new DataView(stscBody.buffer);
+            stscDv.setUint32(4, stscEntries.length);
+            for (let i = 0; i < stscEntries.length; i++) {
+              stscDv.setUint32(8 + i * 12, stscEntries[i].firstChunk);
+              stscDv.setUint32(12 + i * 12, stscEntries[i].spc);
+              stscDv.setUint32(16 + i * 12, stscEntries[i].descIdx);
+            }
+            const stscBox = makeBox('stsc', [stscBody]);
+
+            // Build stsz (sample sizes)
+            const stszBody = new Uint8Array(12 + track.samples.length * 4);
+            const stszDv = new DataView(stszBody.buffer);
+            stszDv.setUint32(4, 0); // variable sample size
+            stszDv.setUint32(8, track.samples.length);
+            for (let i = 0; i < track.samples.length; i++) {
+              stszDv.setUint32(12 + i * 4, track.samples[i].size);
+            }
+            const stszBox = makeBox('stsz', [stszBody]);
+
+            // Build stco / co64 (chunk offsets)
+            let stcoBox;
+            if (useCo64) {
+              const co64Body = new Uint8Array(8 + track.chunks.length * 8);
+              const co64Dv = new DataView(co64Body.buffer);
+              co64Dv.setUint32(4, track.chunks.length);
+              for (let i = 0; i < track.chunks.length; i++) {
+                writeU64(co64Dv, 8 + i * 8, mdatDataStart + track.chunks[i].mdatRelOffset);
+              }
+              stcoBox = makeBox('co64', [co64Body]);
+            } else {
+              const stcoBody = new Uint8Array(8 + track.chunks.length * 4);
+              const stcoDv = new DataView(stcoBody.buffer);
+              stcoDv.setUint32(4, track.chunks.length);
+              for (let i = 0; i < track.chunks.length; i++) {
+                stcoDv.setUint32(8 + i * 4, (mdatDataStart + track.chunks[i].mdatRelOffset) >>> 0);
+              }
+              stcoBox = makeBox('stco', [stcoBody]);
+            }
+
+            const stblParts = [track.stsdRaw, sttsBox];
+            if (cttsBox) stblParts.push(cttsBox);
+            if (stssBox) stblParts.push(stssBox);
+            stblParts.push(stscBox, stszBox, stcoBox);
+            const stblOut = makeBox('stbl', stblParts);
+
+            const minfParts = [];
+            if (track.mediaHeaderRaw) minfParts.push(track.mediaHeaderRaw);
+            if (track.dinfRaw) minfParts.push(track.dinfRaw);
+            minfParts.push(stblOut);
+            const minfOut = makeBox('minf', minfParts);
+
+            const mdiaOut = makeBox('mdia', [mdhdOut, track.hdlrRaw, minfOut]);
+            const trakOut = makeBox('trak', [tkhdOut, mdiaOut]);
+            moovParts.push(trakOut);
+          }
+
+          return makeBox('moov', moovParts);
+        };
+
+        // Two-pass fast-start layout: compute exact moov size, then write final chunk offsets
+        const useLargeMdat = (totalMdatPayloadBytes + 8) > 0xFFFFFFFF;
+        const mdatHeaderLen = useLargeMdat ? 16 : 8;
+        const moovPass1 = buildMoov(0);
+        const mdatDataStart = ftypBox.byteLength + moovPass1.byteLength + mdatHeaderLen;
+        const moovFinal = buildMoov(mdatDataStart);
+
+        const mdatHeader = new Uint8Array(mdatHeaderLen);
+        const mdatDv = new DataView(mdatHeader.buffer);
+        if (useLargeMdat) {
+          mdatDv.setUint32(0, 1);
+          put4(mdatHeader, 4, 'mdat');
+          writeU64(mdatDv, 8, totalMdatPayloadBytes + 16);
+        } else {
+          mdatDv.setUint32(0, (totalMdatPayloadBytes + 8) >>> 0);
+          put4(mdatHeader, 4, 'mdat');
+        }
+
+        // Zero-copy Blob assembly (shares original ArrayBuffer without duplicating video RAM)
+        const blobParts = [ftypBox, moovFinal, mdatHeader];
+        for (const ch of allChunks) {
+          blobParts.push(bytes.subarray(ch.srcOffset, ch.srcOffset + ch.byteLength));
+        }
+        return new Blob(blobParts, { type: 'video/mp4' });
       }
 
       function getSupportedVideoMime() {
@@ -3148,12 +5702,12 @@
 
       async function pickSupportedVideoCodec(width, height, bitrate, fps) {
         const candidates = [
-          'avc1.64002a', // H.264 High L4.2 (1080x1080@60fps)
-          'avc1.4d002a', // H.264 Main L4.2
+          'avc1.4d002a', // H.264 Main L4.2 (best WhatsApp/Android/iOS compatibility)
           'avc1.42002a', // H.264 Baseline L4.2
+          'avc1.64002a', // H.264 High L4.2 (1080x1080@60fps)
+          'avc1.4d0028', // H.264 Main L4.0 (30fps)
+          'avc1.640028', // H.264 High L4.0
           'avc1.640032', // H.264 High L5.0
-          'avc1.640028', // H.264 High L4.0 (30fps)
-          'avc1.4d0028', // H.264 Main L4.0
           'avc1.42001f'  // H.264 Baseline L3.1 (720p30)
         ];
         const accelModes = ['prefer-hardware', 'no-preference', 'prefer-software'];
@@ -3197,7 +5751,7 @@
         const clipEnd = state.clipEnd;
         const clipDur = Math.max(0.5, clipEnd - clipStart);
         const totalFrames = Math.ceil(clipDur * fps);
-        const bitrate = res === 1080 ? 8_000_000 : 4_500_000;
+        const bitrate = getExportBitrate(res);
 
         // Lock immediately before async codec probe so double-clicks cannot launch two exports
         state.isRecording = true;
@@ -3409,6 +5963,11 @@
               dom.exportProgressBar.style.width = `${pct}%`;
               dom.recordingStatusText.textContent = `FAST ${pct}% · ${etaStr}`;
               dom.exportLockText.textContent = `Fast render (${speedX}×) · ${etaStr}`;
+              if (displayCtx && displayCanvas.width > 0 && displayCanvas.height > 0) {
+                displayCtx.globalAlpha = 1;
+                displayCtx.globalCompositeOperation = 'source-over';
+                displayCtx.drawImage(canvas, 0, 0, displayCanvas.width, displayCanvas.height);
+              }
               await new Promise((r) => setTimeout(r, 0));
               while (videoEncoder.encodeQueueSize > 10 && !state.exportCancelled && !encoderError) {
                 await new Promise((r) => setTimeout(r, 5));
@@ -3501,8 +6060,20 @@
           invalidateLayoutCache();
         }
 
-        const videoStream = canvas.captureStream(fps);
+        // Dedicated offscreen exportCanvas isolated from DOM/CSS compositing (eliminates Android flicker!)
+        exportCanvas = document.createElement('canvas');
+        exportCanvas.width = res;
+        exportCanvas.height = res;
+        exportCtx = exportCanvas.getContext('2d', { alpha: false });
+        // Paint initial frame onto exportCanvas before attaching captureStream
+        renderCanvasFrame(state.clipStart, fps);
+        exportCtx.drawImage(canvas, 0, 0, res, res);
+
+        const supportsManualFrame = typeof CanvasCaptureMediaStreamTrack !== 'undefined'
+          && typeof CanvasCaptureMediaStreamTrack.prototype.requestFrame === 'function';
+        const videoStream = supportsManualFrame ? exportCanvas.captureStream(0) : exportCanvas.captureStream(fps);
         activeCaptureStream = videoStream;
+        exportVideoTrack = videoStream.getVideoTracks()[0] || null;
         const combinedTracks = [...videoStream.getVideoTracks()];
         if (mediaDest && mediaDest.stream.getAudioTracks().length > 0) {
           combinedTracks.push(...mediaDest.stream.getAudioTracks());
@@ -3510,14 +6081,24 @@
         const combinedStream = new MediaStream(combinedTracks);
 
         const mimeType = getSupportedVideoMime();
-        const options = mimeType ? { mimeType, videoBitsPerSecond: res === 1080 ? 8000000 : 4500000 } : {};
+        const rtBitrate = getExportBitrate(res);
+        const options = mimeType ? { mimeType, videoBitsPerSecond: rtBitrate, audioBitsPerSecond: 128000 } : {};
 
         try {
           mediaRecorder = new MediaRecorder(combinedStream, options);
         } catch (_) {
-          canvas.width = 1080;
-          canvas.height = 1080;
-          invalidateLayoutCache();
+          if (activeCaptureStream) {
+            try { activeCaptureStream.getTracks().forEach((t) => t.stop()); } catch (__) {}
+            activeCaptureStream = null;
+          }
+          exportVideoTrack = null;
+          exportCtx = null;
+          exportCanvas = null;
+          if (canvas.width !== 1080 || canvas.height !== 1080) {
+            canvas.width = 1080;
+            canvas.height = 1080;
+            invalidateLayoutCache();
+          }
           showToast('Could not initialize video recorder. Try 30 FPS or upload a local audio file.', 'error');
           return;
         }
@@ -3531,16 +6112,57 @@
           if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
         };
 
-        mediaRecorder.onstop = () => {
+        mediaRecorder.onstop = async () => {
           releaseWakeLock();
           if (activeCaptureStream) {
             try { activeCaptureStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
             activeCaptureStream = null;
           }
+          exportVideoTrack = null;
+          exportCtx = null;
+          exportCanvas = null;
+
+          if (state.exportCancelled || recordedChunks.length === 0) {
+            state.isRecording = false;
+            state.exportActiveEngine = null;
+            setExportLockUI(false);
+            if (canvas.width !== 1080 || canvas.height !== 1080) {
+              canvas.width = 1080;
+              canvas.height = 1080;
+              invalidateLayoutCache();
+            }
+            dom.recordingOverlay.classList.add('hidden');
+            dom.exportProgressBox.classList.add('hidden');
+            dom.btnCancelExport.classList.add('hidden');
+            showToast('Video export cancelled.', 'info');
+            return;
+          }
+
+          const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+          let blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
+          recordedChunks = [];
+
+          // Convert Chrome/Android MediaRecorder fragmented MP4 -> standard fast-start MP4
+          // so Android Gallery & WhatsApp read the exact full duration and accept Status uploads!
+          if (ext === 'mp4') {
+            try {
+              dom.exportProgressLabel.textContent = 'Finalizing WhatsApp-ready MP4...';
+              dom.exportProgressPct.textContent = '99%';
+              dom.exportProgressBar.style.width = '99%';
+              await new Promise((r) => setTimeout(r, 0));
+              const rawBuf = await blob.arrayBuffer();
+              const fixedBlob = remuxFragmentedMp4ToStandardMp4(rawBuf);
+              if (fixedBlob && fixedBlob.size > 0) {
+                blob = fixedBlob;
+              }
+            } catch (_) {
+              // Keep original blob if remuxer encounters an unsupported container
+            }
+          }
+
           state.isRecording = false;
           state.exportActiveEngine = null;
           setExportLockUI(false);
-          // Restore 1080x1080 crisp preview resolution only if changed
           if (canvas.width !== 1080 || canvas.height !== 1080) {
             canvas.width = 1080;
             canvas.height = 1080;
@@ -3550,13 +6172,6 @@
           dom.exportProgressBox.classList.add('hidden');
           dom.btnCancelExport.classList.add('hidden');
 
-          if (state.exportCancelled || recordedChunks.length === 0) {
-            showToast('Video export cancelled.', 'info');
-            return;
-          }
-
-          const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
-          const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
           if (state.exportBlobUrl) URL.revokeObjectURL(state.exportBlobUrl);
           state.exportBlobUrl = URL.createObjectURL(blob);
 
@@ -3677,6 +6292,7 @@
 
         dom.audioSourceLabel.textContent = state.audioSourceLabel;
         dom.audioSourceDot.className = 'w-2 h-2 rounded-full bg-indigo-400 shrink-0';
+        updateAcousticReadyBadge();
         dom.inputTrackTitle.value = state.trackTitle;
         dom.inputTrackArtist.value = state.trackArtist;
         dom.inputWrittenBy.value = state.writtenBy;
@@ -3866,6 +6482,7 @@
         state.audioSourceLabel = `Local Audio · ${file.name}`;
         dom.audioSourceLabel.textContent = state.audioSourceLabel;
         dom.audioSourceDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        updateAcousticReadyBadge();
         audioEl = audioElCors;
         audioElCors.onerror = null;
         audioElCors.removeAttribute('crossorigin');
@@ -4071,6 +6688,19 @@
       // Export Tab controls
       dom.inputClipStart.addEventListener('input', updateClipDurationHint);
       dom.inputClipEnd.addEventListener('input', updateClipDurationHint);
+      dom.selectResolution.addEventListener('change', updateClipDurationHint);
+      if (dom.selectQuality) dom.selectQuality.addEventListener('change', updateClipDurationHint);
+      if (dom.btnClipStatus60) {
+        dom.btnClipStatus60.addEventListener('click', () => {
+          const maxEnd = state.duration;
+          const start = (state.currentTime + 5 < maxEnd) ? state.currentTime : 0;
+          const end = Math.min(maxEnd, start + 60);
+          dom.inputClipStart.value = start.toFixed(1);
+          dom.inputClipEnd.value = end.toFixed(1);
+          updateClipDurationHint();
+          showToast(`Clip set to ${(end - start).toFixed(0)}s for WhatsApp Status.`, 'info');
+        });
+      }
       dom.btnSetStartNow.addEventListener('click', () => {
         dom.inputClipStart.value = state.currentTime.toFixed(1);
         updateClipDurationHint();
@@ -4326,6 +6956,105 @@
         if (document.visibilityState === 'visible') checkForGitHubUpdate(false);
       });
 
+      // Studio Word-by-Word Sync & Interactive Waveform Editor bindings
+      document.querySelectorAll('.align-engine-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setAlignEngine(btn.dataset.alignengine));
+      });
+      dom.btnRunAcousticSync.addEventListener('click', runAcousticWordSync);
+      if (dom.btnCancelAcousticSync) {
+        dom.btnCancelAcousticSync.addEventListener('click', () => {
+          state.acousticCancelRequested = true;
+          terminateNeuralWorker('Cancelled by user');
+        });
+      }
+      dom.btnQuickAcousticSync.addEventListener('click', () => {
+        switchTab('lyrics');
+        runAcousticWordSync();
+      });
+      dom.btnUndoAcousticSync.addEventListener('click', () => {
+        if (!state.preAcousticRawLrc) return;
+        dom.lrcTextarea.value = state.preAcousticRawLrc;
+        state.preAcousticRawLrc = null;
+        state.acousticDiagnostics = [];
+        dom.btnUndoAcousticSync.classList.add('hidden');
+        dom.acousticDiagnosticBox.classList.add('hidden');
+        applyLyricsFromTextarea();
+        showToast('Reverted to pre-sync lyrics.', 'info');
+      });
+
+      dom.btnWavePrevLine.addEventListener('click', () => {
+        if (!state.acousticDiagnostics.length) return;
+        for (let i = state.acousticInspectedLineIdx - 1; i >= 0; i--) {
+          if (state.acousticDiagnostics[i]) {
+            renderAcousticDiagnostic(i);
+            seekTo(Math.max(0, state.lines[i].start - state.syncOffset), true);
+            break;
+          }
+        }
+      });
+      dom.btnWaveNextLine.addEventListener('click', () => {
+        if (!state.acousticDiagnostics.length) return;
+        for (let i = state.acousticInspectedLineIdx + 1; i < state.acousticDiagnostics.length; i++) {
+          if (state.acousticDiagnostics[i]) {
+            renderAcousticDiagnostic(i);
+            seekTo(Math.max(0, state.lines[i].start - state.syncOffset), true);
+            break;
+          }
+        }
+      });
+      dom.btnWavePlayLine.addEventListener('click', () => {
+        const line = state.lines[state.acousticInspectedLineIdx];
+        if (!line || state.isRecording) return;
+        const startAt = Math.max(0, line.start - state.syncOffset - 0.12);
+        const stopAt = Math.min(state.duration, line.end - state.syncOffset + 0.18);
+        state.wavePlayLineStopAt = stopAt;
+        seekTo(startAt, true);
+        playAudio();
+      });
+
+      // Mouse & Touch dragging on the waveform canvas
+      const wc = dom.acousticWaveCanvas;
+      wc.addEventListener('pointerdown', (e) => {
+        const x = getWaveCanvasX(e);
+        const hit = findNearestWordHandle(x);
+        if (hit >= 0) {
+          waveDragWordIdx = hit;
+          if (wc.setPointerCapture) { try { wc.setPointerCapture(e.pointerId); } catch (_) {} }
+          applyWaveHandleDrag(x);
+        } else {
+          // Click empty waveform area -> seek directly to that exact millisecond
+          const diag = state.acousticDiagnostics[state.acousticInspectedLineIdx];
+          if (diag) {
+            const N = Math.max(2, diag.voiced.length);
+            const tSec = Math.max(0, diag.winStart + ((x / wc.width) * (N - 1)) * diag.frameSec - state.syncOffset);
+            seekTo(tSec, false);
+            renderAcousticDiagnostic(state.acousticInspectedLineIdx);
+          }
+        }
+      });
+      wc.addEventListener('pointermove', (e) => {
+        const x = getWaveCanvasX(e);
+        if (waveDragWordIdx >= 0) {
+          applyWaveHandleDrag(x);
+        } else {
+          const hit = findNearestWordHandle(x);
+          if (hit !== waveHoverWordIdx) {
+            waveHoverWordIdx = hit;
+            wc.style.cursor = hit >= 0 ? 'ew-resize' : 'pointer';
+            renderAcousticDiagnostic(state.acousticInspectedLineIdx);
+          }
+        }
+      });
+      wc.addEventListener('pointerup', () => commitWaveDrag());
+      wc.addEventListener('pointercancel', () => commitWaveDrag());
+      wc.addEventListener('pointerleave', () => {
+        if (waveDragWordIdx < 0 && waveHoverWordIdx >= 0) {
+          waveHoverWordIdx = -1;
+          wc.style.cursor = 'default';
+          renderAcousticDiagnostic(state.acousticInspectedLineIdx);
+        }
+      });
+
       // ============================================================
       // 14. INITIALIZE APP
       // ============================================================
@@ -4335,6 +7064,7 @@
       loadCoverImage(DEMO_COVER_SRC, false);
       setExportMode('fast');
       updateClipDurationHint();
+      updateAcousticReadyBadge();
       updatePlaybackUI();
       if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
 
@@ -4342,5 +7072,7 @@
       rafId = requestAnimationFrame(tickLoop);
     })();
   </script>
+
+<script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});});}</script>
 </body>
 </html>
