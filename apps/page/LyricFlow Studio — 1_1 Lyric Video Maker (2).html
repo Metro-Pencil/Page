@@ -148,6 +148,13 @@
     }
     .recording-dot { animation: pulse-ring 1.4s infinite; }
   </style>
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Page">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Top Header -->
@@ -3949,5 +3956,7 @@
       rafId = requestAnimationFrame(tickLoop);
     })();
   </script>
+
+<script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});});}</script>
 </body>
 </html>
