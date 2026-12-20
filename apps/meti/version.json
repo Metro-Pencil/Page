@@ -1,6 +1,6 @@
 {
   "app": "win11-media-player-pwa",
-  "version": "v1.4.1",
-  "cache": "wmp-pwa-v1.4.1",
-  "notes": "v1.4.1 hotfix: verify app identity in version.json, prioritize live index.html version, and remove intrusive GitHub deploying banner."
+  "version": "v1.5.2",
+  "cache": "wmp-pwa-v1.5.2",
+  "notes": "v1.5.2 deduplication release: auto-cleans existing duplicate songs on boot & import, path-independent track IDs, playlist ID migration, and manual Remove Duplicates tool in Settings."
 }

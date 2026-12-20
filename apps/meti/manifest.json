@@ -1,13 +1,13 @@
 {
+  "id": "./",
   "name": "Media Player \u2014 Music & Synced Lyrics",
   "short_name": "Media Player",
-  "description": "Windows 11 style local music player with 60 FPS synced lyrics, LRCLIB Lyrics Studio, Metadata Fixer, and offline PWA persistence.",
-  "start_url": "./",
+  "description": "Windows 11 Media Player PWA for local music with 60 FPS synced lyrics, multi-provider Lyrics Studio, and Metadata Fixer.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#1c1c1c",
   "theme_color": "#1c1c1c",
-  "orientation": "any",
   "icons": [
     {
       "src": "./icon-192.png",
