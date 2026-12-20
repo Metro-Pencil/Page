@@ -1434,7 +1434,7 @@
             </span>
             <span>Media Player</span>
           </div>
-          <button id="appVersionBadge" type="button" class="version-badge" data-update="current" title="Current app version — click to check GitHub for updates">v1.6.0</button>
+          <button id="appVersionBadge" type="button" class="version-badge" data-update="current" title="Current app version — click to check GitHub for updates">v1.6.1</button>
         </div>
 
         <div class="search-wrap">
@@ -1763,7 +1763,7 @@
       /* ============================================================
          0. APP VERSIONING & CACHE INVALIDATION (GITHUB AUTO-UPDATE)
          ============================================================ */
-      const APP_VERSION = 'v1.6.0';
+      const APP_VERSION = 'v1.6.1';
       const CACHE_NAME = 'wmp-pwa-v1.6.0';
 
       (function recordAppVersion() {
@@ -2463,12 +2463,32 @@
           if (this.synthTimer) { clearInterval(this.synthTimer); this.synthTimer = null; }
         },
 
-        async resolveTrackBlobUrl(track) {
+        async resolveTrackFileState(track) {
           let file = track.fileObj || null;
+          let missing = false;
+          let permissionDenied = false;
           if (!file && track.fileHandle) {
-            try { file = await track.fileHandle.getFile(); } catch (_) {}
+            try {
+              file = await track.fileHandle.getFile();
+            } catch (err) {
+              const name = err && err.name ? err.name : '';
+              if (name === 'NotFoundError' || name === 'TypeMismatchError') {
+                missing = true;
+              } else {
+                permissionDenied = true;
+              }
+            }
           }
-          return file ? URL.createObjectURL(file) : null;
+          return {
+            url: file ? URL.createObjectURL(file) : null,
+            missing,
+            permissionDenied
+          };
+        },
+
+        async resolveTrackBlobUrl(track) {
+          const res = await this.resolveTrackFileState(track);
+          return res.url;
         },
 
         async preloadNextTrack() {
@@ -2486,10 +2506,14 @@
               URL.revokeObjectURL(this.deckUrls[standbyIdx]);
               this.deckUrls[standbyIdx] = null;
             }
-            const url = await this.resolveTrackBlobUrl(nextTrack);
-            if (url) {
-              this.deckUrls[standbyIdx] = url;
-              this.decks[standbyIdx].src = url;
+            const res = await this.resolveTrackFileState(nextTrack);
+            if (res.missing) {
+              await removeTracksByIds([nextTrack.id], { silent: true });
+              return;
+            }
+            if (res.url) {
+              this.deckUrls[standbyIdx] = res.url;
+              this.decks[standbyIdx].src = res.url;
               this.decks[standbyIdx].load();
               this.preloadedTrackId = nextId;
             }
@@ -2534,32 +2558,59 @@
                 URL.revokeObjectURL(this.deckUrls[this.activeDeckIdx]);
                 this.deckUrls[this.activeDeckIdx] = null;
               }
-              let url = await this.resolveTrackBlobUrl(track);
-              if (!url && track.fileHandle) {
+              let fileRes = await this.resolveTrackFileState(track);
+              if (!fileRes.url && !fileRes.missing && track.fileHandle) {
                 // Attempt direct permission recovery on the fileHandle or saved folder
                 try {
                   if (typeof track.fileHandle.requestPermission === 'function') {
                     const perm = await track.fileHandle.requestPermission({ mode: 'read' });
-                    if (perm === 'granted') url = await this.resolveTrackBlobUrl(track);
+                    if (perm === 'granted') fileRes = await this.resolveTrackFileState(track);
                   }
                 } catch (_) {}
-                if (!url && state.savedDirHandle && autoPlay) {
+                if (!fileRes.url && !fileRes.missing && state.savedDirHandle && autoPlay) {
                   try {
                     const p = await state.savedDirHandle.requestPermission({ mode: 'read' });
                     if (p === 'granted') {
                       document.getElementById('resumeFolderBanner')?.classList.remove('visible');
-                      url = await this.resolveTrackBlobUrl(track);
+                      fileRes = await this.resolveTrackFileState(track);
                     }
                   } catch (_) {}
                 }
               }
               if (token !== this.loadToken) {
-                if (url) URL.revokeObjectURL(url);
+                if (fileRes.url) URL.revokeObjectURL(fileRes.url);
                 return;
               }
-              if (url) {
-                this.deckUrls[this.activeDeckIdx] = url;
-                this.activeEl.src = url;
+              if (fileRes.missing) {
+                this.activeEl.removeAttribute('src');
+                this.activeEl.load();
+                this.isLoadingTrack = false;
+                state.isPlaying = false;
+                const deletedTitle = track.title || 'Song';
+                await removeTracksByIds([track.id], { silent: true, skipAutoSwitch: true });
+                if (autoPlay) {
+                  this._missingSkipDepth = (this._missingSkipDepth || 0) + 1;
+                  showToast(`Removed "${deletedTitle}" (deleted from folder).`);
+                  if (this._missingSkipDepth <= 10 && state.queue.length > 0) {
+                    const nextValidId = state.queue[0];
+                    if (nextValidId) {
+                      playTrackById(nextValidId);
+                      return;
+                    }
+                  }
+                }
+                this._missingSkipDepth = 0;
+                const fallback = state.tracks[0] || null;
+                state.currentTrackId = fallback ? fallback.id : null;
+                if (fallback) updateTrackMetadataUI(fallback);
+                updatePlaybackUI();
+                renderCurrentView();
+                return;
+              }
+              if (fileRes.url) {
+                this._missingSkipDepth = 0;
+                this.deckUrls[this.activeDeckIdx] = fileRes.url;
+                this.activeEl.src = fileRes.url;
                 this.activeEl.load();
               } else {
                 this.activeEl.removeAttribute('src');
@@ -3035,8 +3086,88 @@
         return toDelete.length;
       }
 
-      async function handleImportedFiles(fileEntries) {
-        if (!fileEntries.length) return;
+      let isFolderSyncRunning = false;
+      let lastAutoSyncTs = 0;
+
+      async function removeTracksByIds(ids, opts = {}) {
+        const removeSet = new Set((ids || []).filter(Boolean));
+        if (!removeSet.size) return 0;
+
+        const beforeCount = state.tracks.length;
+        state.tracks = state.tracks.filter(t => !removeSet.has(t.id));
+        const removedCount = beforeCount - state.tracks.length;
+        if (!removedCount) return 0;
+
+        state.queue = state.queue.filter(id => !removeSet.has(id));
+        state.recentIds = state.recentIds.filter(id => !removeSet.has(id));
+        if (AudioEngine.preloadedTrackId && removeSet.has(AudioEngine.preloadedTrackId)) {
+          AudioEngine.preloadedTrackId = null;
+        }
+
+        for (const pl of state.playlists) {
+          const origLen = pl.trackIds.length;
+          pl.trackIds = pl.trackIds.filter(id => !removeSet.has(id));
+          if (pl.trackIds.length !== origLen) {
+            try { await DB.put('playlists', pl); } catch (_) {}
+          }
+        }
+
+        // Delete removed tracks from IndexedDB (keep cached lyrics intact in case the file is re-added later)
+        for (const id of removeSet) {
+          try { await DB.delete('tracks', id); } catch (_) {}
+        }
+
+        if (state.currentTrackId && removeSet.has(state.currentTrackId) && !opts.skipAutoSwitch) {
+          const wasPlaying = state.isPlaying;
+          AudioEngine.pause();
+          const nextTrack = state.tracks.find(t => t.id === state.queue[0]) || state.tracks[0] || null;
+          state.currentTrackId = nextTrack ? nextTrack.id : null;
+          if (nextTrack) {
+            AudioEngine.loadTrack(nextTrack, wasPlaying, 0);
+          } else {
+            state.isPlaying = false;
+            updatePlaybackUI();
+          }
+        }
+
+        updateSidebarLyricsBadge();
+        updateSidebarMetaBadge();
+        renderPlaylistSidebar();
+        if (!opts.skipRender) renderCurrentView();
+        if (!opts.silent) {
+          showToast(`Removed ${removedCount} deleted song${removedCount === 1 ? '' : 's'} from your library.`);
+        }
+        return removedCount;
+      }
+
+      async function pruneDeletedLocalHandles(excludeIds = null) {
+        const missingIds = [];
+        const localTracks = state.tracks.filter(t => t.sourceType === 'local' && t.fileHandle && !(excludeIds && excludeIds.has(t.id)));
+        const BATCH = 16;
+        for (let i = 0; i < localTracks.length; i += BATCH) {
+          const chunk = localTracks.slice(i, i + BATCH);
+          await Promise.all(chunk.map(async (t) => {
+            try {
+              await t.fileHandle.getFile();
+            } catch (err) {
+              if (err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError')) {
+                missingIds.push(t.id);
+              }
+            }
+          }));
+        }
+        if (missingIds.length) {
+          return await removeTracksByIds(missingIds, { silent: true, skipRender: true });
+        }
+        return 0;
+      }
+
+      async function handleImportedFiles(fileEntries, opts = {}) {
+        const pruneFolderName = opts.pruneFolderName || null;
+        const isPrimaryFolder = !!opts.isPrimaryFolder;
+        const silentIfUnchanged = !!opts.silentIfUnchanged;
+        if (!fileEntries.length && !pruneFolderName) return;
+
         const audioExts = /\.(mp3|flac|wav|ogg|m4a|aac|opus|webm)$/i;
         const audioItems = fileEntries.filter(e => audioExts.test(e.file.name) || (e.file.type && e.file.type.startsWith('audio/')));
         const lrcItems = fileEntries.filter(e => /\.lrc$/i.test(e.file.name));
@@ -3047,11 +3178,12 @@
         }
 
         const existingMap = new Map(state.tracks.map(t => [t.id, t]));
+        const seenIds = new Set();
         const scanBanner = document.getElementById('scanProgressBanner');
         const scanText = document.getElementById('scanProgressText');
         const scanPct = document.getElementById('scanProgressPct');
         const scanFill = document.getElementById('scanProgressFill');
-        if (audioItems.length > 5 && scanBanner) {
+        if (!silentIfUnchanged && audioItems.length > 5 && scanBanner) {
           scanBanner.classList.add('visible');
           scanText.textContent = `Scanning ${audioItems.length} audio files…`;
         }
@@ -3075,11 +3207,25 @@
               }
             }
             if (existing) {
-              if (handle) { existing.fileHandle = handle; existing.sessionOnly = false; existing.fileSize = file.size || existing.fileSize || 0; await DB.put('tracks', { ...existing, fileObj: null }); }
-              else existing.fileObj = file;
+              seenIds.add(existing.id);
+              const needsSave = (handle && (!existing.fileHandle || existing.sessionOnly || (pruneFolderName && existing.folderName !== pruneFolderName)));
+              if (handle) {
+                existing.fileHandle = handle;
+                existing.sessionOnly = false;
+                existing.fileSize = file.size || existing.fileSize || 0;
+                if (pruneFolderName) existing.folderName = pruneFolderName;
+                if (needsSave) await DB.put('tracks', { ...existing, fileObj: null });
+              } else {
+                existing.fileObj = file;
+              }
             } else {
               const track = await parseAudioFile(file, handle);
+              if (pruneFolderName) {
+                track.folderName = pruneFolderName;
+                if (handle) await DB.put('tracks', { ...track, fileObj: null });
+              }
               existingMap.set(track.id, track);
+              seenIds.add(track.id);
               added++;
               if (!handle) sessionOnlyCount++;
               if (lrcByName[track.fileName]) {
@@ -3088,45 +3234,109 @@
             }
             processed++;
           }));
-          const pct = Math.round((processed / Math.max(1, audioItems.length)) * 100);
-          if (scanPct) scanPct.textContent = `${pct}%`;
-          if (scanFill) scanFill.style.width = `${pct}%`;
-          if (scanText) scanText.textContent = `Indexed ${processed} / ${audioItems.length} songs…`;
+          if (!silentIfUnchanged) {
+            const pct = Math.round((processed / Math.max(1, audioItems.length)) * 100);
+            if (scanPct) scanPct.textContent = `${pct}%`;
+            if (scanFill) scanFill.style.width = `${pct}%`;
+            if (scanText) scanText.textContent = `Indexed ${processed} / ${audioItems.length} songs…`;
+          }
           await new Promise(r => setTimeout(r, 0));
         }
         if (scanBanner) scanBanner.classList.remove('visible');
 
         state.tracks = Array.from(existingMap.values());
+
+        // Prune songs that were deleted from this synced folder
+        let removedCount = 0;
+        if (pruneFolderName) {
+          const toPrune = [];
+          for (const t of state.tracks) {
+            if (t.sourceType !== 'local') continue;
+            if (seenIds.has(t.id)) continue;
+            const belongsToFolder = (t.folderName === pruneFolderName) || (!t.folderName && isPrimaryFolder);
+            if (belongsToFolder) toPrune.push(t.id);
+          }
+          if (toPrune.length) {
+            removedCount += await removeTracksByIds(toPrune, { silent: true, skipRender: true });
+          }
+          // Also check any other local file handles (e.g. from secondary folders) for NotFoundError
+          removedCount += await pruneDeletedLocalHandles(seenIds);
+        }
+
         await deduplicateLibrary(false);
-        state.queue = state.tracks.map(t => t.id);
+        const validSet = new Set(state.tracks.map(t => t.id));
+        state.queue = state.queue.filter(id => validSet.has(id));
+        if (!state.queue.length) state.queue = state.tracks.map(t => t.id);
         updateSidebarLyricsBadge();
         updateSidebarMetaBadge();
-        renderCurrentView();
+        renderPlaylistSidebar();
+        if (!silentIfUnchanged || added > 0 || removedCount > 0) {
+          renderCurrentView();
+        }
         if (sessionOnlyCount > 0) {
           showToast(`Added ${added} session-only song(s) (use Add Folder in Chrome/Edge for persistent reload).`);
-        } else {
-          showToast(added ? `Added/updated ${added} song(s) in your Music library.` : 'Library is already up to date.');
+        } else if (added > 0 && removedCount > 0) {
+          showToast(`Synced folder: added ${added}, removed ${removedCount} deleted song${removedCount === 1 ? '' : 's'}.`);
+        } else if (removedCount > 0) {
+          showToast(`Removed ${removedCount} deleted song${removedCount === 1 ? '' : 's'} from your library.`);
+        } else if (added > 0) {
+          showToast(`Added ${added} new song${added === 1 ? '' : 's'} to your Music library.`);
+        } else if (!silentIfUnchanged) {
+          showToast('Library is already up to date.');
         }
       }
 
-      async function scanDirectoryHandle(dirHandle) {
+      async function scanDirectoryHandle(dirHandle, opts = {}) {
+        if (!dirHandle || isFolderSyncRunning) return;
+        isFolderSyncRunning = true;
+        lastAutoSyncTs = Date.now();
         const collected = [];
+        let walkSucceeded = false;
         async function walk(handle, depth = 0) {
           if (depth > 4) return;
           for await (const entry of handle.values()) {
             if (entry.kind === 'file') {
               if (/\.(mp3|flac|wav|ogg|m4a|aac|opus|webm|lrc)$/i.test(entry.name)) {
-                collected.push({ file: await entry.getFile(), handle: entry });
+                try {
+                  collected.push({ file: await entry.getFile(), handle: entry });
+                } catch (_) {}
               }
             } else if (entry.kind === 'directory') {
               await walk(entry, depth + 1);
             }
           }
         }
-        showToast(`Syncing folder "${dirHandle.name}"…`);
-        await walk(dirHandle);
-        if (collected.length) await handleImportedFiles(collected);
-        else showToast('No audio files found in that folder.');
+        try {
+          if (!opts.silentIfUnchanged) showToast(`Syncing folder "${dirHandle.name}"…`);
+          await walk(dirHandle);
+          walkSucceeded = true;
+          const isPrimary = !!(state.savedDirHandle && state.savedDirHandle.name === dirHandle.name);
+          await handleImportedFiles(collected, {
+            pruneFolderName: dirHandle.name,
+            isPrimaryFolder: isPrimary,
+            silentIfUnchanged: !!opts.silentIfUnchanged
+          });
+        } catch (err) {
+          if (!opts.silentIfUnchanged) {
+            showToast('Could not read folder — please click "Reconnect Folder" to grant permission.');
+          }
+        } finally {
+          isFolderSyncRunning = false;
+        }
+        if (walkSucceeded && !collected.length && !opts.silentIfUnchanged) {
+          showToast('No audio files found in that folder.');
+        }
+      }
+
+      async function verifyFolderSyncSilent() {
+        if (isFolderSyncRunning || !state.savedDirHandle) return;
+        if (Date.now() - lastAutoSyncTs < 15000) return;
+        try {
+          const perm = await state.savedDirHandle.queryPermission({ mode: 'read' });
+          if (perm === 'granted') {
+            await scanDirectoryHandle(state.savedDirHandle, { silentIfUnchanged: true });
+          }
+        } catch (_) {}
       }
 
       async function triggerAddFolder() {
@@ -6210,6 +6420,7 @@
               <button class="btn-fluent btn-accent" id="btnCheckGithubUpdate">Check GitHub for Updates</button>
               <button class="btn-fluent" id="btnSaveGhUpdateCfg">Save Repo Info</button>
               ${state.pwaInstallEvent ? `<button class="btn-fluent btn-accent" id="btnInstallPwa">Install App on Device</button>` : ''}
+              <button class="btn-fluent" id="btnSyncFolderNow">Sync Folder Now</button>
               <button class="btn-fluent" id="btnDeduplicateLib">Remove Duplicate Songs</button>
               <button class="btn-fluent btn-danger" id="btnClearLyricsCache">Clear Cached Lyrics</button>
             </div>
@@ -6270,6 +6481,13 @@
         });
         document.getElementById('btnResetEq')?.addEventListener('click', () => { state.eqGains.forEach((_, i) => AudioEngine.setEqBand(i, 0)); renderCurrentView(); });
         document.getElementById('btnInstallPwa')?.addEventListener('click', triggerPwaInstall);
+        document.getElementById('btnSyncFolderNow')?.addEventListener('click', async () => {
+          if (state.savedDirHandle) {
+            await resumeSavedFolder();
+          } else {
+            await triggerAddFolder();
+          }
+        });
         document.getElementById('btnDeduplicateLib')?.addEventListener('click', async () => {
           await deduplicateLibrary(true);
         });
@@ -7175,7 +7393,7 @@ self.addEventListener('fetch', (e) => {
           try {
             const perm = await state.savedDirHandle.queryPermission({ mode: 'read' });
             if (perm === 'granted') {
-              scanDirectoryHandle(state.savedDirHandle);
+              scanDirectoryHandle(state.savedDirHandle, { silentIfUnchanged: true });
             } else {
               document.getElementById('resumeFolderBanner').classList.add('visible');
             }
@@ -7196,6 +7414,12 @@ self.addEventListener('fetch', (e) => {
           e.stopPropagation();
           const t = getCurrentTrack();
           if (t) openManualLyricsModal(t);
+        });
+
+        // Auto-sync linked music folder when returning to the app (prunes deleted files silently)
+        window.addEventListener('focus', () => { verifyFolderSyncSilent(); });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') verifyFolderSyncSilent();
         });
 
         // Close right-click context menu on outside click or scroll

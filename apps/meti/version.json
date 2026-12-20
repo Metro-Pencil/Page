@@ -1,6 +1,6 @@
 {
   "app": "win11-media-player-pwa",
-  "version": "v1.6.0",
+  "version": "v1.6.1",
   "cache": "wmp-pwa-v1.6.0",
   "notes": "v1.6.0 interconnected navigation release: clickable artist/album/genre/lyrics links across all views, A-Z Semantic Zoom jump grid, Windows 11 right-click song context menu, stat card filters, and independent playlist chevron."
 }
