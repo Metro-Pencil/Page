@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "id": "1e5710bc661f532733b576dcd3b5030b",
+  "label": "Chrome on Windows",
+  "pub": {
+    "alg": "RSA-OAEP-256",
+    "e": "AQAB",
+    "ext": true,
+    "key_ops": [
+      "encrypt"
+    ],
+    "kty": "RSA",
+    "n": "oWd3YmjPGAxwJ2qpVGG6LKENX6UUUzTbyQFqDESiZmJrDEyO-Z_JhKrItWzHLfQgJU7z1s8Mowqbmcff6LByocGc0KMjHnLnVp6z2zE_VxqFlR59aRwe99RpV8wsh-ngIJHoGEyEfovwjMN8jLuGQlgZV28kWUg65b0gH0RlXzJDN6K4ZflvzrUPMCT6I-7gzXXW_XdxbLvKFJtsSQhzPQyDEBSmiXZ_SPpRDht0Hxsrhe9V1t9PAdDQmtuDStWw6hUQHxinLbnu1TT4oErUOushdM9rpn50utV_BJsFYfNN_sDDl0FmzZotpeQFMZUZ8h5ot57aKgm6i3jg8Rucqw"
+  },
+  "status": "allowed",
+  "perms": {
+    "publish": true,
+    "selfUpdate": true
+  },
+  "approvedBy": "Chrome on Android",
+  "updatedAt": "2026-12-20T09:08:34.562Z",
+  "vault": {
+    "alg": "RSA-OAEP-AES-256-GCM",
+    "ek": "d/NlI2URTgxiQtgv6zmcPwAJOlWtUPTHAkE3d4eTRV/qMbv0pcJNNx0vAdf6S85ceHR7E/bdCi5valpUvZdzOJy3HPAkjMH40ElSrVQ2I1ziclyrndXkPWVBaFiEofGCwyXZWSkYgrCgq1Mw0a81XQ4hpSZ3jrsnp1a1yocjfHbbizEfPJ2Ir7UtfjtQVXATJLpic5VT5Wphw7GA8A6RQo8/9Cfu2TGKB7O1McfpS3xd9G/PtVS6l8gbnL26oVzh5JPt+BldD9I+blfsrLZK+aPOPghnleqqzbB2qsOtIO1VZsBn2b6s3u92seM0YQuxHaj3FLPrYvzytdi9Pdl9lg==",
+    "iv": "/fq706gQS3Czsqhj",
+    "ct": "yn8VgygQah4xwqqk5JwC2XMj/FqPNIEuKcKlF0DRLnVBVdmwjCI37iMBPSikOkSXfombIF3FKCbeXygjjCRvacI9QXUWVJQdI6woXEk7PtaIo8syYQwpbc7vfL+0y9xR3reFdjLke2s+4vC2MNE7rEkGU0CdULfo1U5mJu0gu203v0CoScqEBOLarYaWD9LDVXnVG3z7Oly+JKIUEoSR0zZBFtdotY2NKdszUF+rvxohsb4ih4n0T4GA3no1aOGpNNlJJOFlb3aR2Vp9/+pYhC7VXD0="
+  },
+  "sig": "eyLk1Fszv42yk2rrSfD9/Zi2cGz66MTbFGnQReXZzwQKGH9rlvOYAQNHhVDQisHH3MwqbzX+kcFuxjZhJ9GWbA=="
+}
