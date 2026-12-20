@@ -675,7 +675,7 @@
       inset: 0;
       bottom: var(--player-h);
       z-index: 50;
-      background: #14161a;
+      background: radial-gradient(circle at 26% 24%, var(--np-bg-hex, #153463) 0%, #14161a 78%);
       display: flex;
       flex-direction: column;
       opacity: 0;
@@ -727,17 +727,34 @@
       height: 29px;
       padding: 0 10px;
       border-radius: 15px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.11);
+      background: rgba(18, 20, 26, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       color: rgba(255,255,255,0.88);
       font-size: 11.5px;
       font-weight: 500;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      backdrop-filter: blur(12px);
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
+    .bg-quality-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .bg-quality-btn {
+      height: 26px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #d4d4d8;
+      font-size: 11px;
+      font-weight: 500;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .bg-quality-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .bg-quality-btn.active { background: rgba(243,115,41,0.32); border-color: rgba(243,115,41,0.65); color: #ffd7bd; }
     .np-pill-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
     .np-pill-btn.active { background: rgba(243,115,41,0.3); border-color: rgba(243,115,41,0.6); color: #ffd7bd; }
     .np-pill-btn.apple-active { background: rgba(250,35,59,0.28); border-color: rgba(250,35,59,0.6); color: #ffd0d6; }
@@ -1244,8 +1261,29 @@
       .np-art-column { flex-direction: row; align-items: center; gap: 16px; height: auto; }
       .np-cover-wrap { max-width: 112px; }
       .np-visualizer-bar { max-width: 180px; margin-top: 0; }
-      .lyrics-scroller { padding: 14vh 10px 24vh; }
+      .app-shell.fs-immersive .np-stage {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        padding: 10px 20px calc(var(--player-h) + 16px);
+      }
+      .app-shell.fs-immersive.fs-idle .np-stage { padding-bottom: 24px; }
+      .app-shell.fs-immersive .np-cover-wrap { max-width: 112px; }
+      .app-shell.fs-immersive .np-visualizer-bar { max-width: 180px; }
+      .np-topbar { flex-wrap: nowrap; }
+      .np-controls-right {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+        padding-bottom: 2px;
+      }
+      .np-controls-right::-webkit-scrollbar { display: none; }
       .artist-album-block { grid-template-columns: 1fr; }
+    }
+    #npAmbientCanvas.ambient-2d-fallback {
+      filter: blur(22px) saturate(1.45);
+      transform: scale(1.12);
     }
 
     @media (max-width: 740px) {
@@ -1283,7 +1321,7 @@
             </span>
             <span>Media Player</span>
           </div>
-          <button id="appVersionBadge" type="button" class="version-badge" data-update="current" title="Current app version — click to check GitHub for updates">v1.2.0</button>
+          <button id="appVersionBadge" type="button" class="version-badge" data-update="current" title="Current app version — click to check GitHub for updates">v1.4.1</button>
         </div>
 
         <div class="search-wrap">
@@ -1389,7 +1427,7 @@
 
     <!-- NOW PLAYING FULLSCREEN / EXPANDED LYRICFLOW STUDIO CANVAS OVERLAY -->
     <section class="now-playing-overlay" id="nowPlayingOverlay" aria-label="Now Playing with Synced Lyrics">
-      <canvas class="np-ambient-bg" id="npAmbientCanvas" width="256" height="256"></canvas>
+      <canvas class="np-ambient-bg" id="npAmbientCanvas" width="80" height="80"></canvas>
       <div class="np-ambient-vignette"></div>
 
       <div class="np-topbar">
@@ -1464,10 +1502,17 @@
                 <button class="np-pill-btn" style="flex:1;justify-content:center;padding:0;" data-npoff="0.5">+0.5</button>
               </div>
             </div>
-            <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#d4d4d8;cursor:pointer;">
-              <span>Lightweight Mode (No Blur)</span>
-              <input type="checkbox" id="npCheckLightweight" style="accent-color:var(--accent);" />
-            </label>
+            <div class="np-pop-row" style="margin-bottom:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span>Background Quality</span>
+                <strong id="npValBgQuality" style="font-size:11px;color:#f37329;">Smooth (30 FPS)</strong>
+              </div>
+              <div class="bg-quality-group" id="npBgQualityGroup">
+                <button type="button" class="bg-quality-btn active" data-bgq="smooth" title="80×80 pre-blurred WebGL swirl at 30 FPS">Smooth</button>
+                <button type="button" class="bg-quality-btn" data-bgq="eco" title="48×48 pre-blurred WebGL swirl at 20 FPS">Eco</button>
+                <button type="button" class="bg-quality-btn" data-bgq="static" title="One pre-blurred frame on track change (0% ongoing GPU)">Static</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1602,8 +1647,8 @@
       /* ============================================================
          0. APP VERSIONING & CACHE INVALIDATION (GITHUB AUTO-UPDATE)
          ============================================================ */
-      const APP_VERSION = 'v1.2.0';
-      const CACHE_NAME = 'wmp-pwa-v1.2.0';
+      const APP_VERSION = 'v1.4.1';
+      const CACHE_NAME = 'wmp-pwa-v1.4.1';
 
       (async function checkVersionAndInvalidateCache() {
         try {
@@ -1910,6 +1955,7 @@
         lyricGlow: true,
         glowStrength: 45,
         lightweightMode: false,
+        bgQuality: 'smooth',     // 'smooth' (80x80@30fps) | 'eco' (48x48@20fps) | 'static' (0% GPU)
         npTheme: 'apple',        // 'apple' | 'spotify'
         npMotion: 'scroll',      // 'scroll' | 'cards'
         npHighlight: 'word',     // 'word' | 'line'
@@ -1919,19 +1965,20 @@
         lineGapPx: 28,
         wordSpacingPx: 1,
         p85Lum: 0.25,
-        ambientPalette: null,
         ambientPhase: 0,
         audioEnergy: 0,
         scrollY: 0,
         targetScrollY: 0,
         snapScrollNextFrame: true,
-        appleBlurCanvas: null,
-        appleCompositeCanvas: null,
         activeBgHex: '#153463',
         preAutoSyncLrc: null,
+        preAutoSyncTrackId: null,
         isAutoSyncing: false,
         tapSyncActive: false,
         tapSyncIdx: 0,
+        npLyricsMode: 'none',
+        plainLyricsLines: [],
+        visibleHitboxes: [],
 
         fetcher: {
           running: false,
@@ -2192,17 +2239,6 @@
         return lines;
       }
 
-      // O(log n) Binary Search for 60 FPS lyric lookup
-      function findActiveIndexBinary(arr, time) {
-        let lo = 0, hi = arr.length - 1, ans = -1;
-        while (lo <= hi) {
-          const mid = (lo + hi) >> 1;
-          if (arr[mid].time <= time) { ans = mid; lo = mid + 1; }
-          else { hi = mid - 1; }
-        }
-        return ans;
-      }
-
       /* ============================================================
          6. DUAL-ELEMENT GAPLESS AUDIO ENGINE + 5-BAND EQ + LIMITER
          ============================================================ */
@@ -2210,6 +2246,7 @@
         decks: [new Audio(), new Audio()],
         activeDeckIdx: 0,
         preloadedTrackId: null,
+        preloadingTrackId: null,
         deckUrls: [null, null],
         ctx: null,
         sourceNodes: [null, null],
@@ -2316,20 +2353,28 @@
 
         async preloadNextTrack() {
           const nextId = getNextQueueTrackId();
-          if (!nextId || nextId === this.preloadedTrackId) return;
+          if (!nextId || nextId === this.preloadedTrackId || nextId === this.preloadingTrackId) return;
           const nextTrack = state.tracks.find(t => t.id === nextId);
-          if (!nextTrack || (!nextTrack.fileObj && !nextTrack.fileHandle)) return;
-          const standbyIdx = 1 - this.activeDeckIdx;
-          if (this.deckUrls[standbyIdx]) {
-            URL.revokeObjectURL(this.deckUrls[standbyIdx]);
-            this.deckUrls[standbyIdx] = null;
-          }
-          const url = await this.resolveTrackBlobUrl(nextTrack);
-          if (url) {
-            this.deckUrls[standbyIdx] = url;
-            this.decks[standbyIdx].src = url;
-            this.decks[standbyIdx].load();
+          if (!nextTrack || (!nextTrack.fileObj && !nextTrack.fileHandle)) {
             this.preloadedTrackId = nextId;
+            return;
+          }
+          this.preloadingTrackId = nextId;
+          try {
+            const standbyIdx = 1 - this.activeDeckIdx;
+            if (this.deckUrls[standbyIdx]) {
+              URL.revokeObjectURL(this.deckUrls[standbyIdx]);
+              this.deckUrls[standbyIdx] = null;
+            }
+            const url = await this.resolveTrackBlobUrl(nextTrack);
+            if (url) {
+              this.deckUrls[standbyIdx] = url;
+              this.decks[standbyIdx].src = url;
+              this.decks[standbyIdx].load();
+              this.preloadedTrackId = nextId;
+            }
+          } finally {
+            this.preloadingTrackId = null;
           }
         },
 
@@ -2347,6 +2392,11 @@
           state.currentTime = targetStart;
           state.activeLyricIdx = -1;
           state.activeWordIdx = -1;
+          // Reset Tap-to-Sync and hide Undo Sync when switching songs
+          state.tapSyncActive = false;
+          state.tapSyncIdx = 0;
+          const undoBtn = document.getElementById('btnNpUndoWordSync');
+          if (undoBtn) undoBtn.style.display = (state.preAutoSyncTrackId === track.id && state.preAutoSyncLrc) ? 'inline-flex' : 'none';
           updateTrackMetadataUI(track);
           updatePlaybackUI();
           renderNowPlayingLyrics(true);
@@ -2364,7 +2414,25 @@
                 URL.revokeObjectURL(this.deckUrls[this.activeDeckIdx]);
                 this.deckUrls[this.activeDeckIdx] = null;
               }
-              const url = await this.resolveTrackBlobUrl(track);
+              let url = await this.resolveTrackBlobUrl(track);
+              if (!url && track.fileHandle) {
+                // Attempt direct permission recovery on the fileHandle or saved folder
+                try {
+                  if (typeof track.fileHandle.requestPermission === 'function') {
+                    const perm = await track.fileHandle.requestPermission({ mode: 'read' });
+                    if (perm === 'granted') url = await this.resolveTrackBlobUrl(track);
+                  }
+                } catch (_) {}
+                if (!url && state.savedDirHandle && autoPlay) {
+                  try {
+                    const p = await state.savedDirHandle.requestPermission({ mode: 'read' });
+                    if (p === 'granted') {
+                      document.getElementById('resumeFolderBanner')?.classList.remove('visible');
+                      url = await this.resolveTrackBlobUrl(track);
+                    }
+                  } catch (_) {}
+                }
+              }
               if (token !== this.loadToken) {
                 if (url) URL.revokeObjectURL(url);
                 return;
@@ -2373,6 +2441,14 @@
                 this.deckUrls[this.activeDeckIdx] = url;
                 this.activeEl.src = url;
                 this.activeEl.load();
+              } else {
+                this.activeEl.removeAttribute('src');
+                this.activeEl.load();
+                this.isLoadingTrack = false;
+                state.isPlaying = false;
+                updatePlaybackUI();
+                if (autoPlay) showToast('Folder permission needed — click "Reconnect Folder" to play local files.');
+                return;
               }
             }
             if (token !== this.loadToken) return;
@@ -2490,11 +2566,30 @@
         });
       }
 
+      function fnv1a64Hex(str) {
+        let h1 = 0x811c9dc5 >>> 0;
+        let h2 = 0x01000193 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          const c = str.charCodeAt(i);
+          h1 ^= c;
+          h1 = Math.imul(h1, 0x01000193) >>> 0;
+          h2 ^= (c + i) & 0xff;
+          h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+        }
+        return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+      }
+
+      function makeLocalTrackId(file) {
+        const key = `${file.webkitRelativePath || ''}|${file.name}|${file.size}|${file.lastModified || 0}`;
+        return 'local-' + fnv1a64Hex(key);
+      }
+
       async function parseAudioFile(file, fileHandle = null) {
         const baseName = file.name.replace(/\.[^.]+$/, '');
         let title = baseName, artist = 'Unknown artist', album = 'Unknown album', year = '', genre = 'Unknown genre';
         let cover = COVERS.generic;
         let embeddedLyrics = '';
+        let headerDuration = 0;
 
         const parts = baseName.split(' - ').map(s => s.trim()).filter(Boolean);
         if (parts.length >= 2) {
@@ -2555,30 +2650,139 @@
               }
               offset += fsize;
             }
+          } else if (view.byteLength > 12 && view.getUint32(0) === 0x664c6143) {
+            // Native FLAC metadata parser (STREAMINFO + VORBIS_COMMENT + PICTURE)
+            let off = 4;
+            const u8 = new Uint8Array(slice);
+            const td = new TextDecoder('utf-8');
+            while (off + 4 <= slice.byteLength) {
+              const hdr = view.getUint8(off);
+              const isLast = (hdr & 0x80) !== 0;
+              const btype = hdr & 0x7f;
+              const blen = (view.getUint8(off + 1) << 16) | (view.getUint8(off + 2) << 8) | view.getUint8(off + 3);
+              off += 4;
+              if (off + blen > slice.byteLength) break;
+              if (btype === 0 && blen >= 18) {
+                // STREAMINFO: 20-bit sample rate + 36-bit total samples
+                const sr = (u8[off + 10] << 12) | (u8[off + 11] << 4) | (u8[off + 12] >> 4);
+                const hiSamples = u8[off + 13] & 0x0f;
+                const loSamples = view.getUint32(off + 14);
+                const totalSamples = hiSamples * 4294967296 + loSamples;
+                if (sr > 0 && totalSamples > 0) headerDuration = Math.round(totalSamples / sr);
+              } else if (btype === 4 && blen > 8) {
+                // VORBIS_COMMENT (little-endian)
+                let p = off;
+                const vLen = view.getUint32(p, true); p += 4 + vLen;
+                if (p + 4 <= off + blen) {
+                  const cnt = view.getUint32(p, true); p += 4;
+                  for (let ci = 0; ci < cnt && p + 4 <= off + blen; ci++) {
+                    const clen = view.getUint32(p, true); p += 4;
+                    if (p + clen > off + blen) break;
+                    const kv = td.decode(u8.subarray(p, p + clen));
+                    p += clen;
+                    const eq = kv.indexOf('=');
+                    if (eq > 0) {
+                      const k = kv.slice(0, eq).toUpperCase();
+                      const v = kv.slice(eq + 1).trim();
+                      if (k === 'TITLE' && v) title = v;
+                      else if ((k === 'ARTIST' || k === 'ALBUMARTIST') && v && artist === 'Unknown artist') artist = v;
+                      else if (k === 'ALBUM' && v) album = v;
+                      else if ((k === 'DATE' || k === 'YEAR') && v) year = v.slice(0, 4);
+                      else if (k === 'GENRE' && v) genre = v;
+                      else if ((k === 'LYRICS' || k === 'UNSYNCEDLYRICS') && v && !embeddedLyrics) embeddedLyrics = v;
+                    }
+                  }
+                }
+              } else if (btype === 6 && cover === COVERS.generic && blen > 32) {
+                let p = off + 4;
+                const mimeLen = view.getUint32(p); p += 4;
+                const mime = td.decode(u8.subarray(p, p + mimeLen)); p += mimeLen;
+                const descLen = view.getUint32(p); p += 4 + descLen + 16;
+                const picLen = view.getUint32(p); p += 4;
+                if (picLen > 0 && p + picLen <= off + blen) {
+                  cover = await downscaleCoverBlob(new Blob([u8.subarray(p, p + picLen)], { type: mime || 'image/jpeg' }));
+                }
+              }
+              off += blen;
+              if (isLast) break;
+            }
+          } else if (view.byteLength > 16 && String.fromCharCode(view.getUint8(4), view.getUint8(5), view.getUint8(6), view.getUint8(7)) === 'ftyp') {
+            // Native MP4/M4A atom parser (mvhd duration + ilst metadata)
+            const u8 = new Uint8Array(slice);
+            const td = new TextDecoder('utf-8');
+            const findAtom = (start, end, target) => {
+              let p = start;
+              while (p + 8 <= end) {
+                const sz = view.getUint32(p);
+                if (sz < 8 || p + sz > end) break;
+                const nm = String.fromCharCode(u8[p+4], u8[p+5], u8[p+6], u8[p+7]);
+                if (nm === target) return { start: p + 8, end: p + sz };
+                p += sz;
+              }
+              return null;
+            };
+            const moov = findAtom(0, slice.byteLength, 'moov');
+            if (moov) {
+              const mvhd = findAtom(moov.start, moov.end, 'mvhd');
+              if (mvhd && mvhd.end - mvhd.start >= 20) {
+                const ver = u8[mvhd.start];
+                const ts = ver === 1 ? view.getUint32(mvhd.start + 20) : view.getUint32(mvhd.start + 12);
+                const dur = ver === 1 ? view.getUint32(mvhd.start + 28) : view.getUint32(mvhd.start + 16);
+                if (ts > 0 && dur > 0) headerDuration = Math.round(dur / ts);
+              }
+              const udta = findAtom(moov.start, moov.end, 'udta');
+              const meta = udta ? findAtom(udta.start, udta.end, 'meta') : null;
+              const ilst = meta ? findAtom(meta.start + 4, meta.end, 'ilst') : null;
+              if (ilst) {
+                let p = ilst.start;
+                while (p + 8 <= ilst.end) {
+                  const sz = view.getUint32(p);
+                  if (sz < 8 || p + sz > ilst.end) break;
+                  const tag = String.fromCharCode(u8[p+4], u8[p+5], u8[p+6], u8[p+7]);
+                  const dataAtom = findAtom(p + 8, p + sz, 'data');
+                  if (dataAtom && dataAtom.end - dataAtom.start > 8) {
+                    const payload = u8.subarray(dataAtom.start + 8, dataAtom.end);
+                    if (tag === '\xa9nam') { const v = td.decode(payload).trim(); if (v) title = v; }
+                    else if (tag === '\xa9ART') { const v = td.decode(payload).trim(); if (v) artist = v; }
+                    else if (tag === '\xa9alb') { const v = td.decode(payload).trim(); if (v) album = v; }
+                    else if (tag === '\xa9day') { const v = td.decode(payload).trim(); if (v) year = v.slice(0, 4); }
+                    else if (tag === '\xa9gen') { const v = td.decode(payload).trim(); if (v) genre = v; }
+                    else if (tag === '\xa9lyr' && !embeddedLyrics) { const v = td.decode(payload).trim(); if (v) embeddedLyrics = v; }
+                    else if (tag === 'covr' && cover === COVERS.generic) {
+                      cover = await downscaleCoverBlob(new Blob([payload], { type: 'image/jpeg' }));
+                    }
+                  }
+                  p += sz;
+                }
+              }
+            }
           }
         } catch (_) {}
 
-        let duration = 210;
-        try {
-          duration = await new Promise((resolve) => {
-            const a = new Audio();
-            const u = URL.createObjectURL(file);
-            const done = (d) => { URL.revokeObjectURL(u); resolve(isFinite(d) && d > 0 ? Math.round(d) : 210); };
-            a.onloadedmetadata = () => done(a.duration);
-            a.onerror = () => done(210);
-            setTimeout(() => done(210), 2200);
-            a.src = u;
-          });
-        } catch (_) {}
+        let duration = headerDuration > 0 ? headerDuration : 210;
+        if (!headerDuration) {
+          try {
+            duration = await new Promise((resolve) => {
+              const a = new Audio();
+              const u = URL.createObjectURL(file);
+              const done = (d) => { URL.revokeObjectURL(u); resolve(isFinite(d) && d > 0 ? Math.round(d) : 210); };
+              a.onloadedmetadata = () => done(a.duration);
+              a.onerror = () => done(210);
+              setTimeout(() => done(210), 1400);
+              a.src = u;
+            });
+          } catch (_) {}
+        }
 
         const col = await extractVibrantColor(cover, '#2A2A2A');
         const track = {
-          id: 'local-' + (file.name + '-' + file.size).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24),
+          id: makeLocalTrackId(file),
           title, artist, album, year: year || '—', genre: genre || 'Unknown genre',
           duration, cover, bgHex: col.hex, glowRgb: col.rgb,
           dateAdded: Math.floor(Date.now() / 1000),
           lastModified: file.lastModified || 0,
           sourceType: 'local',
+          sessionOnly: !fileHandle,
           fileName: baseName.toLowerCase(),
           fileHandle: fileHandle || null,
           fileObj: fileHandle ? null : file
@@ -2590,13 +2794,15 @@
             syncedLyrics: isSynced ? embeddedLyrics : '',
             plainLyrics: isSynced ? '' : embeddedLyrics,
             instrumental: false,
-            source: 'Embedded ID3'
+            source: 'Embedded Tags'
           });
         }
 
-        // Persist track metadata & handle to IndexedDB
-        const storable = { ...track, fileObj: null };
-        await DB.put('tracks', storable);
+        // Persist to IndexedDB only when a persistent fileHandle exists (avoids unplayable ghost tracks on reload)
+        if (fileHandle) {
+          const storable = { ...track, fileObj: null };
+          await DB.put('tracks', storable);
+        }
         return track;
       }
 
@@ -2622,28 +2828,33 @@
         }
 
         let added = 0;
-        for (let i = 0; i < audioItems.length; i++) {
-          const { file, handle } = audioItems[i];
-          const candidateId = 'local-' + (file.name + '-' + file.size).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
-          const existing = existingMap.get(candidateId);
-          if (existing && existing.lastModified === (file.lastModified || 0)) {
-            if (handle) existing.fileHandle = handle;
-            else existing.fileObj = file;
-          } else {
-            const track = await parseAudioFile(file, handle);
-            existingMap.set(track.id, track);
-            added++;
-            if (lrcByName[track.fileName]) {
-              await saveLyricsForTrack(track, { syncedLyrics: lrcByName[track.fileName], plainLyrics: '', instrumental: false, source: 'Local .lrc' });
+        let sessionOnlyCount = 0;
+        let processed = 0;
+        const BATCH = 8;
+        for (let start = 0; start < audioItems.length; start += BATCH) {
+          const chunk = audioItems.slice(start, start + BATCH);
+          await Promise.all(chunk.map(async ({ file, handle }) => {
+            const candidateId = makeLocalTrackId(file);
+            const existing = existingMap.get(candidateId);
+            if (existing && existing.lastModified === (file.lastModified || 0)) {
+              if (handle) { existing.fileHandle = handle; existing.sessionOnly = false; }
+              else existing.fileObj = file;
+            } else {
+              const track = await parseAudioFile(file, handle);
+              existingMap.set(track.id, track);
+              added++;
+              if (!handle) sessionOnlyCount++;
+              if (lrcByName[track.fileName]) {
+                await saveLyricsForTrack(track, { syncedLyrics: lrcByName[track.fileName], plainLyrics: '', instrumental: false, source: 'Local .lrc' });
+              }
             }
-          }
-          if (i % 12 === 11 || i === audioItems.length - 1) {
-            const pct = Math.round(((i + 1) / Math.max(1, audioItems.length)) * 100);
-            if (scanPct) scanPct.textContent = `${pct}%`;
-            if (scanFill) scanFill.style.width = `${pct}%`;
-            if (scanText) scanText.textContent = `Indexed ${i + 1} / ${audioItems.length} songs…`;
-            await new Promise(r => setTimeout(r, 0));
-          }
+            processed++;
+          }));
+          const pct = Math.round((processed / Math.max(1, audioItems.length)) * 100);
+          if (scanPct) scanPct.textContent = `${pct}%`;
+          if (scanFill) scanFill.style.width = `${pct}%`;
+          if (scanText) scanText.textContent = `Indexed ${processed} / ${audioItems.length} songs…`;
+          await new Promise(r => setTimeout(r, 0));
         }
         if (scanBanner) scanBanner.classList.remove('visible');
 
@@ -2652,7 +2863,11 @@
         updateSidebarLyricsBadge();
         updateSidebarMetaBadge();
         renderCurrentView();
-        showToast(added ? `Added/updated ${added} song(s) in your Music library.` : 'Library is already up to date.');
+        if (sessionOnlyCount > 0) {
+          showToast(`Added ${added} session-only song(s) (use Add Folder in Chrome/Edge for persistent reload).`);
+        } else {
+          showToast(added ? `Added/updated ${added} song(s) in your Music library.` : 'Library is already up to date.');
+        }
       }
 
       async function scanDirectoryHandle(dirHandle) {
@@ -2844,7 +3059,7 @@
         const cleanArtist = cleanQueryText(track.artist === 'Unknown artist' ? '' : track.artist);
         const cleanAlbum = cleanQueryText(track.album === 'Unknown album' ? '' : track.album);
         const duration = Math.round(track.duration || 0);
-        const headers = { 'X-Client-ID': 'win11-media-player-pwa' };
+        const headers = { 'X-Client-ID': 'Win11MediaPlayerPWA/1.3.0 (https://github.com/win11-media-player-pwa; contact@win11-media-player-pwa.app)' };
 
         // Try LRCLIB-compatible /api/get first
         const p1 = new URLSearchParams();
@@ -2960,12 +3175,18 @@
         const q = [cleanTitle, cleanArtist].filter(Boolean).join(' ');
         if (!q) return null;
 
-        const res = await safeFetchJson(`https://lyrics.simpmusic.org/v1/search?q=${encodeURIComponent(q)}`);
+        let res = null;
+        try {
+          res = await safeFetchJson(`https://api-lyrics.simpmusic.org/v1/search?q=${encodeURIComponent(q)}`);
+        } catch (_) {}
+        if (!res) {
+          res = await safeFetchJson(`https://lyrics.simpmusic.org/v1/search?q=${encodeURIComponent(q)}`);
+        }
         const items = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
         if (!items.length) return null;
 
         const best = items
-          .filter(it => it.syncedLyrics || it.plainLyrics || it.lrc)
+          .filter(it => it.syncedLyrics || it.plainLyric || it.plainLyrics || it.lrc)
           .sort((a, b) => {
             const aHas = (a.syncedLyrics || a.lrc) ? 0 : 1;
             const bHas = (b.syncedLyrics || b.lrc) ? 0 : 1;
@@ -2977,7 +3198,7 @@
         return {
           lyricsfileYaml: '',
           syncedLyrics: best.syncedLyrics || best.lrc || '',
-          plainLyrics: best.plainLyrics || '',
+          plainLyrics: best.plainLyric || best.plainLyrics || '',
           instrumental: false,
           source: 'SimpMusic'
         };
@@ -3066,9 +3287,10 @@
       function getLyricsStatus(track) {
         const rec = getLyricsRecord(track);
         if (!rec) return 'none';
+        if (rec.instrumental) return 'instrumental';
+        if (rec.lyricsfileYaml && !rec.syncedLyrics) return 'word';
         if (rec.syncedLyrics && /<\d{1,2}:\d{2}/.test(rec.syncedLyrics)) return 'word';
         if (rec.syncedLyrics && parseLRC(rec.syncedLyrics).length) return 'synced';
-        if (rec.instrumental) return 'instrumental';
         if (rec.plainLyrics) return 'plain';
         return 'none';
       }
@@ -3189,7 +3411,8 @@
         if (!track.album || /^unknown\s*album$/i.test(track.album.trim())) missing.push('album');
         if (!track.genre || /^unknown\s*genre$/i.test(track.genre.trim())) missing.push('genre');
         const yr = String(track.year || '').trim();
-        if (!yr || yr === '—' || yr === '-' || yr === '1970') missing.push('year');
+        const genreMissing = !track.genre || /^unknown\s*genre$/i.test(track.genre.trim());
+        if (!yr || yr === '—' || yr === '-' || (yr === '1970' && genreMissing)) missing.push('year');
         if (!track.cover || track.cover === COVERS.generic) missing.push('cover');
         return missing;
       }
@@ -3297,6 +3520,7 @@
 
       async function applyMetadataToTrack(track, cand, onlyMissingFields = true, fetchCover = true) {
         if (!track || !cand) return false;
+        const oldKey = normTrackKey(track);
         const missing = getMissingMetaFields(track);
         let changed = false;
 
@@ -3307,16 +3531,35 @@
         if (cand.year && (!onlyMissingFields || missing.includes('year'))) { track.year = cand.year; changed = true; }
 
         if (fetchCover && cand.coverUrl && (!onlyMissingFields || missing.includes('cover'))) {
-          track.cover = cand.coverUrl;
-          const col = await extractVibrantColor(cand.coverUrl, track.bgHex || '#1E3A8A');
+          let resolvedCover = cand.coverUrl;
+          try {
+            const resp = await fetchWithTimeout(cand.coverUrl, {}, 6000);
+            if (resp && resp.ok) {
+              const blob = await resp.blob();
+              const dataUri = await downscaleCoverBlob(blob);
+              if (dataUri && dataUri.startsWith('data:image/')) resolvedCover = dataUri;
+            }
+          } catch (_) {}
+          track.cover = resolvedCover;
+          const col = await extractVibrantColor(resolvedCover, track.bgHex || '#1E3A8A');
           track.bgHex = col.hex;
           track.glowRgb = col.rgb;
           changed = true;
         }
 
         if (changed) {
-          const storable = { ...track, fileObj: null };
-          await DB.put('tracks', storable);
+          // Migrate cached lyrics if artist/title changed
+          const newKey = normTrackKey(track);
+          if (newKey !== oldKey && state.lyricsMap[oldKey] && !state.lyricsMap[newKey]) {
+            const migrated = { ...state.lyricsMap[oldKey], key: newKey };
+            state.lyricsMap[newKey] = migrated;
+            await DB.put('lyrics', migrated);
+            updateSidebarLyricsBadge();
+          }
+          if (!track.sessionOnly) {
+            const storable = { ...track, fileObj: null };
+            await DB.put('tracks', storable);
+          }
           updateSidebarMetaBadge();
           if (getCurrentTrack()?.id === track.id) updateTrackMetadataUI(track);
         }
@@ -3418,7 +3661,30 @@
         state.currentIndex = Math.max(0, state.queue.indexOf(id));
         state.recentIds = [id, ...state.recentIds.filter(x => x !== id)].slice(0, 12);
         AudioEngine.loadTrack(track, true, 0);
-        renderCurrentView();
+        if (state.nav === 'home' || state.nav === 'queue') renderCurrentView();
+        else updatePlayingRowHighlight();
+      }
+
+      function updatePlayingRowHighlight() {
+        const vc = document.getElementById('viewContainer');
+        if (!vc) return;
+        const playSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>`;
+        const pauseSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+        vc.querySelectorAll('.song-row.playing').forEach(row => {
+          if (row.dataset.playId !== state.currentTrackId) {
+            row.classList.remove('playing');
+            const btn = row.querySelector('[data-action="play"]');
+            if (btn) btn.innerHTML = playSvg;
+          }
+        });
+        if (state.currentTrackId) {
+          const activeRows = vc.querySelectorAll(`.song-row[data-play-id="${CSS.escape(state.currentTrackId)}"]`);
+          activeRows.forEach(row => {
+            row.classList.add('playing');
+            const btn = row.querySelector('[data-action="play"]');
+            if (btn) btn.innerHTML = state.isPlaying ? pauseSvg : playSvg;
+          });
+        }
       }
 
       function playNext() {
@@ -3429,7 +3695,15 @@
           nextId = pool[Math.floor(Math.random() * pool.length)];
         } else {
           const idx = state.queue.indexOf(state.currentTrackId);
-          nextId = state.queue[(idx + 1) % state.queue.length];
+          if (idx + 1 < state.queue.length) {
+            nextId = state.queue[idx + 1];
+          } else if (state.repeat === 'all') {
+            nextId = state.queue[0];
+          } else {
+            AudioEngine.pause();
+            showToast('Reached end of queue.');
+            return;
+          }
         }
         if (nextId) playTrackById(nextId);
       }
@@ -3589,6 +3863,7 @@
           lyricFontSize: state.lyricFontSize,
           glowStrength: state.glowStrength,
           lightweightMode: state.lightweightMode,
+          bgQuality: state.bgQuality,
           npTheme: state.npTheme,
           npMotion: state.npMotion,
           npHighlight: state.npHighlight,
@@ -3657,16 +3932,60 @@
         crossfadeStart: 0,
         crossfadeMs: 600,
         fallback2D: false,
+        contextLost: false,
         prevImg: null,
         currImg: null,
-        off2D: null,
+        _tinyCanvas: null,
+        _uploadCanvas: null,
+        _ctxListenersAttached: false,
+        _lastRenderMs: 0,
+        _staticDirty: true,
+        _dtSum: 0,
+        _dtCount: 0,
+        _autoDowngraded: false,
+        _reducedMotion: typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null,
+
+        applyResolution() {
+          const canvas = document.getElementById('npAmbientCanvas');
+          if (!canvas) return;
+          const sz = state.bgQuality === 'eco' ? 48 : 80;
+          if (canvas.width !== sz || canvas.height !== sz) {
+            canvas.width = sz;
+            canvas.height = sz;
+          }
+          this._staticDirty = true;
+        },
 
         init() {
           const canvas = document.getElementById('npAmbientCanvas');
-          if (!canvas || this.gl || this.fallback2D) return;
+          if (!canvas || this.gl || this.fallback2D || this.contextLost) return;
+          this.applyResolution();
+          if (!this._ctxListenersAttached) {
+            this._ctxListenersAttached = true;
+            canvas.addEventListener('webglcontextlost', (e) => {
+              e.preventDefault();
+              this.contextLost = true;
+            }, false);
+            canvas.addEventListener('webglcontextrestored', () => {
+              this.contextLost = false;
+              this.gl = null;
+              this.hasCurr = false;
+              this.fallback2D = false;
+              this.init();
+              if (this.currImg) this.setCoverImage(this.currImg);
+            }, false);
+          }
           try {
-            const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false });
+            const gl = canvas.getContext('webgl', {
+              alpha: false,
+              antialias: false,
+              depth: false,
+              stencil: false,
+              powerPreference: 'low-power',
+              preserveDrawingBuffer: false
+            }) || canvas.getContext('experimental-webgl', { alpha: false, depth: false, stencil: false });
             if (!gl) throw new Error('No WebGL');
+
             const vsSrc = `
               attribute vec2 a_pos;
               varying vec2 v_uv;
@@ -3684,7 +4003,8 @@
               uniform float u_time;
               uniform float u_energy;
               uniform float u_p85;
-              uniform int u_mode; // 0 = apple 4-layer swirl, 1 = spotify vignette
+              uniform float u_aspect;
+              uniform int u_mode;
               uniform vec3 u_spotRgb;
 
               vec2 rot2(vec2 p, float a) {
@@ -3692,93 +4012,69 @@
                 return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
               }
 
-              vec4 sampleMixed(vec2 uv) {
-                vec2 clamped = clamp(uv, 0.02, 0.98);
-                vec4 c0 = texture2D(u_prev, clamped);
-                vec4 c1 = texture2D(u_curr, clamped);
-                return mix(c0, c1, u_mix);
-              }
-
-              vec3 sampleApple4Layer(vec2 uv, float t) {
-                // Radial swirl ("twist") distortion: ((radius - dist) / radius)^2 * angle
-                vec2 centered = uv - 0.5;
-                float dist = length(centered);
-                float radius = 0.78;
-                if (dist < radius) {
-                  float ratio = (radius - dist) / radius;
-                  float twistAngle = ratio * ratio * (1.85 + 0.45 * sin(t * 0.35));
-                  centered = rot2(centered, twistAngle);
-                }
-                vec2 p = centered;
-
-                // Layer 1 (125% scale): slow in-place rotation
-                vec2 uv1 = rot2(p / 1.25, t * 0.14) + 0.5;
-                // Layer 2 (80% scale): slow counter-rotation
-                vec2 uv2 = rot2(p / 0.80, -t * 0.19 + 1.1) + 0.5;
-                // Layer 3 (50% scale): circular orbit clockwise
-                vec2 orb3 = vec2(cos(t * 0.34), sin(t * 0.34)) * 0.24;
-                vec2 uv3 = rot2((p - orb3) / 0.50, t * 0.28 + 2.2) + 0.5;
-                // Layer 4 (25% scale): faster counter-orbit
-                vec2 orb4 = vec2(sin(t * 0.44 + 1.5), cos(t * 0.39 + 0.7)) * 0.28;
-                vec2 uv4 = rot2((p - orb4) / 0.25, -t * 0.36 + 3.4) + 0.5;
-
-                vec3 c1 = sampleMixed(uv1).rgb;
-                vec3 c2 = sampleMixed(uv2).rgb;
-                vec3 c3 = sampleMixed(uv3).rgb;
-                vec3 c4 = sampleMixed(uv4).rgb;
-
-                vec3 col = mix(c1, c2, 0.45);
-                col = mix(col, c3, 0.34);
-                // Screen-blend smallest luminous orb for fluid highlight drift
-                col = 1.0 - (1.0 - col) * (1.0 - c4 * (0.36 + u_energy * 0.16));
-                return col;
+              // Fast-path: skips u_prev completely once crossfade finishes
+              vec3 sampleTex(vec2 uv) {
+                vec2 cUv = clamp(uv, 0.04, 0.96);
+                if (u_mix >= 0.995) return texture2D(u_curr, cUv).rgb;
+                return mix(texture2D(u_prev, cUv).rgb, texture2D(u_curr, cUv).rgb, u_mix);
               }
 
               void main() {
                 vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y);
+
                 if (u_mode == 1) {
                   float d = length((uv - vec2(0.28, 0.26)) * vec2(1.1, 1.3));
-                  vec3 col = mix(u_spotRgb * 1.18, u_spotRgb * 0.52, clamp(d, 0.0, 1.0));
-                  gl_FragColor = vec4(col, 1.0);
+                  gl_FragColor = vec4(mix(u_spotRgb * 1.18, u_spotRgb * 0.52, clamp(d, 0.0, 1.0)), 1.0);
                   return;
                 }
 
-                // 9-tap soft Gaussian blur over the 4-layer swirling stack
-                float r = 0.032;
-                vec3 sum = sampleApple4Layer(uv, u_time) * 0.24;
-                sum += sampleApple4Layer(uv + vec2(r, 0.0), u_time) * 0.11;
-                sum += sampleApple4Layer(uv - vec2(r, 0.0), u_time) * 0.11;
-                sum += sampleApple4Layer(uv + vec2(0.0, r), u_time) * 0.11;
-                sum += sampleApple4Layer(uv - vec2(0.0, r), u_time) * 0.11;
-                sum += sampleApple4Layer(uv + vec2(r, r) * 0.75, u_time) * 0.08;
-                sum += sampleApple4Layer(uv + vec2(-r, r) * 0.75, u_time) * 0.08;
-                sum += sampleApple4Layer(uv + vec2(r, -r) * 0.75, u_time) * 0.08;
-                sum += sampleApple4Layer(uv + vec2(-r, -r) * 0.75, u_time) * 0.08;
+                // Aspect-corrected centered coordinates so swirls & orbits stay round on 16:9 screens
+                vec2 p = uv - 0.5;
+                vec2 pAsp = vec2(p.x * u_aspect, p.y);
 
-                // 1.52x saturation boost
-                float lum = dot(sum, vec3(0.2126, 0.7152, 0.0722));
-                vec3 sat = mix(vec3(lum), sum, 1.52);
-
-                // Lift slightly on very dark covers so swirl motion stays visible
-                if (u_p85 < 0.22) {
-                  sat = sat * 1.25 + vec3(0.04);
+                // Gentle radial swirl distortion
+                float dist = length(pAsp);
+                float radius = 0.85;
+                if (dist < radius) {
+                  float r = (radius - dist) / radius;
+                  pAsp = rot2(pAsp, r * r * (1.35 + 0.35 * sin(u_time * 0.32)));
                 }
+                vec2 baseP = vec2(pAsp.x / u_aspect, pAsp.y);
 
-                // Directional horizontal contrast scrim based on 85th-percentile peak luminance:
-                // Lighter over left album art (0.14), denser behind right lyrics column (0.34 - 0.50)
-                float rightScrim = mix(0.32, 0.52, clamp((u_p85 - 0.20) / 0.55, 0.0, 1.0));
-                float leftScrim = mix(0.12, 0.22, clamp((u_p85 - 0.25) / 0.55, 0.0, 1.0));
-                float dirFactor = smoothstep(0.18, 0.62, uv.x);
-                float scrim = mix(leftScrim, rightScrim, dirFactor);
+                // Layer 1 & 2: Full-coverage zoomed counter-rotating base (no edge smearing)
+                vec3 c1 = sampleTex(rot2(baseP * 0.72,  u_time * 0.14) + 0.5);
+                vec3 c2 = sampleTex(rot2(baseP * 0.84, -u_time * 0.19 + 1.1) + 0.5);
 
-                vec3 finalCol = clamp(sat, 0.0, 1.0) * (1.0 - scrim);
-                gl_FragColor = vec4(finalCol, 1.0);
+                // Layer 3 & 4: Soft radially-masked orbiting color clouds
+                vec2 orb3 = vec2(cos(u_time * 0.34) * 0.28, sin(u_time * 0.29) * 0.24);
+                float m3 = smoothstep(0.72, 0.05, length(vec2((p.x - orb3.x) * u_aspect, p.y - orb3.y)));
+                vec3 c3 = sampleTex(rot2((p - orb3) * 0.90, u_time * 0.25 + 2.1) + 0.5);
+
+                vec2 orb4 = vec2(sin(u_time * 0.42 + 1.5) * 0.30, cos(u_time * 0.36 + 0.7) * 0.26);
+                float m4 = smoothstep(0.62, 0.04, length(vec2((p.x - orb4.x) * u_aspect, p.y - orb4.y)));
+                vec3 c4 = sampleTex(rot2((p - orb4) * 0.85, -u_time * 0.31 + 3.4) + 0.5);
+
+                vec3 col = mix(c1, c2, 0.48);
+                col = mix(col, c3, m3 * 0.52);
+                col = 1.0 - (1.0 - col) * (1.0 - c4 * m4 * (0.42 + u_energy * 0.16));
+
+                // Saturation boost (1.48x) + dark-cover lift
+                float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+                vec3 sat = mix(vec3(lum), col, 1.48);
+                if (u_p85 < 0.22) sat = sat * 1.24 + vec3(0.035);
+
+                // Directional horizontal scrim based on 85th-percentile peak luminance
+                float rightScrim = mix(0.30, 0.52, clamp((u_p85 - 0.20) / 0.55, 0.0, 1.0));
+                float leftScrim  = mix(0.12, 0.22, clamp((u_p85 - 0.25) / 0.55, 0.0, 1.0));
+                float scrim = mix(leftScrim, rightScrim, smoothstep(0.18, 0.62, uv.x));
+
+                gl_FragColor = vec4(clamp(sat, 0.0, 1.0) * (1.0 - scrim), 1.0);
               }
             `;
 
-            const compile = (type, src) => {
+            const compile = (type, sSrc) => {
               const s = gl.createShader(type);
-              gl.shaderSource(s, src);
+              gl.shaderSource(s, sSrc);
               gl.compileShader(s);
               if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
               return s;
@@ -3819,59 +4115,66 @@
               time: gl.getUniformLocation(prog, 'u_time'),
               energy: gl.getUniformLocation(prog, 'u_energy'),
               p85: gl.getUniformLocation(prog, 'u_p85'),
+              aspect: gl.getUniformLocation(prog, 'u_aspect'),
               mode: gl.getUniformLocation(prog, 'u_mode'),
               spotRgb: gl.getUniformLocation(prog, 'u_spotRgb')
             };
             gl.uniform1i(this.u.prev, 0);
             gl.uniform1i(this.u.curr, 1);
+            canvas.classList.remove('ambient-2d-fallback');
           } catch (_) {
             this.gl = null;
             this.fallback2D = true;
+            canvas.classList.add('ambient-2d-fallback');
           }
         },
 
         setCoverImage(img) {
-          // Compute 85th-percentile (peak) luminance on 32x32 sample canvas
+          // 2-step pre-blur on track load (16x16 color field -> 64x64 silky texture, Safari-safe)
+          if (!this._tinyCanvas) {
+            this._tinyCanvas = document.createElement('canvas');
+            this._tinyCanvas.width = 16;
+            this._tinyCanvas.height = 16;
+            this._uploadCanvas = document.createElement('canvas');
+            this._uploadCanvas.width = 64;
+            this._uploadCanvas.height = 64;
+          }
+          const tCtx = this._tinyCanvas.getContext('2d');
+          const uCtx = this._uploadCanvas.getContext('2d');
+          tCtx.fillStyle = state.activeBgHex || '#153463';
+          tCtx.fillRect(0, 0, 16, 16);
           try {
-            const c = document.createElement('canvas');
-            c.width = 32; c.height = 32;
-            const ctx = c.getContext('2d');
-            ctx.drawImage(img, 0, 0, 32, 32);
-            const data = ctx.getImageData(0, 0, 32, 32).data;
-            const lums = new Float32Array(1024);
+            const w = img && (img.naturalWidth || img.width || 0);
+            const h = img && (img.naturalHeight || img.height || 0);
+            if (img && (img.complete !== false) && w > 0 && h > 0) {
+              tCtx.imageSmoothingEnabled = true;
+              tCtx.imageSmoothingQuality = 'high';
+              tCtx.drawImage(img, 0, 0, 16, 16);
+            }
+            // Compute 85th-percentile peak luminance directly from the 16x16 field
+            const data = tCtx.getImageData(0, 0, 16, 16).data;
+            const lums = new Float32Array(256);
             for (let i = 0, p = 0; i < data.length; i += 4, p++) {
               lums[p] = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
             }
             lums.sort();
-            state.p85Lum = lums[Math.floor(1024 * 0.85)] || 0.25;
+            state.p85Lum = lums[Math.floor(256 * 0.85)] || 0.25;
           } catch (_) {
             state.p85Lum = 0.25;
           }
 
+          uCtx.imageSmoothingEnabled = true;
+          uCtx.imageSmoothingQuality = 'high';
+          uCtx.drawImage(this._tinyCanvas, -4, -4, 72, 72);
+
           this.init();
-          this.prevImg = this.currImg || img;
+          this.prevImg = this.currImg || this._uploadCanvas;
           this.currImg = img;
           this.crossfadeStart = performance.now();
+          this._staticDirty = true;
 
-          if (this.gl) {
+          if (this.gl && !this.contextLost) {
             const gl = this.gl;
-            // Rasterize into a 256x256 2D canvas so SVG data URIs and all image formats upload cleanly to WebGL
-            if (!this._uploadCanvas) {
-              this._uploadCanvas = document.createElement('canvas');
-              this._uploadCanvas.width = 256;
-              this._uploadCanvas.height = 256;
-            }
-            const uCtx = this._uploadCanvas.getContext('2d');
-            uCtx.fillStyle = state.activeBgHex || '#153463';
-            uCtx.fillRect(0, 0, 256, 256);
-            try {
-              const w = img && (img.naturalWidth || img.width || 0);
-              const h = img && (img.naturalHeight || img.height || 0);
-              if (img && (img.complete !== false) && w > 0 && h > 0) {
-                uCtx.drawImage(img, 0, 0, 256, 256);
-              }
-            } catch (_) {}
-            // Swap prev <- curr, then upload new cover to curr
             if (this.hasCurr) {
               const tmp = this.texPrev;
               this.texPrev = this.texCurr;
@@ -3885,18 +4188,56 @@
               this.hasCurr = true;
             }
           }
+          // Render one immediate frame in Static mode so track switches update cleanly
+          if (state.bgQuality === 'static' && state.nowPlayingOpen) {
+            this.render(0.016, true);
+          }
         },
 
-        render(dtSec) {
+        render(dtSec, forceOnce = false) {
           const canvas = document.getElementById('npAmbientCanvas');
-          if (!canvas || state.lightweightMode) return;
-          this.init();
+          if (!canvas || !state.nowPlayingOpen || document.hidden || this.contextLost) return;
 
-          const speedMult = state.isPlaying ? 1.0 : 0.22;
-          state.ambientPhase += dtSec * speedMult;
+          const prefersReduced = this._reducedMotion && this._reducedMotion.matches;
+          const isStatic = state.bgQuality === 'static' || prefersReduced;
+
+          if (isStatic) {
+            if (!forceOnce && !this._staticDirty) return;
+          } else {
+            // Auto low-hardware watchdog: if average frame > 28ms (<35 FPS) over 60 frames in Smooth, drop to Eco
+            if (state.bgQuality === 'smooth' && !this._autoDowngraded) {
+              this._dtSum += dtSec;
+              this._dtCount++;
+              if (this._dtCount >= 60) {
+                const avgMs = (this._dtSum / this._dtCount) * 1000;
+                this._dtSum = 0;
+                this._dtCount = 0;
+                if (avgMs > 28) {
+                  this._autoDowngraded = true;
+                  state.bgQuality = 'eco';
+                  this.applyResolution();
+                  syncBgQualityUI();
+                }
+              }
+            }
+
+            // Throttle ambient FPS: 30 FPS (Smooth playing), 20 FPS (Eco playing), 12 FPS (paused)
+            const nowMs = performance.now();
+            const minInterval = !state.isPlaying ? 83 : (state.bgQuality === 'eco' ? 50 : 33);
+            if (!forceOnce && (nowMs - this._lastRenderMs) < minInterval) return;
+            this._lastRenderMs = nowMs;
+          }
+
+          this.init();
+          if (this.contextLost) return;
+
+          const speedMult = isStatic ? 0 : (state.isPlaying ? 1.0 : 0.22);
+          // Wrap smoothly every ~628s so mediump float precision stays crisp forever
+          state.ambientPhase = (state.ambientPhase + dtSec * speedMult) % 628.31853;
           const t = state.ambientPhase;
-          const cfRaw = Math.min(1, Math.max(0, (performance.now() - this.crossfadeStart) / this.crossfadeMs));
+          const cfRaw = isStatic ? 1 : Math.min(1, Math.max(0, (performance.now() - this.crossfadeStart) / this.crossfadeMs));
           const cfMix = cfRaw * cfRaw * (3 - 2 * cfRaw);
+          this._staticDirty = false;
 
           if (this.gl) {
             const gl = this.gl;
@@ -3908,8 +4249,9 @@
             gl.bindTexture(gl.TEXTURE_2D, this.texCurr);
             gl.uniform1f(this.u.mix, cfMix);
             gl.uniform1f(this.u.time, t);
-            gl.uniform1f(this.u.energy, state.audioEnergy || 0);
+            gl.uniform1f(this.u.energy, isStatic ? 0 : (state.audioEnergy || 0));
             gl.uniform1f(this.u.p85, state.p85Lum || 0.25);
+            gl.uniform1f(this.u.aspect, Math.max(0.5, Math.min(2.5, window.innerWidth / Math.max(1, window.innerHeight))));
             gl.uniform1i(this.u.mode, state.npTheme === 'apple' ? 0 : 1);
             const sRgb = hexToRgb(state.activeBgHex || '#153463');
             gl.uniform3f(this.u.spotRgb, sRgb.r / 255, sRgb.g / 255, sRgb.b / 255);
@@ -3917,49 +4259,41 @@
             return;
           }
 
-          // 2D Canvas Fallback (160x160 rotating 4 artwork copies at 0.22-0.38 rad/s)
+          // 2D Canvas Fallback (80x80 / 48x48 + Safari-safe CSS blur)
           const ctx = canvas.getContext('2d');
           if (!ctx) return;
           const W = canvas.width, H = canvas.height;
           ctx.save();
-          if (state.npTheme === 'apple' && this.currImg) {
+          if (state.npTheme === 'apple' && this._uploadCanvas) {
+            canvas.classList.add('ambient-2d-fallback');
             ctx.fillStyle = '#14161a';
             ctx.fillRect(0, 0, W, H);
-            ctx.filter = 'blur(18px) saturate(1.5)';
-            const draw4 = (img, alpha) => {
-              if (!img || alpha <= 0.01) return;
-              const layers = [
-                { s: 1.25, a: t * 0.22, ox: 0, oy: 0, al: 1.0 },
-                { s: 0.80, a: -t * 0.26, ox: 0, oy: 0, al: 0.65 },
-                { s: 0.50, a: t * 0.34, ox: Math.cos(t * 0.34) * W * 0.22, oy: Math.sin(t * 0.34) * H * 0.22, al: 0.55 },
-                { s: 0.25, a: -t * 0.38, ox: Math.sin(t * 0.44) * W * 0.26, oy: Math.cos(t * 0.38) * H * 0.26, al: 0.45 }
-              ];
-              for (const L of layers) {
-                ctx.save();
-                ctx.globalAlpha = alpha * L.al;
-                ctx.translate(W * 0.5 + L.ox, H * 0.5 + L.oy);
-                ctx.rotate(L.a);
-                const sz = W * L.s;
-                ctx.drawImage(img, -sz * 0.5, -sz * 0.5, sz, sz);
-                ctx.restore();
-              }
-            };
-            if (cfMix < 0.99 && this.prevImg) draw4(this.prevImg, 1 - cfMix);
-            draw4(this.currImg, cfMix);
-            ctx.filter = 'none';
-            // Directional horizontal scrim based on p85Lum
-            const rightScrim = Math.min(0.52, Math.max(0.32, 0.32 + ((state.p85Lum - 0.2) / 0.55) * 0.2));
+            const layers = [
+              { s: 1.25, a: t * 0.16, ox: 0, oy: 0, al: 1.0 },
+              { s: 0.90, a: -t * 0.20, ox: 0, oy: 0, al: 0.55 },
+              { s: 0.72, a: t * 0.26, ox: Math.cos(t * 0.34) * W * 0.22, oy: Math.sin(t * 0.29) * H * 0.22, al: 0.45 }
+            ];
+            for (const L of layers) {
+              ctx.save();
+              ctx.globalAlpha = L.al;
+              ctx.translate(W * 0.5 + L.ox, H * 0.5 + L.oy);
+              ctx.rotate(L.a);
+              const sz = W * L.s;
+              ctx.drawImage(this._uploadCanvas, -sz * 0.5, -sz * 0.5, sz, sz);
+              ctx.restore();
+            }
+            const rightScrim = Math.min(0.52, Math.max(0.30, 0.30 + ((state.p85Lum - 0.2) / 0.55) * 0.22));
             const grad = ctx.createLinearGradient(0, 0, W, 0);
             grad.addColorStop(0, 'rgba(0,0,0,0.14)');
-            grad.addColorStop(0.55, `rgba(0,0,0,${rightScrim.toFixed(2)})`);
+            grad.addColorStop(0.58, `rgba(0,0,0,${rightScrim.toFixed(2)})`);
             grad.addColorStop(1, `rgba(0,0,0,${rightScrim.toFixed(2)})`);
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, W, H);
           } else {
-            const grad = ctx.createRadialGradient(W * 0.28, H * 0.22, 20, W * 0.5, H * 0.55, W * 0.92);
+            const grad = ctx.createRadialGradient(W * 0.28, H * 0.22, 8, W * 0.5, H * 0.55, W * 0.92);
             grad.addColorStop(0, adjustHex(state.activeBgHex, 1.24));
-            grad.addColorStop(0.55, adjustHex(state.activeBgHex, 0.95));
-            grad.addColorStop(1, adjustHex(state.activeBgHex, 0.62));
+            grad.addColorStop(0.55, state.activeBgHex);
+            grad.addColorStop(1, adjustHex(state.activeBgHex, 0.55));
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, W, H);
           }
@@ -3982,6 +4316,7 @@
         document.getElementById('barSubtitle').textContent = `${track.artist} • ${track.album}`;
         document.getElementById('npCoverImg').src = track.cover;
         state.activeBgHex = track.bgHex || '#153463';
+        document.getElementById('nowPlayingOverlay')?.style.setProperty('--np-bg-hex', state.activeBgHex);
         buildAppleBlurredBackdrop(track.cover);
       }
 
@@ -4011,15 +4346,39 @@
         const track = getCurrentTrack();
         if (!track) return;
         const rec = getLyricsRecord(track);
-        const raw = rec ? (rec.syncedLyrics || rec.plainLyrics || '') : '';
-        parsedActiveLyrics = raw ? parseLRC(raw, track.duration || 210) : [];
+        let syncedRaw = rec ? (rec.syncedLyrics || '') : '';
+        if (!syncedRaw && rec && rec.lyricsfileYaml) {
+          syncedRaw = convertLyricsfileYamlToEnhancedLrc(rec.lyricsfileYaml) || '';
+        }
+
+        if (rec && rec.instrumental) {
+          state.npLyricsMode = 'instrumental';
+          parsedActiveLyrics = [];
+          state.plainLyricsLines = [];
+        } else if (syncedRaw && /\[\d{1,2}:\d{2}/.test(syncedRaw)) {
+          state.npLyricsMode = 'synced';
+          parsedActiveLyrics = parseLRC(syncedRaw, track.duration || 210);
+          state.plainLyricsLines = [];
+        } else if (rec && rec.plainLyrics) {
+          state.npLyricsMode = 'plain';
+          parsedActiveLyrics = [];
+          state.plainLyricsLines = rec.plainLyrics.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        } else {
+          state.npLyricsMode = 'none';
+          parsedActiveLyrics = [];
+          state.plainLyricsLines = [];
+        }
         cachedLyricsLayout = null;
+        state.visibleHitboxes = [];
 
         const st = getLyricsStatus(track);
         const badge = document.getElementById('npSyncTypeBadge');
         if (badge) {
+          const isLW = rec && rec.source && /lastwave/i.test(rec.source);
           badge.className = `lrc-dot ${st === 'word' ? 'word' : st === 'synced' ? 'synced' : st === 'plain' ? 'plain' : 'none'}`;
-          badge.textContent = st === 'word' ? 'Word-Timed' : st === 'synced' ? 'Line-Timed' : st === 'plain' ? 'Untimed' : 'No Lyrics';
+          const baseLbl = st === 'instrumental' ? 'Instrumental' : st === 'word' ? 'Word-Timed' : st === 'synced' ? 'Line-Timed' : st === 'plain' ? 'Plain Lyrics' : 'No Lyrics';
+          badge.textContent = isLW ? `${baseLbl} • LastWave` : baseLbl;
+          badge.title = isLW ? 'Lyrics provided via LastWave (clashgram.org)' : (rec?.source || '');
         }
         const offEl = document.getElementById('npValOffset');
         if (offEl) {
@@ -4112,6 +4471,51 @@
         const ctx = lCanvas.getContext('2d');
         ctx.clearRect(0, 0, W, H);
 
+        state.visibleHitboxes = [];
+        if (state.npLyricsMode === 'instrumental') {
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.font = `700 ${24 * dpr}px "Satoshi", -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('Instrumental Track', W * 0.5, H * 0.46);
+          ctx.fillStyle = 'rgba(255,255,255,0.48)';
+          ctx.font = `500 ${14 * dpr}px "Inter", sans-serif`;
+          ctx.fillText('Sit back and enjoy the music.', W * 0.5, H * 0.46 + 32 * dpr);
+          return;
+        }
+        if (state.npLyricsMode === 'plain' && state.plainLyricsLines.length) {
+          const isMobileP = window.innerWidth < 740;
+          const padXP = (isMobileP ? 14 : 22) * dpr;
+          const fSizeP = Math.max(18, Math.min(30, state.lyricFontSize * 0.78)) * dpr;
+          const rowHP = fSizeP * 1.48;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = 'rgba(243, 115, 41, 0.92)';
+          ctx.font = `600 ${12.5 * dpr}px "Inter", sans-serif`;
+          const headerY = 26 * dpr - state.scrollY;
+          if (headerY > -30 * dpr && headerY < H + 30 * dpr) {
+            ctx.fillText('PLAIN LYRICS (UNSYNCED) — SCROLL TO READ', padXP, headerY);
+          }
+          ctx.font = `600 ${fSizeP}px "Figtree", "Inter", sans-serif`;
+          ctx.fillStyle = 'rgba(255,255,255,0.86)';
+          const maxWP = Math.max(120 * dpr, W - padXP * 2);
+          let yCurP = 64 * dpr;
+          for (const rawLine of state.plainLyricsLines) {
+            const words = rawLine.split(/\s+/).map(text => ({ text }));
+            const rows = wrapCanvasWords(ctx, words, maxWP);
+            for (const row of rows) {
+              const drawY = yCurP - state.scrollY;
+              if (drawY > -rowHP && drawY < H + rowHP) {
+                ctx.fillText(row.map(w => w.text).join(' '), padXP, drawY);
+              }
+              yCurP += rowHP;
+            }
+            yCurP += 10 * dpr;
+          }
+          const maxScrollP = Math.max(0, yCurP - H + 80 * dpr);
+          state.targetScrollY = Math.max(0, Math.min(maxScrollP, state.targetScrollY));
+          state.scrollY += (state.targetScrollY - state.scrollY) * 0.22;
+          return;
+        }
         if (!parsedActiveLyrics.length) {
           ctx.fillStyle = 'rgba(255,255,255,0.74)';
           ctx.font = `700 ${20 * dpr}px "Satoshi", -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
@@ -4224,14 +4628,12 @@
             else if (relPos <= -2) restAlpha = 0.22;
             else if (relPos >= 2) restAlpha = 0.28;
 
-            let blurPx = 0;
-            if (isApple && !state.lightweightMode && activeBlend < 0.85) {
-              if (absDist === 1) blurPx = 0.6 * (1 - activeBlend);
-              else if (relPos <= -2) blurPx = 1.6 * (1 - activeBlend);
-              else if (relPos >= 2) blurPx = 1.4 * (1 - activeBlend);
-            }
-
             const lineScale = 1.0 + activeBlend * (isApple ? activeScaleMax : activeScaleMax * 0.5);
+            state.visibleHitboxes.push({
+              topY: baseY - 6 * dpr,
+              bottomY: baseY + item.height + Math.min(lineGap * 0.5, 18 * dpr),
+              time: item.line.start
+            });
 
             for (let rIdx = 0; rIdx < item.rows.length; rIdx++) {
               const row = item.rows[rIdx];
@@ -4244,7 +4646,6 @@
               ctx.save();
               ctx.translate(padX, drawY);
               ctx.scale(lineScale, lineScale);
-              if (blurPx > 0.15) ctx.filter = `blur(${(blurPx * dpr).toFixed(2)}px)`;
               let xCur = 0;
               for (const w of row) {
                 let alpha = restAlpha, glow = 0, yLift = 0;
@@ -4292,6 +4693,11 @@
           let yCur = Math.max(20 * dpr, (lyricViewportH - totalPageH) * 0.45);
 
           for (const item of pageItems) {
+            state.visibleHitboxes.push({
+              topY: yCur - 6 * dpr,
+              bottomY: yCur + item.height + Math.min(lineGap * 0.45, 16 * dpr),
+              time: item.line.start
+            });
             const activeBlend = getLineGlowEnvelope(item.line, t);
             const restAlpha = t > item.line.end ? 0.62 : 0.42;
             for (let rIdx = 0; rIdx < item.rows.length; rIdx++) {
@@ -4404,6 +4810,7 @@
 
           const rec = getLyricsRecord(track);
           state.preAutoSyncLrc = rec ? (rec.syncedLyrics || rec.plainLyrics || '') : '';
+          state.preAutoSyncTrackId = track.id;
           const offset = rec ? (rec.offset || 0) : 0;
           const frameSec = HOP_N / ALIGN_SR;
           const re = new Float32Array(FFT_N), im = new Float32Array(FFT_N), medBuf = new Float32Array(7);
@@ -4537,6 +4944,7 @@
         const ctx = canvas ? canvas.getContext('2d') : null;
         const freqData = new Uint8Array(32);
         let prevTs = performance.now();
+        let visDrewPausedFrame = false;
 
         const frame = (ts) => {
           requestAnimationFrame(frame);
@@ -4571,7 +4979,8 @@
             state.audioEnergy += (targetEnergy - state.audioEnergy) * Math.min(1, dtSec * 6);
             renderAmbientBackdrop(dtSec);
             renderLyricCanvasFrame(dtSec);
-            if (ctx) {
+            if (ctx && (state.isPlaying || !visDrewPausedFrame)) {
+              visDrewPausedFrame = !state.isPlaying;
               ctx.clearRect(0, 0, canvas.width, canvas.height);
               const bars = 28, gap = 4, w = (canvas.width - gap * (bars - 1)) / bars;
               for (let i = 0; i < bars; i++) {
@@ -4655,34 +5064,48 @@
           </div>`;
       }
 
-      function bindSongRowEvents(container, contextIds) {
-        container.querySelectorAll('.song-row').forEach(row => {
-          row.addEventListener('dblclick', () => playTrackById(row.dataset.playId, contextIds));
+      let delegatedRowContextIds = null;
+      let rowDelegationBound = false;
+
+      function ensureSongRowDelegation(container) {
+        if (rowDelegationBound || !container) return;
+        rowDelegationBound = true;
+        container.addEventListener('dblclick', (e) => {
+          const row = e.target.closest('.song-row');
+          if (row && row.dataset.playId) playTrackById(row.dataset.playId, delegatedRowContextIds);
         });
-        container.querySelectorAll('[data-action="play"]').forEach(btn => {
-          btn.addEventListener('click', (e) => {
+        container.addEventListener('click', (e) => {
+          const playBtn = e.target.closest('[data-action="play"]');
+          if (playBtn) {
             e.stopPropagation();
-            const id = btn.dataset.id;
-            if (id === state.currentTrackId) { state.isPlaying ? AudioEngine.pause() : AudioEngine.play(); renderCurrentView(); }
-            else playTrackById(id, contextIds);
-          });
-        });
-        container.querySelectorAll('[data-open-artist]').forEach(el => {
-          el.addEventListener('click', (e) => { e.stopPropagation(); navigateTo('artist-detail', el.dataset.openArtist); });
-        });
-        container.querySelectorAll('[data-open-album]').forEach(el => {
-          el.addEventListener('click', (e) => { e.stopPropagation(); navigateTo('album-detail', el.dataset.openAlbum); });
-        });
-        container.querySelectorAll('[data-action="edit-meta"]').forEach(btn => {
-          btn.addEventListener('click', (e) => {
+            const id = playBtn.dataset.id;
+            if (id === state.currentTrackId) {
+              state.isPlaying ? AudioEngine.pause() : AudioEngine.play();
+              updatePlayingRowHighlight();
+            } else {
+              playTrackById(id, delegatedRowContextIds);
+            }
+            return;
+          }
+          const artistEl = e.target.closest('[data-open-artist]');
+          if (artistEl) { e.stopPropagation(); navigateTo('artist-detail', artistEl.dataset.openArtist); return; }
+          const albumEl = e.target.closest('[data-open-album]');
+          if (albumEl) { e.stopPropagation(); navigateTo('album-detail', albumEl.dataset.openAlbum); return; }
+          const editBtn = e.target.closest('[data-action="edit-meta"]');
+          if (editBtn) {
             e.stopPropagation();
-            const tr = state.tracks.find(x => x.id === btn.dataset.id);
+            const tr = state.tracks.find(x => x.id === editBtn.dataset.id);
             if (tr) openMetadataEditModal(tr);
-          });
+            return;
+          }
+          const addPlBtn = e.target.closest('[data-action="add-pl"]');
+          if (addPlBtn) { e.stopPropagation(); openAddToPlaylistModal(addPlBtn.dataset.id); }
         });
-        container.querySelectorAll('[data-action="add-pl"]').forEach(btn => {
-          btn.addEventListener('click', (e) => { e.stopPropagation(); openAddToPlaylistModal(btn.dataset.id); });
-        });
+      }
+
+      function bindSongRowEvents(container, contextIds) {
+        delegatedRowContextIds = contextIds || null;
+        ensureSongRowDelegation(container);
       }
 
       function renderMusicLibrary(container) {
@@ -5595,9 +6018,10 @@
                   if (full) picked = full;
                 }
                 if (picked.hasWordSync && picked.lyricsfile) {
+                  const enhanced = convertLyricsfileYamlToEnhancedLrc(picked.lyricsfile) || picked.syncedLyrics || '';
                   await saveLyricsForTrack(track, {
                     lyricsfileYaml: picked.lyricsfile,
-                    syncedLyrics: picked.syncedLyrics || '',
+                    syncedLyrics: enhanced,
                     plainLyrics: picked.plainLyrics || '',
                     instrumental: false,
                     source: 'LRCLIB (Word-Synced)'
@@ -5718,7 +6142,8 @@
         });
         renderPlaylistSidebar();
         renderCurrentView();
-        if (vc) vc.scrollTop = scrollPositions.get(getViewKey()) || 0;
+        const targetTop = scrollPositions.get(getViewKey()) || 0;
+        if (vc) requestAnimationFrame(() => { vc.scrollTop = targetTop; });
       }
 
       function renderCurrentView() {
@@ -5774,18 +6199,41 @@
         }, 'image/png');
       }
 
-      function downloadGitHubPwaFile(which) {
+      async function downloadGitHubPwaFile(which) {
         if (which === 'index') {
-          const clone = document.documentElement.cloneNode(true);
-          const mfLink = clone.querySelector('#pwaManifestLink');
-          if (mfLink) mfLink.setAttribute('href', './manifest.json');
-          const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+          let html = '';
+          if (location.protocol.startsWith('http')) {
+            try {
+              const resp = await fetch(location.href.split('#')[0], { cache: 'no-store' });
+              if (resp.ok) {
+                const txt = await resp.text();
+                if (txt.includes('<!DOCTYPE html>') && txt.includes('appShell')) html = txt;
+              }
+            } catch (_) {}
+          }
+          if (!html) {
+            const clone = document.documentElement.cloneNode(true);
+            const mfLink = clone.querySelector('#pwaManifestLink');
+            if (mfLink) mfLink.setAttribute('href', './manifest.json');
+            ['viewContainer', 'playlistSublist', 'toastStack'].forEach(id => {
+              const el = clone.querySelector('#' + id);
+              if (el) el.innerHTML = '';
+            });
+            const shell = clone.querySelector('#appShell');
+            if (shell) shell.classList.remove('fs-immersive', 'fs-idle', 'now-playing-open');
+            clone.querySelectorAll('.open, .visible, .mobile-open').forEach(el => {
+              el.classList.remove('open', 'visible', 'mobile-open');
+            });
+            const vb = clone.querySelector('#appVersionBadge');
+            if (vb) { vb.textContent = APP_VERSION; vb.setAttribute('data-update', 'current'); }
+            html = '<!DOCTYPE html>\n' + clone.outerHTML;
+          }
           const a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
           a.download = 'index.html';
           a.click();
           URL.revokeObjectURL(a.href);
-          showToast('Downloaded index.html for GitHub Pages.');
+          showToast('Downloaded clean index.html for GitHub Pages.');
         } else if (which === 'manifest') {
           const mf = {
             name: 'Media Player — Music & Synced Lyrics',
@@ -5807,9 +6255,11 @@
           URL.revokeObjectURL(a.href);
           showToast('Downloaded manifest.json.');
         } else if (which === 'sw') {
-          const swCode = `const CACHE = 'wmp-pwa-v1.2.0';
+          const swCode = `const CACHE = 'wmp-pwa-v1.4.1';
+const FONT_CACHE = 'wmp-pwa-fonts-v1';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const API_BYPASS = ['api.github.com', 'clashgram.org', 'lrclib.net', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
+const API_BYPASS = ['api.github.com', 'clashgram.org', 'lrclib.net', 'api-lyrics.simpmusic.org', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'api.fontshare.com'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -5823,7 +6273,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE && k !== FONT_CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -5847,17 +6297,38 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // Stale-while-revalidate for custom Google Fonts & Fontshare assets (CORS + opaque)
+  if (FONT_HOSTS.some((host) => url.hostname.includes(host))) {
+    e.respondWith(
+      caches.open(FONT_CACHE).then((cache) =>
+        cache.match(e.request).then((cached) => {
+          const networkFetch = fetch(e.request).then((resp) => {
+            if (resp && (resp.status === 200 || resp.type === 'opaque')) {
+              cache.put(e.request, resp.clone());
+            }
+            return resp;
+          }).catch(() => cached);
+          return cached || networkFetch;
+        })
+      )
+    );
+    return;
+  }
+
   const isHtmlNav = e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
   if (isHtmlNav) {
-    // Network-first for HTML so GitHub Pages updates appear immediately, with offline cache fallback
+    // Network-first for HTML with ignoreSearch offline fallback
     e.respondWith(
       fetch(e.request).then((resp) => {
         if (resp && resp.status === 200) {
           const copy = resp.clone();
-          caches.open(CACHE).then((cache) => cache.put(e.request, copy));
+          caches.open(CACHE).then((cache) => cache.put(new URL('./index.html', self.registration.scope).href, copy));
         }
         return resp;
-      }).catch(() => caches.match(e.request).then((c) => c || caches.match(new URL('./index.html', self.registration.scope).href)))
+      }).catch(() =>
+        caches.match(e.request, { ignoreSearch: true })
+          .then((c) => c || caches.match(new URL('./index.html', self.registration.scope).href, { ignoreSearch: true }))
+      )
     );
     return;
   }
@@ -5883,9 +6354,10 @@ self.addEventListener('fetch', (e) => {
           showToast('Downloaded sw.js.');
         } else if (which === 'version') {
           const verObj = {
+            app: 'win11-media-player-pwa',
             version: APP_VERSION,
             cache: CACHE_NAME,
-            notes: 'Media Player PWA release with 4-color Lissajous backdrop, Multi-Provider Lyrics Studio, Metadata Fixer, and GitHub live auto-updater.'
+            notes: 'Media Player PWA v1.3.0 with FNV-1a IDs, native FLAC/M4A tags, delegated 1,000-row UI, offline font caching, and WebGL context recovery.'
           };
           const a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob([JSON.stringify(verObj, null, 2)], { type: 'application/json' }));
@@ -6013,6 +6485,9 @@ self.addEventListener('fetch', (e) => {
       }
 
       async function applyLiveAppUpdate(targetVersion) {
+        const cleanReload = () => {
+          window.location.replace(window.location.origin + window.location.pathname);
+        };
         try {
           try { sessionStorage.setItem('wmp_last_auto_update', targetVersion || 'latest'); } catch (_) {}
           if ('caches' in window) {
@@ -6021,33 +6496,45 @@ self.addEventListener('fetch', (e) => {
           }
           if (swRegistration) {
             await swRegistration.update().catch(() => {});
-            if (swRegistration.waiting) {
-              swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+            if (swRegistration.waiting && 'serviceWorker' in navigator) {
+              await new Promise((resolve) => {
+                let done = false;
+                const finish = () => { if (!done) { done = true; resolve(); } };
+                navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
+                setTimeout(finish, 1500);
+                swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+              });
             }
           }
         } catch (_) {}
-        const url = new URL(window.location.href);
-        url.searchParams.set('v', (targetVersion || Date.now()).toString());
-        window.location.replace(url.toString());
+        cleanReload();
+      }
+
+      function isMatchingAppVersionPayload(data) {
+        if (!data || !data.version) return false;
+        if (data.app === 'win11-media-player-pwa') return true;
+        if (typeof data.cache === 'string' && data.cache.startsWith('wmp-pwa-')) return true;
+        return false;
       }
 
       async function fetchLiveHostedVersion() {
         if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
           return null;
         }
-        try {
-          const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.version) return data.version;
-          }
-        } catch (_) {}
+        // Check live index.html first so a stale or foreign version.json can never trigger false updates
         try {
           const res = await fetch(`./index.html?t=${Date.now()}`, { cache: 'no-store' });
           if (res.ok) {
             const txt = await res.text();
             const m = txt.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
             if (m) return m[1];
+          }
+        } catch (_) {}
+        try {
+          const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (isMatchingAppVersionPayload(data)) return data.version;
           }
         } catch (_) {}
         return null;
@@ -6065,7 +6552,7 @@ self.addEventListener('fetch', (e) => {
           );
           if (res.ok) {
             const data = await res.json();
-            if (data && data.version) return data.version;
+            if (isMatchingAppVersionPayload(data)) return data.version;
           }
         } catch (_) {}
         return null;
@@ -6107,7 +6594,7 @@ self.addEventListener('fetch', (e) => {
             badge.textContent = `${APP_VERSION} → ${hostedVer}`;
             badge.setAttribute('data-update', 'available');
           }
-          if (bannerMsg) bannerMsg.textContent = `New version ${hostedVer} is live on GitHub Pages (current: ${APP_VERSION}).`;
+          if (bannerMsg) bannerMsg.textContent = `New version ${hostedVer} is ready (current: ${APP_VERSION}).`;
           if (banner) banner.classList.add('visible');
 
           let alreadyAutoUpdated = null;
@@ -6119,15 +6606,18 @@ self.addEventListener('fetch', (e) => {
           return true;
         }
 
-        // 2. Check GitHub repo's latest version.json (detects pushed update while Pages is deploying)
+        // Hide top banner whenever no live update is actually ready
+        if (banner) banner.classList.remove('visible');
+
+        // 2. Quietly check matching repo version.json (never pop a top banner for deploying state)
         const repoVer = await fetchGitHubLatestRepoVersion();
         if (repoVer && compareVersions(repoVer, APP_VERSION) > 0) {
           if (badge) {
-            badge.textContent = `${APP_VERSION} (building ${repoVer})`;
+            badge.textContent = APP_VERSION;
             badge.setAttribute('data-update', 'deploying');
+            badge.title = `Update ${repoVer} is building on GitHub Pages — click to re-check`;
           }
-          if (bannerMsg) bannerMsg.textContent = `Detected ${repoVer} pushed to GitHub — waiting for GitHub Pages to finish deploying…`;
-          if (banner) banner.classList.add('visible');
+          if (manual) showToast(`Update ${repoVer} is building on GitHub Pages — will auto-update once live.`);
           startPostDeployVersionPoll();
           return false;
         }
@@ -6135,6 +6625,7 @@ self.addEventListener('fetch', (e) => {
         if (badge) {
           badge.textContent = APP_VERSION;
           badge.setAttribute('data-update', 'current');
+          badge.title = 'Current app version — click to check GitHub for updates';
         }
         if (manual) showToast(`You're on the latest version (${APP_VERSION}).`);
         return false;
@@ -6189,6 +6680,8 @@ self.addEventListener('fetch', (e) => {
           if (typeof savedPlayback.lyricFontSize === 'number') state.lyricFontSize = savedPlayback.lyricFontSize;
           if (typeof savedPlayback.glowStrength === 'number') state.glowStrength = savedPlayback.glowStrength;
           if (typeof savedPlayback.lightweightMode === 'boolean') state.lightweightMode = savedPlayback.lightweightMode;
+          if (savedPlayback.bgQuality) state.bgQuality = savedPlayback.bgQuality;
+          else if (state.lightweightMode) state.bgQuality = 'static';
           if (savedPlayback.npTheme) state.npTheme = savedPlayback.npTheme;
           if (savedPlayback.npMotion) state.npMotion = savedPlayback.npMotion;
           if (savedPlayback.npHighlight) state.npHighlight = savedPlayback.npHighlight;
@@ -6312,7 +6805,6 @@ self.addEventListener('fetch', (e) => {
         appShellEl.addEventListener('touchstart', () => { if (state.isImmersiveFullscreen) resetIdleTimer(); }, { passive: true });
         appShellEl.addEventListener('keydown', () => { if (state.isImmersiveFullscreen) resetIdleTimer(); }, { passive: true });
 
-        ['playerBar', 'nowPlayingOverlay'].forEach(() => {});
         const lockEls = [document.getElementById('playerBar'), document.querySelector('.np-topbar')].filter(Boolean);
         lockEls.forEach(el => {
           el.addEventListener('mouseenter', () => { isHoveringControls = true; if (state.isImmersiveFullscreen) resetIdleTimer(); });
@@ -6356,14 +6848,21 @@ self.addEventListener('fetch', (e) => {
           e.currentTarget.textContent = state.npTheme === 'apple' ? 'Apple Music' : 'Spotify Card';
           e.currentTarget.className = `np-pill-btn ${state.npTheme === 'apple' ? 'apple-active' : 'spotify-active'}`;
           cachedLyricsLayout = null;
+          AmbientWebGL._staticDirty = true;
+          AmbientWebGL.render(0.016, true);
           persistPlaybackProgress(true);
         });
-        document.getElementById('btnNpMotion').addEventListener('click', (e) => {
+        const btnMotion = document.getElementById('btnNpMotion');
+        btnMotion.textContent = state.npMotion === 'scroll' ? 'Smooth Scroll' : 'Stanza Cards';
+        btnMotion.addEventListener('click', (e) => {
           state.npMotion = state.npMotion === 'scroll' ? 'cards' : 'scroll';
           e.currentTarget.textContent = state.npMotion === 'scroll' ? 'Smooth Scroll' : 'Stanza Cards';
           persistPlaybackProgress(true);
         });
-        document.getElementById('btnNpHighlight').addEventListener('click', (e) => {
+        const btnHighlight = document.getElementById('btnNpHighlight');
+        btnHighlight.textContent = state.npHighlight === 'word' ? 'Word-by-Word' : 'Line-by-Line';
+        btnHighlight.classList.toggle('active', state.npHighlight === 'word');
+        btnHighlight.addEventListener('click', (e) => {
           state.npHighlight = state.npHighlight === 'word' ? 'line' : 'word';
           e.currentTarget.textContent = state.npHighlight === 'word' ? 'Word-by-Word' : 'Line-by-Line';
           e.currentTarget.classList.toggle('active', state.npHighlight === 'word');
@@ -6372,9 +6871,10 @@ self.addEventListener('fetch', (e) => {
         document.getElementById('btnNpAutoWordSync').addEventListener('click', runAcousticWordSync);
         document.getElementById('btnNpUndoWordSync').addEventListener('click', async () => {
           const t = getCurrentTrack();
-          if (!t || !state.preAutoSyncLrc) return;
+          if (!t || !state.preAutoSyncLrc || state.preAutoSyncTrackId !== t.id) return;
           await saveLyricsForTrack(t, { syncedLyrics: state.preAutoSyncLrc, plainLyrics: '', instrumental: false, source: 'Reverted' });
           state.preAutoSyncLrc = null;
+          state.preAutoSyncTrackId = null;
           document.getElementById('btnNpUndoWordSync').style.display = 'none';
           showToast('Reverted to previous lyrics.');
         });
@@ -6464,13 +6964,26 @@ self.addEventListener('fetch', (e) => {
           document.fonts.addEventListener?.('loadingdone', () => { cachedLyricsLayout = null; });
         }
 
-        const chkLight = document.getElementById('npCheckLightweight');
-        chkLight.checked = state.lightweightMode;
-        document.getElementById('nowPlayingOverlay').classList.toggle('lightweight', state.lightweightMode);
-        chkLight.addEventListener('change', (e) => {
-          state.lightweightMode = e.target.checked;
-          document.getElementById('nowPlayingOverlay').classList.toggle('lightweight', state.lightweightMode);
-          persistPlaybackProgress(true);
+        function syncBgQualityUI() {
+          const labels = { smooth: 'Smooth (30 FPS)', eco: 'Eco (20 FPS)', static: 'Static (0% GPU)' };
+          const valEl = document.getElementById('npValBgQuality');
+          if (valEl) valEl.textContent = labels[state.bgQuality] || labels.smooth;
+          document.querySelectorAll('#npBgQualityGroup .bg-quality-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.bgq === state.bgQuality);
+          });
+          state.lightweightMode = state.bgQuality === 'static';
+        }
+        window.syncBgQualityUI = syncBgQualityUI;
+        syncBgQualityUI();
+        document.querySelectorAll('#npBgQualityGroup .bg-quality-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.bgQuality = btn.dataset.bgq || 'smooth';
+            AmbientWebGL._autoDowngraded = false;
+            AmbientWebGL.applyResolution();
+            syncBgQualityUI();
+            AmbientWebGL.render(0.016, true);
+            persistPlaybackProgress(true);
+          });
         });
 
         document.querySelectorAll('[data-npoff]').forEach(b => {
@@ -6498,27 +7011,30 @@ self.addEventListener('fetch', (e) => {
             resetIdleTimer();
             return;
           }
-          if (!cachedLyricsLayout || !parsedActiveLyrics.length) return;
+          if (!state.visibleHitboxes || !state.visibleHitboxes.length) return;
           const rect = lCanvas.getBoundingClientRect();
           const dpr = Math.min(2, window.devicePixelRatio || 1);
-          const clickY = (e.clientY - rect.top) * dpr + state.scrollY;
-          const hit = cachedLyricsLayout.laidOut.find(it => clickY >= it.y && clickY <= it.y + it.height + 16 * dpr);
+          const clickY = (e.clientY - rect.top) * dpr;
+          const hit = state.visibleHitboxes.find(b => clickY >= b.topY && clickY <= b.bottomY);
           if (hit) {
             const rec = getLyricsRecord(getCurrentTrack());
             userScrollingLyrics = false;
             jumpBtn.classList.remove('visible');
-            AudioEngine.seek(Math.max(0, hit.line.start - (rec ? (rec.offset || 0) : 0)));
+            AudioEngine.seek(Math.max(0, hit.time - (rec ? (rec.offset || 0) : 0)));
             if (!state.isPlaying) AudioEngine.play();
           }
         });
         lCanvas.addEventListener('wheel', (e) => {
-          if (!parsedActiveLyrics.length || state.npMotion !== 'scroll') return;
+          const isPlain = state.npLyricsMode === 'plain' && state.plainLyricsLines.length > 0;
+          if (!isPlain && (!parsedActiveLyrics.length || state.npMotion !== 'scroll')) return;
           const dpr = Math.min(2, window.devicePixelRatio || 1);
-          userScrollingLyrics = true;
           state.targetScrollY = Math.max(0, state.targetScrollY + e.deltaY * dpr);
-          jumpBtn.classList.add('visible');
-          clearTimeout(userScrollTimer);
-          userScrollTimer = setTimeout(() => { userScrollingLyrics = false; jumpBtn.classList.remove('visible'); }, 4000);
+          if (!isPlain) {
+            userScrollingLyrics = true;
+            jumpBtn.classList.add('visible');
+            clearTimeout(userScrollTimer);
+            userScrollTimer = setTimeout(() => { userScrollingLyrics = false; jumpBtn.classList.remove('visible'); }, 4000);
+          }
         }, { passive: true });
         jumpBtn.addEventListener('click', () => {
           userScrollingLyrics = false;

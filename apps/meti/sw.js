@@ -1,6 +1,8 @@
-const CACHE = 'wmp-pwa-v1.2.0';
+const CACHE = 'wmp-pwa-v1.4.1';
+const FONT_CACHE = 'wmp-pwa-fonts-v1';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const API_BYPASS = ['api.github.com', 'clashgram.org', 'lrclib.net', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
+const API_BYPASS = ['api.github.com', 'clashgram.org', 'lrclib.net', 'api-lyrics.simpmusic.org', 'lyrics.simpmusic.org', 'karalyr.com', 'itunes.apple.com', 'api.deezer.com', 'musicbrainz.org'];
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'api.fontshare.com'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -14,7 +16,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE && k !== FONT_CACHE).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -38,17 +40,38 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // Stale-while-revalidate for custom Google Fonts & Fontshare assets (CORS + opaque)
+  if (FONT_HOSTS.some((host) => url.hostname.includes(host))) {
+    e.respondWith(
+      caches.open(FONT_CACHE).then((cache) =>
+        cache.match(e.request).then((cached) => {
+          const networkFetch = fetch(e.request).then((resp) => {
+            if (resp && (resp.status === 200 || resp.type === 'opaque')) {
+              cache.put(e.request, resp.clone());
+            }
+            return resp;
+          }).catch(() => cached);
+          return cached || networkFetch;
+        })
+      )
+    );
+    return;
+  }
+
   const isHtmlNav = e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
   if (isHtmlNav) {
-    // Network-first for HTML so GitHub Pages updates appear immediately, with offline cache fallback
+    // Network-first for HTML with ignoreSearch offline fallback
     e.respondWith(
       fetch(e.request).then((resp) => {
         if (resp && resp.status === 200) {
           const copy = resp.clone();
-          caches.open(CACHE).then((cache) => cache.put(e.request, copy));
+          caches.open(CACHE).then((cache) => cache.put(new URL('./index.html', self.registration.scope).href, copy));
         }
         return resp;
-      }).catch(() => caches.match(e.request).then((c) => c || caches.match(new URL('./index.html', self.registration.scope).href)))
+      }).catch(() =>
+        caches.match(e.request, { ignoreSearch: true })
+          .then((c) => c || caches.match(new URL('./index.html', self.registration.scope).href, { ignoreSearch: true }))
+      )
     );
     return;
   }

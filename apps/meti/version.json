@@ -1,5 +1,6 @@
 {
-  "version": "v1.2.0",
-  "cache": "wmp-pwa-v1.2.0",
-  "notes": "Upgraded Apple Music WebGL 4-layer swirl shader with 600ms crossfade & 85th-percentile directional scrim, live 6-font picker (Satoshi/Figtree/Plus Jakarta Sans/Geist/Switzer/Fraunces), Wrap Leading + Line Gap + Word Spacing + auto Stanza Gap, zero-flicker ResizeObserver, and two-tier Esc fullscreen."
+  "app": "win11-media-player-pwa",
+  "version": "v1.4.1",
+  "cache": "wmp-pwa-v1.4.1",
+  "notes": "v1.4.1 hotfix: verify app identity in version.json, prioritize live index.html version, and remove intrusive GitHub deploying banner."
 }
