@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MetaForge — Universal File Metadata Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .drop-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideIn 0.2s ease-out forwards; }
+  </style>
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Metaforge">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">MetaForge</h1>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">Client-side Universal Metadata Editor &bull; 100% Local</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="relative" id="sampleDropdownWrap">
+          <button id="sampleMenuBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+            <span class="hidden sm:inline">Load Sample</span>
+            <span class="sm:hidden">Samples</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i>
+          </button>
+          <div id="sampleMenu" class="hidden absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-40">
+            <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Try instantly in browser</div>
+            <button type="button" data-sample="zip" class="sample-item w-full text-left px-3 py-2 text-sm hover:bg-indigo-50 flex items-center gap-2.5 transition">
+              <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="folder-archive" class="w-4 h-4"></i></span>
+              <div>
+                <div class="font-medium text-slate-800">project_bundle.zip</div>
+                <div class="text-xs text-slate-500">Subfolders + JPEG, PNG, TXT</div>
+              </div>
+            </button>
+            <button type="button" data-sample="jpg" class="sample-item w-full text-left px-3 py-2 text-sm hover:bg-indigo-50 flex items-center gap-2.5 transition">
+              <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="image" class="w-4 h-4"></i></span>
+              <div>
+                <div class="font-medium text-slate-800">vacation_photo.jpg</div>
+                <div class="text-xs text-slate-500">EXIF date, camera &amp; GPS</div>
+              </div>
+            </button>
+            <button type="button" data-sample="pdf" class="sample-item w-full text-left px-3 py-2 text-sm hover:bg-indigo-50 flex items-center gap-2.5 transition">
+              <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+              <div>
+                <div class="font-medium text-slate-800">quarterly_report.pdf</div>
+                <div class="text-xs text-slate-500">PDF Info &amp; timestamps</div>
+              </div>
+            </button>
+            <button type="button" data-sample="docx" class="sample-item w-full text-left px-3 py-2 text-sm hover:bg-indigo-50 flex items-center gap-2.5 transition">
+              <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0"><i data-lucide="file-type" class="w-4 h-4"></i></span>
+              <div>
+                <div class="font-medium text-slate-800">meeting_notes.docx</div>
+                <div class="text-xs text-slate-500">Office XML properties</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <button id="addFilesTopBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Add Files</span>
+        </button>
+        <input id="fileInput" type="file" multiple class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+
+    <!-- Empty State / Hero Dropzone -->
+    <section id="emptyState" class="flex-1 flex flex-col items-center justify-center py-6 sm:py-10">
+      <div id="heroDropzone" class="w-full max-w-3xl bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 sm:p-12 text-center transition cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-5">
+          <i data-lucide="file-cog" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Drop any file to inspect &amp; edit its metadata</h2>
+        <p class="text-sm sm:text-base text-slate-600 max-w-xl mx-auto mb-6">
+          Modify dates, timestamps, GPS location, author, camera info, and archive contents right in your browser. Files never leave your device.
+        </p>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 mb-7">
+          <button id="heroUploadBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">
+            <i data-lucide="folder-open" class="w-4 h-4"></i>
+            Choose Files
+          </button>
+          <button id="heroSampleZipBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition">
+            <i data-lucide="folder-archive" class="w-4 h-4"></i>
+            Try Sample ZIP Archive
+          </button>
+          <button id="heroSampleJpgBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition">
+            <i data-lucide="image" class="w-4 h-4"></i>
+            Try Sample JPEG Photo
+          </button>
+        </div>
+
+        <!-- Supported Formats Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left max-w-2xl mx-auto">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><i data-lucide="image" class="w-3.5 h-3.5 text-emerald-600"></i> Images</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">JPG EXIF &amp; GPS, PNG tIME/tEXt</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-600"></i> Documents</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">PDF, DOCX, XLSX, PPTX</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><i data-lucide="film" class="w-3.5 h-3.5 text-purple-600"></i> Audio &amp; Video</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">MP3 ID3v2, MP4/MOV/M4A</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><i data-lucide="folder-archive" class="w-3.5 h-3.5 text-amber-600"></i> Archives &amp; Any</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">ZIP recursive + OS scripts</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Studio Workspace (Hidden until files are loaded) -->
+    <section id="workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Sidebar: File Queue -->
+      <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-semibold text-slate-800">Loaded Files</h2>
+              <span id="fileCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0</span>
+            </div>
+            <button id="clearAllBtn" type="button" class="text-xs text-slate-400 hover:text-rose-600 font-medium transition">Clear all</button>
+          </div>
+
+          <div id="fileList" class="divide-y divide-slate-100 max-h-[380px] overflow-y-auto custom-scroll"></div>
+
+          <!-- Compact Drop Area -->
+          <div id="miniDropzone" class="p-3 border-t border-slate-100 bg-slate-50/70">
+            <button id="miniAddBtn" type="button" class="w-full py-2 px-3 border border-dashed border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/40 rounded-xl text-xs font-medium text-slate-600 flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              Drop or add more files
+            </button>
+          </div>
+        </div>
+
+        <!-- Batch Actions Card (visible when 2+ files loaded) -->
+        <div id="batchCard" class="hidden bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4">
+          <div class="flex items-center gap-2 mb-1.5">
+            <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-900">Batch Operations</h3>
+          </div>
+          <p class="text-xs text-indigo-800/80 mb-3">Apply the active file's Date &amp; Time or GPS coordinates to all loaded files.</p>
+          <div class="flex flex-col gap-2">
+            <button id="batchApplyDatesBtn" type="button" class="w-full py-2 px-3 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+              Sync Date/Time to All Files
+            </button>
+            <button id="batchExportZipBtn" type="button" class="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Download All Modified (.zip)
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Main Editor Panel -->
+      <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-5">
+
+        <!-- Active File Header Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+              <div id="activeFileIcon" class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <i data-lucide="file" class="w-6 h-6"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 id="activeFileName" class="text-base sm:text-lg font-bold text-slate-900 truncate">filename.ext</h2>
+                  <span id="activeEngineBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">EXIF Engine</span>
+                </div>
+                <div id="activeFileMetaLine" class="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>0 KB</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <button id="stripMetaBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition">
+                <i data-lucide="shield-off" class="w-3.5 h-3.5"></i>
+                Strip Metadata
+              </button>
+              <button id="saveDownloadBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                Apply &amp; Download
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Image Preview Strip -->
+          <div id="imagePreviewWrap" class="hidden mt-4 pt-4 border-t border-slate-100 flex items-center gap-4">
+            <img id="imagePreviewEl" src="" alt="Preview" class="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0" />
+            <div class="text-xs text-slate-600">
+              <div class="font-semibold text-slate-800">Visual Preview Loaded</div>
+              <div id="imageDimensionsText" class="text-slate-500 mt-0.5">Dimensions will appear here</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editor Tabs -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="border-b border-slate-200 px-3 sm:px-5 flex items-center gap-1 overflow-x-auto custom-scroll" role="tablist">
+            <button type="button" data-tab="datetime" class="tab-btn px-3.5 py-3.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap flex items-center gap-1.5">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              Date &amp; Time
+            </button>
+            <button type="button" data-tab="location" class="tab-btn px-3.5 py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              Location / GPS
+            </button>
+            <button type="button" data-tab="details" class="tab-btn px-3.5 py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5">
+              <i data-lucide="tag" class="w-4 h-4"></i>
+              Details &amp; Authorship
+            </button>
+            <button type="button" id="zipTabBtn" data-tab="zip" class="hidden tab-btn px-3.5 py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-amber-700 hover:text-amber-800 whitespace-nowrap flex items-center gap-1.5">
+              <i data-lucide="folder-tree" class="w-4 h-4"></i>
+              ZIP Contents
+              <span id="zipEntryCountPill" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+            </button>
+            <button type="button" data-tab="inspector" class="tab-btn px-3.5 py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5">
+              <i data-lucide="terminal" class="w-4 h-4"></i>
+              Inspector &amp; OS Script
+            </button>
+          </div>
+
+          <!-- Tab Panels -->
+          <div class="p-5 sm:p-6">
+
+            <!-- TAB 1: Date & Time -->
+            <div id="panel-datetime" class="tab-panel space-y-5 animate-in">
+              <!-- ZIP Scope Banner (only visible for ZIP files) -->
+              <div id="zipScopeBanner" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="folder-archive" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="text-sm font-semibold text-amber-950">ZIP Date &amp; Time Scope: <span id="zipScopeLabel" class="underline decoration-amber-400">Ask me when applying</span></div>
+                    <p class="text-xs text-amber-800 mt-0.5">Choose whether your new date &amp; time updates every subfile/subfolder inside the ZIP or only the ZIP file itself.</p>
+                  </div>
+                </div>
+                <button id="openZipScopeModalBtn" type="button" class="shrink-0 px-3 py-1.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition">
+                  Change Scope
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-900">Timestamps</h3>
+                  <p class="text-xs text-slate-500">Edit embedded creation, modification, and capture dates.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-date-preset="now" class="date-preset-btn px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Set to Now</button>
+                  <button type="button" data-date-preset="sync" class="date-preset-btn px-2.5 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition">Sync All to Created</button>
+                  <button type="button" data-date-preset="minus1y" class="date-preset-btn px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">-1 Year</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label for="inputCreatedDate" class="block text-xs font-semibold text-slate-700 mb-1.5">Created / Original Date &amp; Time</label>
+                  <input id="inputCreatedDate" type="datetime-local" step="1" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                  <p class="text-[11px] text-slate-400 mt-1">EXIF Original, PDF/Office Created, MP4 mvhd</p>
+                </div>
+                <div>
+                  <label for="inputModifiedDate" class="block text-xs font-semibold text-slate-700 mb-1.5">Modified Date &amp; Time</label>
+                  <input id="inputModifiedDate" type="datetime-local" step="1" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                  <p class="text-[11px] text-slate-400 mt-1">EXIF DateTime, PNG tIME, ZIP entries, OS mtime</p>
+                </div>
+                <div>
+                  <label for="inputDigitizedDate" class="block text-xs font-semibold text-slate-700 mb-1.5">Digitized / Taken Date &amp; Time</label>
+                  <input id="inputDigitizedDate" type="datetime-local" step="1" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                  <p class="text-[11px] text-slate-400 mt-1">EXIF DateTimeDigitized (for cameras/scanners)</p>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-600 flex items-start gap-2.5">
+                <i data-lucide="info" class="w-4 h-4 text-indigo-500 shrink-0 mt-0.5"></i>
+                <div>
+                  <strong class="text-slate-800">Internal vs. OS Filesystem Timestamps:</strong>
+                  MetaForge directly rewrites internal file metadata (EXIF, PNG, PDF, DOCX/XLSX/PPTX, MP3, MP4/MOV, and ZIP internal entries). Because web browsers assign "now" as the OS download timestamp, check the <strong>Inspector &amp; OS Script</strong> tab for a 1-click PowerShell / macOS / Linux command to match the OS filesystem timestamp too.
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: Location / GPS -->
+            <div id="panel-location" class="tab-panel hidden space-y-5 animate-in">
+              <div id="locationSupportNote" class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-800 flex items-start gap-2.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                <div id="locationSupportText">GPS coordinates are natively written into JPEG EXIF GPS tags.</div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-900">GPS Coordinates</h3>
+                  <p class="text-xs text-slate-500">Enter decimal latitude/longitude or pick a quick preset.</p>
+                </div>
+                <button id="clearGpsBtn" type="button" class="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition inline-flex items-center gap-1.5">
+                  <i data-lucide="map-pin-off" class="w-3.5 h-3.5"></i>
+                  Clear GPS Info
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="inputLat" class="block text-xs font-semibold text-slate-700 mb-1.5">Latitude (-90 to 90)</label>
+                  <input id="inputLat" type="number" step="0.000001" min="-90" max="90" placeholder="e.g. 35.658581" class="w-full px-3 py-2.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputLng" class="block text-xs font-semibold text-slate-700 mb-1.5">Longitude (-180 to 180)</label>
+                  <input id="inputLng" type="number" step="0.000001" min="-180" max="180" placeholder="e.g. 139.745433" class="w-full px-3 py-2.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputAlt" class="block text-xs font-semibold text-slate-700 mb-1.5">Altitude (meters)</label>
+                  <input id="inputAlt" type="number" step="0.1" placeholder="e.g. 42.5" class="w-full px-3 py-2.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+              </div>
+
+              <div>
+                <label for="inputLocationName" class="block text-xs font-semibold text-slate-700 mb-1.5">Location Label / City (stored in text tags where supported)</label>
+                <input id="inputLocationName" type="text" placeholder="e.g. Tokyo, Japan" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+              </div>
+
+              <!-- Quick Location Presets -->
+              <div>
+                <div class="text-xs font-semibold text-slate-600 mb-2">Quick Location Presets</div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-lat="35.658581" data-lng="139.745433" data-alt="40" data-name="Tokyo, Japan" class="loc-preset-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg transition">Tokyo</button>
+                  <button type="button" data-lat="40.712776" data-lng="-74.005974" data-alt="10" data-name="New York, USA" class="loc-preset-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg transition">New York</button>
+                  <button type="button" data-lat="51.507351" data-lng="-0.127758" data-alt="11" data-name="London, UK" class="loc-preset-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg transition">London</button>
+                  <button type="button" data-lat="48.856614" data-lng="2.352222" data-alt="35" data-name="Paris, France" class="loc-preset-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg transition">Paris</button>
+                  <button type="button" data-lat="25.594095" data-lng="85.137565" data-alt="53" data-name="Patna, India" class="loc-preset-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg transition">Patna</button>
+                  <button type="button" data-lat="-33.868820" data-lng="151.209296" data-alt="19" data-name="Sydney, Australia" class="loc-preset-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg transition">Sydney</button>
+                </div>
+              </div>
+
+              <!-- DMS Readout -->
+              <div id="dmsReadout" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-600">
+                EXIF DMS Format: Not set
+              </div>
+            </div>
+
+            <!-- TAB 3: Details & Authorship -->
+            <div id="panel-details" class="tab-panel hidden space-y-5 animate-in">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="inputTitle" class="block text-xs font-semibold text-slate-700 mb-1.5">Title / Description</label>
+                  <input id="inputTitle" type="text" placeholder="Document title, photo description, or song title" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputAuthor" class="block text-xs font-semibold text-slate-700 mb-1.5">Author / Artist</label>
+                  <input id="inputAuthor" type="text" placeholder="Creator name or artist" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputSubject" class="block text-xs font-semibold text-slate-700 mb-1.5">Subject / Album</label>
+                  <input id="inputSubject" type="text" placeholder="PDF/Office subject or MP3 album" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputKeywords" class="block text-xs font-semibold text-slate-700 mb-1.5">Keywords / Genre</label>
+                  <input id="inputKeywords" type="text" placeholder="Comma-separated tags or music genre" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputSoftware" class="block text-xs font-semibold text-slate-700 mb-1.5">Software / Creator App</label>
+                  <input id="inputSoftware" type="text" placeholder="e.g. Adobe Photoshop, MetaForge" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputCopyright" class="block text-xs font-semibold text-slate-700 mb-1.5">Copyright / License</label>
+                  <input id="inputCopyright" type="text" placeholder="e.g. © 2026 Jane Doe" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputCameraMake" class="block text-xs font-semibold text-slate-700 mb-1.5">Camera Make (Images)</label>
+                  <input id="inputCameraMake" type="text" placeholder="e.g. Sony, Apple, Canon" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+                <div>
+                  <label for="inputCameraModel" class="block text-xs font-semibold text-slate-700 mb-1.5">Camera Model (Images)</label>
+                  <input id="inputCameraModel" type="text" placeholder="e.g. Alpha 7 IV, iPhone 16 Pro" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                </div>
+              </div>
+              <div>
+                <label for="inputComment" class="block text-xs font-semibold text-slate-700 mb-1.5">Comment / Notes (also written as ZIP archive comment)</label>
+                <textarea id="inputComment" rows="2" placeholder="Optional notes or archive comment..." class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"></textarea>
+              </div>
+            </div>
+
+            <!-- TAB 4: ZIP Contents Explorer -->
+            <div id="panel-zip" class="tab-panel hidden space-y-4 animate-in">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-900">ZIP Archive Contents</h3>
+                  <p class="text-xs text-slate-500">Select which subfiles and subfolders receive your new date &amp; time.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="zipSelectAllBtn" type="button" class="px-2.5 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Select All</button>
+                  <button id="zipSelectNoneBtn" type="button" class="px-2.5 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Select None (ZIP Only)</button>
+                </div>
+              </div>
+
+              <label class="flex items-center gap-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80 cursor-pointer">
+                <input id="zipDeepMetadataToggle" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-xs text-indigo-950">
+                  <strong>Deep-rewrite internal metadata</strong> inside selected nested files (JPEG EXIF, PNG, PDF, DOCX/XLSX/PPTX, MP3, MP4) in addition to ZIP entry timestamps.
+                </span>
+              </label>
+
+              <div id="zipTreeContainer" class="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-80 overflow-y-auto custom-scroll bg-white"></div>
+            </div>
+
+            <!-- TAB 5: Inspector & OS Script -->
+            <div id="panel-inspector" class="tab-panel hidden space-y-5 animate-in">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900 mb-2">Parsed Metadata Inspector</h3>
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+                      <tr>
+                        <th class="px-3.5 py-2.5 font-semibold w-1/3">Property</th>
+                        <th class="px-3.5 py-2.5 font-semibold">Value</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rawInspectorBody" class="divide-y divide-slate-100 font-mono text-slate-700"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-semibold text-slate-900">OS Filesystem Timestamp Command</h3>
+                    <p class="text-xs text-slate-500">Run this locally after downloading to also update the OS-level Created &amp; Modified dates on any file type.</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">macOS / Linux (Bash)</span>
+                      <button type="button" data-copy-target="unixCmdPre" class="copy-cmd-btn px-2 py-1 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md transition">Copy</button>
+                    </div>
+                    <pre id="unixCmdPre" class="text-xs font-mono text-emerald-300 whitespace-pre-wrap break-all"></pre>
+                  </div>
+                  <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Windows (PowerShell)</span>
+                      <button type="button" data-copy-target="winCmdPre" class="copy-cmd-btn px-2 py-1 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md transition">Copy</button>
+                    </div>
+                    <pre id="winCmdPre" class="text-xs font-mono text-sky-300 whitespace-pre-wrap break-all"></pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ZIP Recursive vs ZIP-Only Scope Modal -->
+  <div id="zipScopeModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-in">
+      <div class="p-5 border-b border-slate-100 flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="folder-archive" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-base font-bold text-slate-900">ZIP Archive Date &amp; Time Scope</h3>
+          <p id="zipModalSubtitle" class="text-xs text-slate-500 mt-0.5">You modified the date &amp; time on a ZIP archive. How should it be applied?</p>
+        </div>
+        <button id="closeZipModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3">
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/40 cursor-pointer hover:border-indigo-400 transition">
+          <input type="radio" name="zipScopeRadio" value="recursive" checked class="mt-1 text-indigo-600 focus:ring-indigo-500" />
+          <div>
+            <div class="text-sm font-semibold text-slate-900">Change for EVERY subfile &amp; subfolder (Recursive)</div>
+            <p class="text-xs text-slate-600 mt-0.5">Updates the timestamp on all <span id="zipModalCountText" class="font-semibold">0 items</span> inside the ZIP, and deep-rewrites embedded metadata (EXIF, PDF, DOCX, PNG, etc.) for supported subfiles.</p>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-300 transition">
+          <input type="radio" name="zipScopeRadio" value="zip_only" class="mt-1 text-indigo-600 focus:ring-indigo-500" />
+          <div>
+            <div class="text-sm font-semibold text-slate-900">Change ONLY for the ZIP archive itself</div>
+            <p class="text-xs text-slate-600 mt-0.5">Preserves every internal subfile and subfolder's original timestamp untouched. Updates only the outer ZIP metadata &amp; OS timestamp script.</p>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-300 transition">
+          <input type="radio" name="zipScopeRadio" value="custom" class="mt-1 text-indigo-600 focus:ring-indigo-500" />
+          <div>
+            <div class="text-sm font-semibold text-slate-900">Let me pick specific subfiles &amp; subfolders</div>
+            <p class="text-xs text-slate-600 mt-0.5">Opens the ZIP Contents tree so you can check exactly which items to update.</p>
+          </div>
+        </label>
+      </div>
+
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <button id="cancelZipModalBtn" type="button" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+        <button id="confirmZipModalBtn" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">Confirm Choice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // MetaForge Core State & Utilities
+    // =========================================================================
+    const state = {
+      files: [], // Array of FileRecord objects
+      activeId: null,
+      activeTab: 'datetime',
+      pendingZipAction: null, // 'export' | 'dateChange' | null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function uid() {
+      return 'f_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function toDateTimeLocal(date) {
+      if (!date || isNaN(date.getTime())) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    }
+
+    function fromDateTimeLocal(str) {
+      if (!str) return null;
+      const d = new Date(str);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function toExifDateString(date) {
+      if (!date || isNaN(date.getTime())) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}:${pad(date.getMonth() + 1)}:${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    }
+
+    function parseExifDateString(str) {
+      if (!str || typeof str !== 'string') return null;
+      const m = str.match(/^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+      if (!m) return null;
+      const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = $('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-slate-900 text-white',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center justify-between gap-3 animate-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    function getExt(filename) {
+      const idx = filename.lastIndexOf('.');
+      return idx >= 0 ? filename.slice(idx + 1).toLowerCase() : '';
+    }
+
+    function detectEngine(filename) {
+      const ext = getExt(filename);
+      if (['jpg', 'jpeg'].includes(ext)) return { id: 'jpeg', label: 'JPEG EXIF Engine', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'image' };
+      if (ext === 'png') return { id: 'png', label: 'PNG Chunk Engine', badge: 'bg-teal-50 text-teal-700 border-teal-200', icon: 'image' };
+      if (ext === 'pdf') return { id: 'pdf', label: 'PDF Info Engine', badge: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'file-text' };
+      if (['docx', 'xlsx', 'pptx'].includes(ext)) return { id: 'office', label: 'Office XML Engine', badge: 'bg-blue-50 text-blue-700 border-blue-200', icon: 'file-type' };
+      if (ext === 'mp3') return { id: 'mp3', label: 'MP3 ID3v2 Engine', badge: 'bg-purple-50 text-purple-700 border-purple-200', icon: 'music' };
+      if (['mp4', 'mov', 'm4a', 'm4v'].includes(ext)) return { id: 'mp4', label: 'MP4/MOV Atom Engine', badge: 'bg-violet-50 text-violet-700 border-violet-200', icon: 'film' };
+      if (ext === 'zip') return { id: 'zip', label: 'ZIP Archive Engine', badge: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'folder-archive' };
+      return { id: 'generic', label: 'Universal + OS Script', badge: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'file' };
+    }
+
+    // =========================================================================
+    // GPS DMS Helpers
+    // =========================================================================
+    function degToDmsRational(deg) {
+      const abs = Math.abs(deg);
+      const d = Math.floor(abs);
+      const minFloat = (abs - d) * 60;
+      const m = Math.floor(minFloat);
+      const s = Math.round((minFloat - m) * 60 * 10000);
+      return [[d, 1], [m, 1], [s, 10000]];
+    }
+
+    function dmsRationalToDeg(dms, ref) {
+      if (!Array.isArray(dms) || dms.length < 3) return null;
+      const d = dms[0][0] / (dms[0][1] || 1);
+      const m = dms[1][0] / (dms[1][1] || 1);
+      const s = dms[2][0] / (dms[2][1] || 1);
+      let val = d + m / 60 + s / 3600;
+      if (ref === 'S' || ref === 'W') val = -val;
+      return Number(val.toFixed(6));
+    }
+
+    function formatDmsPreview(lat, lng, alt) {
+      if (lat === '' || lat === null || isNaN(lat) || lng === '' || lng === null || isNaN(lng)) {
+        return 'EXIF DMS Format: Not set';
+      }
+      const fmt = (v, pos, neg) => {
+        const ref = v >= 0 ? pos : neg;
+        const abs = Math.abs(v);
+        const d = Math.floor(abs);
+        const mf = (abs - d) * 60;
+        const m = Math.floor(mf);
+        const s = ((mf - m) * 60).toFixed(2);
+        return `${d}° ${m}' ${s}" ${ref}`;
+      };
+      const altStr = (alt !== '' && alt !== null && !isNaN(alt)) ? ` | Alt: ${Number(alt).toFixed(1)}m` : '';
+      return `EXIF DMS Format: ${fmt(Number(lat), 'N', 'S')}, ${fmt(Number(lng), 'E', 'W')}${altStr}`;
+    }
+
+    // =========================================================================
+    // Binary Helpers (CRC32 for PNG, ArrayBuffer <-> DataURL)
+    // =========================================================================
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      }
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    function arrayBufferToBinaryString(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return bin;
+    }
+
+    function binaryStringToUint8Array(bin) {
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i) & 0xff;
+      return arr;
+    }
+
+    // =========================================================================
+    // FORMAT ENGINES: READ & WRITE
+    // =========================================================================
+
+    // --- 1. JPEG (piexifjs) ---
+    function readJpegMeta(buffer, fallbackDate) {
+      const meta = defaultMeta(fallbackDate);
+      const raw = {};
+      try {
+        const bin = arrayBufferToBinaryString(buffer);
+        const exif = piexif.load(bin);
+        const zeroth = exif['0th'] || {};
+        const exifIfd = exif['Exif'] || {};
+        const gps = exif['GPS'] || {};
+
+        if (zeroth[piexif.ImageIFD.Make]) meta.cameraMake = String(zeroth[piexif.ImageIFD.Make]);
+        if (zeroth[piexif.ImageIFD.Model]) meta.cameraModel = String(zeroth[piexif.ImageIFD.Model]);
+        if (zeroth[piexif.ImageIFD.Software]) meta.software = String(zeroth[piexif.ImageIFD.Software]);
+        if (zeroth[piexif.ImageIFD.Artist]) meta.author = String(zeroth[piexif.ImageIFD.Artist]);
+        if (zeroth[piexif.ImageIFD.Copyright]) meta.copyright = String(zeroth[piexif.ImageIFD.Copyright]);
+        if (zeroth[piexif.ImageIFD.ImageDescription]) meta.title = String(zeroth[piexif.ImageIFD.ImageDescription]);
+
+        const dtMod = parseExifDateString(zeroth[piexif.ImageIFD.DateTime]);
+        const dtOrig = parseExifDateString(exifIfd[piexif.ExifIFD.DateTimeOriginal]);
+        const dtDig = parseExifDateString(exifIfd[piexif.ExifIFD.DateTimeDigitized]);
+        if (dtOrig) meta.createdDate = toDateTimeLocal(dtOrig);
+        if (dtMod) meta.modifiedDate = toDateTimeLocal(dtMod);
+        if (dtDig) meta.digitizedDate = toDateTimeLocal(dtDig);
+
+        if (gps[piexif.GPSIFD.GPSLatitude] && gps[piexif.GPSIFD.GPSLongitude]) {
+          meta.lat = dmsRationalToDeg(gps[piexif.GPSIFD.GPSLatitude], gps[piexif.GPSIFD.GPSLatitudeRef] || 'N');
+          meta.lng = dmsRationalToDeg(gps[piexif.GPSIFD.GPSLongitude], gps[piexif.GPSIFD.GPSLongitudeRef] || 'E');
+        }
+        if (gps[piexif.GPSIFD.GPSAltitude]) {
+          const altR = gps[piexif.GPSIFD.GPSAltitude];
+          let alt = altR[0] / (altR[1] || 1);
+          if (gps[piexif.GPSIFD.GPSAltitudeRef] === 1) alt = -alt;
+          meta.alt = Number(alt.toFixed(1));
+        }
+
+        Object.assign(raw, {
+          'EXIF.DateTimeOriginal': exifIfd[piexif.ExifIFD.DateTimeOriginal] || '(none)',
+          'EXIF.DateTime': zeroth[piexif.ImageIFD.DateTime] || '(none)',
+          'EXIF.Make': meta.cameraMake || '(none)',
+          'EXIF.Model': meta.cameraModel || '(none)',
+          'EXIF.Artist': meta.author || '(none)',
+          'EXIF.GPS': (meta.lat !== '' && meta.lng !== '') ? `${meta.lat}, ${meta.lng}` : '(none)',
+        });
+      } catch (e) {
+        raw['EXIF.Status'] = 'No existing EXIF header (will create on save)';
+      }
+      return { meta, raw };
+    }
+
+    function writeJpegMeta(buffer, meta, strip = false) {
+      const bin = arrayBufferToBinaryString(buffer);
+      if (strip) {
+        try {
+          const stripped = piexif.remove(bin);
+          return binaryStringToUint8Array(stripped);
+        } catch {
+          return new Uint8Array(buffer);
+        }
+      }
+      let exifObj = { '0th': {}, 'Exif': {}, 'GPS': {}, 'Interop': {}, '1st': {}, thumbnail: null };
+      try {
+        exifObj = piexif.load(bin);
+      } catch { /* fresh exif */ }
+
+      const z = exifObj['0th'] || (exifObj['0th'] = {});
+      const ex = exifObj['Exif'] || (exifObj['Exif'] = {});
+      const gps = exifObj['GPS'] || (exifObj['GPS'] = {});
+
+      const setOrDel = (obj, key, val) => {
+        if (val !== undefined && val !== null && String(val).trim() !== '') obj[key] = String(val);
+        else delete obj[key];
+      };
+
+      setOrDel(z, piexif.ImageIFD.Make, meta.cameraMake);
+      setOrDel(z, piexif.ImageIFD.Model, meta.cameraModel);
+      setOrDel(z, piexif.ImageIFD.Software, meta.software);
+      setOrDel(z, piexif.ImageIFD.Artist, meta.author);
+      setOrDel(z, piexif.ImageIFD.Copyright, meta.copyright);
+      setOrDel(z, piexif.ImageIFD.ImageDescription, meta.title);
+
+      const dMod = fromDateTimeLocal(meta.modifiedDate);
+      const dOrig = fromDateTimeLocal(meta.createdDate);
+      const dDig = fromDateTimeLocal(meta.digitizedDate);
+      setOrDel(z, piexif.ImageIFD.DateTime, dMod ? toExifDateString(dMod) : '');
+      setOrDel(ex, piexif.ExifIFD.DateTimeOriginal, dOrig ? toExifDateString(dOrig) : '');
+      setOrDel(ex, piexif.ExifIFD.DateTimeDigitized, dDig ? toExifDateString(dDig) : '');
+
+      if (meta.lat !== '' && meta.lat !== null && !isNaN(Number(meta.lat)) &&
+          meta.lng !== '' && meta.lng !== null && !isNaN(Number(meta.lng))) {
+        const lat = Number(meta.lat);
+        const lng = Number(meta.lng);
+        gps[piexif.GPSIFD.GPSLatitudeRef] = lat >= 0 ? 'N' : 'S';
+        gps[piexif.GPSIFD.GPSLatitude] = degToDmsRational(lat);
+        gps[piexif.GPSIFD.GPSLongitudeRef] = lng >= 0 ? 'E' : 'W';
+        gps[piexif.GPSIFD.GPSLongitude] = degToDmsRational(lng);
+        if (meta.alt !== '' && meta.alt !== null && !isNaN(Number(meta.alt))) {
+          const alt = Number(meta.alt);
+          gps[piexif.GPSIFD.GPSAltitudeRef] = alt < 0 ? 1 : 0;
+          gps[piexif.GPSIFD.GPSAltitude] = [Math.round(Math.abs(alt) * 10), 10];
+        } else {
+          delete gps[piexif.GPSIFD.GPSAltitude];
+          delete gps[piexif.GPSIFD.GPSAltitudeRef];
+        }
+      } else {
+        exifObj['GPS'] = {};
+      }
+
+      const exifBytes = piexif.dump(exifObj);
+      const newBin = piexif.insert(exifBytes, bin);
+      return binaryStringToUint8Array(newBin);
+    }
+
+    // --- 2. PNG (Custom Chunk Parser/Writer: tIME + tEXt) ---
+    function parsePngChunks(uint8) {
+      const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+      for (let i = 0; i < 8; i++) if (uint8[i] !== sig[i]) throw new Error('Invalid PNG');
+      const view = new DataView(uint8.buffer, uint8.byteOffset, uint8.byteLength);
+      const chunks = [];
+      let offset = 8;
+      while (offset + 12 <= uint8.length) {
+        const len = view.getUint32(offset);
+        const type = String.fromCharCode(uint8[offset + 4], uint8[offset + 5], uint8[offset + 6], uint8[offset + 7]);
+        const data = uint8.slice(offset + 8, offset + 8 + len);
+        chunks.push({ type, data });
+        offset += 12 + len;
+        if (type === 'IEND') break;
+      }
+      return chunks;
+    }
+
+    function buildPngChunk(type, data) {
+      const out = new Uint8Array(12 + data.length);
+      const view = new DataView(out.buffer);
+      view.setUint32(0, data.length);
+      for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+      out.set(data, 8);
+      const crc = crc32(out.subarray(4, 8 + data.length));
+      view.setUint32(8 + data.length, crc);
+      return out;
+    }
+
+    function readPngMeta(buffer, fallbackDate) {
+      const meta = defaultMeta(fallbackDate);
+      const raw = {};
+      try {
+        const chunks = parsePngChunks(new Uint8Array(buffer));
+        const decoder = new TextDecoder('latin1');
+        for (const ch of chunks) {
+          if (ch.type === 'tIME' && ch.data.length === 7) {
+            const dv = new DataView(ch.data.buffer, ch.data.byteOffset, 7);
+            const dt = new Date(Date.UTC(dv.getUint16(0), ch.data[2] - 1, ch.data[3], ch.data[4], ch.data[5], ch.data[6]));
+            meta.modifiedDate = toDateTimeLocal(dt);
+            raw['PNG.tIME'] = dt.toISOString();
+          } else if (ch.type === 'tEXt') {
+            const nul = ch.data.indexOf(0);
+            if (nul > 0) {
+              const key = decoder.decode(ch.data.subarray(0, nul));
+              const val = decoder.decode(ch.data.subarray(nul + 1));
+              raw['PNG.tEXt.' + key] = val;
+              if (key === 'Title') meta.title = val;
+              if (key === 'Author') meta.author = val;
+              if (key === 'Description' || key === 'Comment') meta.comment = val;
+              if (key === 'Copyright') meta.copyright = val;
+              if (key === 'Software') meta.software = val;
+              if (key === 'Creation Time') {
+                const d = new Date(val);
+                if (!isNaN(d.getTime())) meta.createdDate = toDateTimeLocal(d);
+              }
+              if (key === 'Location') meta.locationName = val;
+              if (key === 'GPSLatitude') meta.lat = val;
+              if (key === 'GPSLongitude') meta.lng = val;
+            }
+          }
+        }
+      } catch (e) {
+        raw['PNG.Error'] = e.message;
+      }
+      return { meta, raw };
+    }
+
+    function writePngMeta(buffer, meta, strip = false) {
+      const chunks = parsePngChunks(new Uint8Array(buffer));
+      const stripTypes = new Set(['tEXt', 'zTXt', 'iTXt', 'tIME', 'eXIf']);
+      const kept = chunks.filter((c) => !stripTypes.has(c.type));
+      const encoder = new TextEncoder();
+
+      const newChunks = [];
+      if (!strip) {
+        const dMod = fromDateTimeLocal(meta.modifiedDate);
+        if (dMod) {
+          const tData = new Uint8Array(7);
+          const dv = new DataView(tData.buffer);
+          dv.setUint16(0, dMod.getUTCFullYear());
+          tData[2] = dMod.getUTCMonth() + 1;
+          tData[3] = dMod.getUTCDate();
+          tData[4] = dMod.getUTCHours();
+          tData[5] = dMod.getUTCMinutes();
+          tData[6] = dMod.getUTCSeconds();
+          newChunks.push({ type: 'tIME', data: tData });
+        }
+        const addText = (k, v) => {
+          if (!v || !String(v).trim()) return;
+          const kb = encoder.encode(k);
+          const vb = encoder.encode(String(v));
+          const data = new Uint8Array(kb.length + 1 + vb.length);
+          data.set(kb, 0);
+          data[kb.length] = 0;
+          data.set(vb, kb.length + 1);
+          newChunks.push({ type: 'tEXt', data });
+        };
+        addText('Title', meta.title);
+        addText('Author', meta.author);
+        addText('Comment', meta.comment);
+        addText('Copyright', meta.copyright);
+        addText('Software', meta.software);
+        const dCr = fromDateTimeLocal(meta.createdDate);
+        if (dCr) addText('Creation Time', dCr.toUTCString());
+        addText('Location', meta.locationName);
+        if (meta.lat !== '' && meta.lat !== null) addText('GPSLatitude', String(meta.lat));
+        if (meta.lng !== '' && meta.lng !== null) addText('GPSLongitude', String(meta.lng));
+      }
+
+      // Insert after IHDR
+      const finalChunks = [];
+      for (const ch of kept) {
+        finalChunks.push(ch);
+        if (ch.type === 'IHDR') {
+          for (const nc of newChunks) finalChunks.push(nc);
+        }
+      }
+
+      const built = finalChunks.map((c) => buildPngChunk(c.type, c.data));
+      const total = 8 + built.reduce((s, b) => s + b.length, 0);
+      const out = new Uint8Array(total);
+      out.set([137, 80, 78, 71, 13, 10, 26, 10], 0);
+      let pos = 8;
+      for (const b of built) {
+        out.set(b, pos);
+        pos += b.length;
+      }
+      return out;
+    }
+
+    // --- 3. PDF (pdf-lib) ---
+    async function readPdfMeta(buffer, fallbackDate) {
+      const meta = defaultMeta(fallbackDate);
+      const raw = {};
+      try {
+        const pdfDoc = await PDFLib.PDFDocument.load(buffer, { ignoreEncryption: true });
+        meta.title = pdfDoc.getTitle() || '';
+        meta.author = pdfDoc.getAuthor() || '';
+        meta.subject = pdfDoc.getSubject() || '';
+        meta.keywords = pdfDoc.getKeywords() || '';
+        meta.software = pdfDoc.getCreator() || pdfDoc.getProducer() || '';
+        const cDate = pdfDoc.getCreationDate();
+        const mDate = pdfDoc.getModificationDate();
+        if (cDate) meta.createdDate = toDateTimeLocal(cDate);
+        if (mDate) meta.modifiedDate = toDateTimeLocal(mDate);
+
+        Object.assign(raw, {
+          'PDF.Title': meta.title || '(none)',
+          'PDF.Author': meta.author || '(none)',
+          'PDF.Subject': meta.subject || '(none)',
+          'PDF.Keywords': meta.keywords || '(none)',
+          'PDF.Creator': pdfDoc.getCreator() || '(none)',
+          'PDF.Producer': pdfDoc.getProducer() || '(none)',
+          'PDF.CreationDate': cDate ? cDate.toISOString() : '(none)',
+          'PDF.ModDate': mDate ? mDate.toISOString() : '(none)',
+          'PDF.Pages': String(pdfDoc.getPageCount()),
+        });
+      } catch (e) {
+        raw['PDF.Error'] = e.message;
+      }
+      return { meta, raw };
+    }
+
+    async function writePdfMeta(buffer, meta, strip = false) {
+      const pdfDoc = await PDFLib.PDFDocument.load(buffer, { ignoreEncryption: true });
+      if (strip) {
+        pdfDoc.setTitle('');
+        pdfDoc.setAuthor('');
+        pdfDoc.setSubject('');
+        pdfDoc.setKeywords([]);
+        pdfDoc.setCreator('');
+        pdfDoc.setProducer('');
+      } else {
+        pdfDoc.setTitle(meta.title || '');
+        pdfDoc.setAuthor(meta.author || '');
+        pdfDoc.setSubject(meta.subject || '');
+        pdfDoc.setKeywords(meta.keywords ? meta.keywords.split(',').map((s) => s.trim()).filter(Boolean) : []);
+        pdfDoc.setCreator(meta.software || '');
+        pdfDoc.setProducer(meta.software || 'MetaForge');
+        const cDate = fromDateTimeLocal(meta.createdDate);
+        const mDate = fromDateTimeLocal(meta.modifiedDate);
+        if (cDate) pdfDoc.setCreationDate(cDate);
+        if (mDate) pdfDoc.setModificationDate(mDate);
+      }
+      return await pdfDoc.save({ updateFieldAppearances: false });
+    }
+
+    // --- 4. Office Open XML (DOCX, XLSX, PPTX via JSZip) ---
+    async function readOfficeMeta(buffer, fallbackDate) {
+      const meta = defaultMeta(fallbackDate);
+      const raw = {};
+      try {
+        const zip = await JSZip.loadAsync(buffer);
+        const coreFile = zip.file('docProps/core.xml');
+        if (coreFile) {
+          const xml = await coreFile.async('string');
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(xml, 'application/xml');
+          const getTag = (local) => {
+            const els = doc.getElementsByTagName('*');
+            for (const el of els) if (el.localName === local) return el.textContent || '';
+            return '';
+          };
+          meta.title = getTag('title');
+          meta.author = getTag('creator');
+          meta.subject = getTag('subject');
+          meta.keywords = getTag('keywords');
+          meta.comment = getTag('description');
+          const cr = getTag('created');
+          const md = getTag('modified');
+          if (cr) { const d = new Date(cr); if (!isNaN(d.getTime())) meta.createdDate = toDateTimeLocal(d); }
+          if (md) { const d = new Date(md); if (!isNaN(d.getTime())) meta.modifiedDate = toDateTimeLocal(d); }
+          Object.assign(raw, {
+            'OOXML.title': meta.title || '(none)',
+            'OOXML.creator': meta.author || '(none)',
+            'OOXML.subject': meta.subject || '(none)',
+            'OOXML.lastModifiedBy': getTag('lastModifiedBy') || '(none)',
+            'OOXML.created': cr || '(none)',
+            'OOXML.modified': md || '(none)',
+          });
+        } else {
+          raw['OOXML.Status'] = 'docProps/core.xml missing (will create on save)';
+        }
+      } catch (e) {
+        raw['OOXML.Error'] = e.message;
+      }
+      return { meta, raw };
+    }
+
+    async function writeOfficeMeta(buffer, meta, strip = false) {
+      const zip = await JSZip.loadAsync(buffer);
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const crDate = fromDateTimeLocal(meta.createdDate) || new Date();
+      const mdDate = fromDateTimeLocal(meta.modifiedDate) || new Date();
+
+      const coreXml = strip
+        ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"></cp:coreProperties>`
+        : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>${esc(meta.title)}</dc:title>
+  <dc:subject>${esc(meta.subject)}</dc:subject>
+  <dc:creator>${esc(meta.author)}</dc:creator>
+  <cp:keywords>${esc(meta.keywords)}</cp:keywords>
+  <dc:description>${esc(meta.comment)}</dc:description>
+  <cp:lastModifiedBy>${esc(meta.author)}</cp:lastModifiedBy>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${crDate.toISOString()}</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">${mdDate.toISOString()}</dcterms:modified>
+</cp:coreProperties>`;
+
+      zip.file('docProps/core.xml', coreXml, { date: mdDate });
+      return await zip.generateAsync({ type: 'uint8array' });
+    }
+
+    // --- 5. MP3 (ID3v2.3 Parser & Writer) ---
+    function readMp3Meta(buffer, fallbackDate) {
+      const meta = defaultMeta(fallbackDate);
+      const raw = {};
+      const bytes = new Uint8Array(buffer);
+      if (bytes.length > 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+        const size = ((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
+        raw['ID3.Version'] = `2.${bytes[3]}.${bytes[4]}`;
+        let pos = 10;
+        const end = Math.min(10 + size, bytes.length);
+        const decUtf8 = new TextDecoder('utf-8');
+        const decLatin = new TextDecoder('latin1');
+        while (pos + 10 <= end) {
+          const id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+          if (!/^[A-Z0-9]{4}$/.test(id)) break;
+          const dv = new DataView(bytes.buffer, bytes.byteOffset + pos + 4, 4);
+          const fSize = dv.getUint32(0);
+          if (fSize <= 0 || pos + 10 + fSize > end) break;
+          const payload = bytes.subarray(pos + 10, pos + 10 + fSize);
+          const enc = payload[0];
+          const textBytes = payload.subarray(1);
+          const val = (enc === 3 ? decUtf8.decode(textBytes) : decLatin.decode(textBytes)).replace(/\0/g, '').trim();
+          raw['ID3.' + id] = val;
+          if (id === 'TIT2') meta.title = val;
+          if (id === 'TPE1') meta.author = val;
+          if (id === 'TALB') meta.subject = val;
+          if (id === 'TCON') meta.keywords = val;
+          if (id === 'TENC') meta.software = val;
+          if (id === 'TCOP') meta.copyright = val;
+          pos += 10 + fSize;
+        }
+      } else {
+        raw['ID3.Status'] = 'No ID3v2 header detected (will prepend on save)';
+      }
+      return { meta, raw };
+    }
+
+    function writeMp3Meta(buffer, meta, strip = false) {
+      const bytes = new Uint8Array(buffer);
+      let audioStart = 0;
+      if (bytes.length > 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+        const size = ((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
+        audioStart = Math.min(10 + size, bytes.length);
+      }
+      const audioBytes = bytes.subarray(audioStart);
+      if (strip) return new Uint8Array(audioBytes);
+
+      const enc = new TextEncoder();
+      const frames = [];
+      const addFrame = (id, val) => {
+        if (!val || !String(val).trim()) return;
+        const tb = enc.encode(String(val));
+        const frame = new Uint8Array(10 + 1 + tb.length);
+        for (let i = 0; i < 4; i++) frame[i] = id.charCodeAt(i);
+        const dv = new DataView(frame.buffer);
+        dv.setUint32(4, 1 + tb.length);
+        frame[10] = 3; // UTF-8
+        frame.set(tb, 11);
+        frames.push(frame);
+      };
+      addFrame('TIT2', meta.title);
+      addFrame('TPE1', meta.author);
+      addFrame('TALB', meta.subject);
+      addFrame('TCON', meta.keywords);
+      addFrame('TENC', meta.software);
+      addFrame('TCOP', meta.copyright);
+      const dCr = fromDateTimeLocal(meta.createdDate);
+      if (dCr) addFrame('TYER', String(dCr.getFullYear()));
+
+      const tagSize = frames.reduce((s, f) => s + f.length, 0);
+      const header = new Uint8Array(10);
+      header[0] = 0x49; header[1] = 0x44; header[2] = 0x33; // ID3
+      header[3] = 3; header[4] = 0; header[5] = 0;
+      header[6] = (tagSize >> 21) & 0x7f;
+      header[7] = (tagSize >> 14) & 0x7f;
+      header[8] = (tagSize >> 7) & 0x7f;
+      header[9] = tagSize & 0x7f;
+
+      const out = new Uint8Array(10 + tagSize + audioBytes.length);
+      out.set(header, 0);
+      let pos = 10;
+      for (const f of frames) { out.set(f, pos); pos += f.length; }
+      out.set(audioBytes, pos);
+      return out;
+    }
+
+    // --- 6. MP4 / MOV / M4A (mvhd & tkhd Mac-epoch timestamps) ---
+    const MAC_EPOCH_OFFSET = 2082844800; // Seconds between 1904-01-01 and 1970-01-01
+
+    function findMp4Boxes(bytes, start, end, callback) {
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      let pos = start;
+      while (pos + 8 <= end) {
+        let size = dv.getUint32(pos);
+        const type = String.fromCharCode(bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]);
+        if (size === 0) size = end - pos;
+        if (size < 8 || pos + size > end) break;
+        callback(type, pos, size);
+        if (type === 'moov' || type === 'trak') {
+          findMp4Boxes(bytes, pos + 8, pos + size, callback);
+        }
+        pos += size;
+      }
+    }
+
+    function readMp4Meta(buffer, fallbackDate) {
+      const meta = defaultMeta(fallbackDate);
+      const raw = {};
+      const bytes = new Uint8Array(buffer);
+      const dv = new DataView(bytes.buffer);
+      findMp4Boxes(bytes, 0, bytes.length, (type, pos) => {
+        if (type === 'mvhd') {
+          const ver = bytes[pos + 8];
+          if (ver === 0) {
+            const cr = dv.getUint32(pos + 12) - MAC_EPOCH_OFFSET;
+            const md = dv.getUint32(pos + 16) - MAC_EPOCH_OFFSET;
+            if (cr > 0) meta.createdDate = toDateTimeLocal(new Date(cr * 1000));
+            if (md > 0) meta.modifiedDate = toDateTimeLocal(new Date(md * 1000));
+            raw['MP4.mvhd.creation_time'] = cr > 0 ? new Date(cr * 1000).toISOString() : '(unset)';
+            raw['MP4.mvhd.modification_time'] = md > 0 ? new Date(md * 1000).toISOString() : '(unset)';
+          }
+        }
+      });
+      if (!Object.keys(raw).length) raw['MP4.Status'] = 'No mvhd box found';
+      return { meta, raw };
+    }
+
+    function writeMp4Meta(buffer, meta) {
+      const out = new Uint8Array(buffer.slice(0));
+      const dv = new DataView(out.buffer);
+      const dCr = fromDateTimeLocal(meta.createdDate);
+      const dMd = fromDateTimeLocal(meta.modifiedDate);
+      const crSec = dCr ? Math.max(0, Math.floor(dCr.getTime() / 1000) + MAC_EPOCH_OFFSET) : null;
+      const mdSec = dMd ? Math.max(0, Math.floor(dMd.getTime() / 1000) + MAC_EPOCH_OFFSET) : null;
+
+      findMp4Boxes(out, 0, out.length, (type, pos) => {
+        if (type === 'mvhd' || type === 'tkhd') {
+          const ver = out[pos + 8];
+          if (ver === 0) {
+            if (crSec !== null) dv.setUint32(pos + 12, crSec >>> 0);
+            if (mdSec !== null) dv.setUint32(pos + 16, mdSec >>> 0);
+          }
+        }
+      });
+      return out;
+    }
+
+    // --- 7. ZIP Archive Engine ---
+    async function readZipMeta(buffer, fallbackDate) {
+      const meta = defaultMeta(fallbackDate);
+      const raw = {};
+      const entries = [];
+      try {
+        const zip = await JSZip.loadAsync(buffer);
+        if (zip.comment) meta.comment = zip.comment;
+        zip.forEach((relativePath, entry) => {
+          entries.push({
+            path: relativePath,
+            dir: entry.dir,
+            date: entry.date ? new Date(entry.date) : new Date(fallbackDate),
+            selected: true,
+          });
+        });
+        raw['ZIP.TotalEntries'] = String(entries.length);
+        raw['ZIP.Folders'] = String(entries.filter((e) => e.dir).length);
+        raw['ZIP.Files'] = String(entries.filter((e) => !e.dir).length);
+        raw['ZIP.Comment'] = zip.comment || '(none)';
+      } catch (e) {
+        raw['ZIP.Error'] = e.message;
+      }
+      return { meta, raw, entries };
+    }
+
+    async function writeZipMeta(record, strip = false) {
+      const zip = await JSZip.loadAsync(record.buffer);
+      const newZip = new JSZip();
+      const targetDate = fromDateTimeLocal(record.meta.modifiedDate) || fromDateTimeLocal(record.meta.createdDate) || new Date();
+      const scope = record.zipScope; // 'recursive' | 'zip_only' | 'custom'
+      const deepRewrite = record.zipDeepMetadata;
+
+      const selectedSet = new Set(record.zipEntries.filter((e) => e.selected).map((e) => e.path));
+
+      const tasks = [];
+      zip.forEach((relativePath, entry) => {
+        tasks.push({ relativePath, entry });
+      });
+
+      for (const { relativePath, entry } of tasks) {
+        const shouldUpdate =
+          scope === 'recursive' ? true :
+          scope === 'zip_only' ? false :
+          selectedSet.has(relativePath);
+
+        const entryDate = shouldUpdate ? targetDate : entry.date;
+
+        if (entry.dir) {
+          newZip.folder(relativePath);
+          const fObj = newZip.file(relativePath);
+          if (fObj) fObj.date = entryDate;
+        } else {
+          let fileBytes = await entry.async('uint8array');
+          if (shouldUpdate && deepRewrite) {
+            const subEngine = detectEngine(relativePath).id;
+            try {
+              const subBuf = fileBytes.buffer.slice(fileBytes.byteOffset, fileBytes.byteOffset + fileBytes.byteLength);
+              if (subEngine === 'jpeg') fileBytes = writeJpegMeta(subBuf, record.meta, strip);
+              else if (subEngine === 'png') fileBytes = writePngMeta(subBuf, record.meta, strip);
+              else if (subEngine === 'pdf') fileBytes = await writePdfMeta(subBuf, record.meta, strip);
+              else if (subEngine === 'office') fileBytes = await writeOfficeMeta(subBuf, record.meta, strip);
+              else if (subEngine === 'mp3') fileBytes = writeMp3Meta(subBuf, record.meta, strip);
+              else if (subEngine === 'mp4') fileBytes = writeMp4Meta(subBuf, record.meta);
+            } catch {
+              // Keep original subfile bytes if nested rewrite fails
+            }
+          }
+          newZip.file(relativePath, fileBytes, { date: entryDate });
+        }
+      }
+
+      return await newZip.generateAsync({
+        type: 'uint8array',
+        comment: strip ? '' : (record.meta.comment || ''),
+        compression: 'DEFLATE',
+      });
+    }
+
+    function defaultMeta(fallbackDate) {
+      const d = fallbackDate ? new Date(fallbackDate) : new Date();
+      const loc = toDateTimeLocal(d);
+      return {
+        createdDate: loc,
+        modifiedDate: loc,
+        digitizedDate: loc,
+        lat: '',
+        lng: '',
+        alt: '',
+        locationName: '',
+        title: '',
+        author: '',
+        subject: '',
+        keywords: '',
+        software: '',
+        copyright: '',
+        cameraMake: '',
+        cameraModel: '',
+        comment: '',
+      };
+    }
+
+    // =========================================================================
+    // File Ingestion
+    // =========================================================================
+    async function ingestFile(fileObj) {
+      const buffer = await fileObj.arrayBuffer();
+      const engine = detectEngine(fileObj.name);
+      const fallbackDate = fileObj.lastModified ? new Date(fileObj.lastModified) : new Date();
+
+      let parsed = { meta: defaultMeta(fallbackDate), raw: {}, entries: [] };
+      if (engine.id === 'jpeg') parsed = readJpegMeta(buffer, fallbackDate);
+      else if (engine.id === 'png') parsed = readPngMeta(buffer, fallbackDate);
+      else if (engine.id === 'pdf') parsed = await readPdfMeta(buffer, fallbackDate);
+      else if (engine.id === 'office') parsed = await readOfficeMeta(buffer, fallbackDate);
+      else if (engine.id === 'mp3') parsed = readMp3Meta(buffer, fallbackDate);
+      else if (engine.id === 'mp4') parsed = readMp4Meta(buffer, fallbackDate);
+      else if (engine.id === 'zip') parsed = await readZipMeta(buffer, fallbackDate);
+      else {
+        parsed.raw = {
+          'File.Name': fileObj.name,
+          'File.Type': fileObj.type || 'application/octet-stream',
+          'File.Size': formatBytes(fileObj.size),
+          'File.LastModified': fallbackDate.toISOString(),
+        };
+      }
+
+      let previewUrl = null;
+      if (engine.id === 'jpeg' || engine.id === 'png') {
+        previewUrl = URL.createObjectURL(new Blob([buffer], { type: fileObj.type || (engine.id === 'png' ? 'image/png' : 'image/jpeg') }));
+      }
+
+      const record = {
+        id: uid(),
+        name: fileObj.name,
+        size: fileObj.size,
+        type: fileObj.type || 'application/octet-stream',
+        lastModified: fallbackDate,
+        buffer,
+        engine,
+        meta: parsed.meta,
+        raw: parsed.raw,
+        previewUrl,
+        dirty: false,
+        // ZIP-specific state
+        zipEntries: parsed.entries || [],
+        zipScope: null, // null = ask user when changing date or exporting!
+        zipDeepMetadata: true,
+        zipDateChanged: false,
+      };
+
+      state.files.push(record);
+      state.activeId = record.id;
+      renderAll();
+      showToast(`Loaded ${record.name} (${engine.label})`, 'success');
+    }
+
+    async function handleFileList(fileList) {
+      if (!fileList || !fileList.length) return;
+      for (const f of Array.from(fileList)) {
+        await ingestFile(f);
+      }
+    }
+
+    // =========================================================================
+    // Sample File Generators (Real binary files in-browser!)
+    // =========================================================================
+    async function createSampleJpegFile() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 420;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 640, 420);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(0.55, '#312e81');
+      grad.addColorStop(1, '#f97316');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 640, 420);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.arc(480, 120, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(0, 340); ctx.lineTo(180, 230); ctx.lineTo(350, 310); ctx.lineTo(520, 210); ctx.lineTo(640, 290); ctx.lineTo(640, 420); ctx.lineTo(0, 420);
+      ctx.fill();
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const exifObj = {
+        '0th': {
+          [piexif.ImageIFD.Make]: 'Sony',
+          [piexif.ImageIFD.Model]: 'ILCE-7M4',
+          [piexif.ImageIFD.Software]: 'MetaForge Sample Camera',
+          [piexif.ImageIFD.Artist]: 'Alex Rivera',
+          [piexif.ImageIFD.ImageDescription]: 'Sunset over Tokyo Bay',
+          [piexif.ImageIFD.DateTime]: '2025:08:14 18:42:10',
+        },
+        'Exif': {
+          [piexif.ExifIFD.DateTimeOriginal]: '2025:08:14 18:42:10',
+          [piexif.ExifIFD.DateTimeDigitized]: '2025:08:14 18:42:10',
+        },
+        'GPS': {
+          [piexif.GPSIFD.GPSLatitudeRef]: 'N',
+          [piexif.GPSIFD.GPSLatitude]: degToDmsRational(35.658581),
+          [piexif.GPSIFD.GPSLongitudeRef]: 'E',
+          [piexif.GPSIFD.GPSLongitude]: degToDmsRational(139.745433),
+          [piexif.GPSIFD.GPSAltitudeRef]: 0,
+          [piexif.GPSIFD.GPSAltitude]: [420, 10],
+        },
+      };
+      const withExif = piexif.insert(piexif.dump(exifObj), atob(dataUrl.split(',')[1]));
+      const bytes = binaryStringToUint8Array(withExif);
+      return new File([bytes], 'vacation_photo.jpg', { type: 'image/jpeg', lastModified: new Date('2025-08-14T18:42:10').getTime() });
+    }
+
+    async function createSamplePdfFile() {
+      const pdfDoc = await PDFLib.PDFDocument.create();
+      const page = pdfDoc.addPage([595, 842]);
+      page.drawText('Quarterly Performance Report — Sample PDF', { x: 50, y: 760, size: 18 });
+      page.drawText('Edit this file metadata in MetaForge!', { x: 50, y: 725, size: 12 });
+      pdfDoc.setTitle('Q3 Quarterly Report');
+      pdfDoc.setAuthor('Jordan Lee');
+      pdfDoc.setSubject('Financial Summary');
+      pdfDoc.setKeywords(['finance', 'quarterly', 'report']);
+      pdfDoc.setCreator('MetaForge Sample Builder');
+      pdfDoc.setCreationDate(new Date('2025-10-01T09:15:00Z'));
+      pdfDoc.setModificationDate(new Date('2025-10-05T14:30:00Z'));
+      const bytes = await pdfDoc.save();
+      return new File([bytes], 'quarterly_report.pdf', { type: 'application/pdf', lastModified: new Date('2025-10-05T14:30:00Z').getTime() });
+    }
+
+    async function createSampleDocxFile() {
+      const zip = new JSZip();
+      zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`);
+      zip.file('docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>Product Roadmap Notes</dc:title>
+  <dc:subject>Q4 Planning</dc:subject>
+  <dc:creator>Sam Patel</dc:creator>
+  <cp:keywords>roadmap, product, planning</cp:keywords>
+  <dc:description>Internal draft notes</dc:description>
+  <dcterms:created xsi:type="dcterms:W3CDTF">2025-11-12T10:00:00Z</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">2025-11-15T16:45:00Z</dcterms:modified>
+</cp:coreProperties>`);
+      zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Sample DOCX file for metadata testing.</w:t></w:r></w:p></w:body></w:document>`);
+      const bytes = await zip.generateAsync({ type: 'uint8array' });
+      return new File([bytes], 'meeting_notes.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', lastModified: new Date('2025-11-15T16:45:00Z').getTime() });
+    }
+
+    async function createSampleZipFile() {
+      const zip = new JSZip();
+      const jpgFile = await createSampleJpegFile();
+      const jpgBytes = new Uint8Array(await jpgFile.arrayBuffer());
+      const pdfFile = await createSamplePdfFile();
+      const pdfBytes = new Uint8Array(await pdfFile.arrayBuffer());
+
+      const d1 = new Date('2024-05-10T11:20:00Z');
+      const d2 = new Date('2024-06-18T14:05:00Z');
+      const d3 = new Date('2024-07-22T09:30:00Z');
+
+      zip.folder('photos').file('sunset.jpg', jpgBytes, { date: d1 });
+      zip.folder('documents').file('report.pdf', pdfBytes, { date: d2 });
+      zip.folder('documents/notes').file('readme.txt', 'Nested notes inside project_bundle.zip\n', { date: d3 });
+      zip.file('manifest.json', JSON.stringify({ project: 'Demo Bundle', version: 1 }, null, 2), { date: d3 });
+
+      const bytes = await zip.generateAsync({ type: 'uint8array', comment: 'Sample Project Archive' });
+      return new File([bytes], 'project_bundle.zip', { type: 'application/zip', lastModified: d3.getTime() });
+    }
+
+    async function loadSample(kind) {
+      $('sampleMenu').classList.add('hidden');
+      let file;
+      if (kind === 'jpg') file = await createSampleJpegFile();
+      else if (kind === 'pdf') file = await createSamplePdfFile();
+      else if (kind === 'docx') file = await createSampleDocxFile();
+      else if (kind === 'zip') file = await createSampleZipFile();
+      if (file) await ingestFile(file);
+    }
+
+    // =========================================================================
+    // UI Rendering
+    // =========================================================================
+    function getActive() {
+      return state.files.find((f) => f.id === state.activeId) || null;
+    }
+
+    function renderAll() {
+      const hasFiles = state.files.length > 0;
+      $('emptyState').classList.toggle('hidden', hasFiles);
+      $('workspace').classList.toggle('hidden', !hasFiles);
+      $('batchCard').classList.toggle('hidden', state.files.length < 2);
+      $('fileCountBadge').textContent = String(state.files.length);
+
+      renderFileList();
+      renderActiveEditor();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderFileList() {
+      const list = $('fileList');
+      list.innerHTML = '';
+      for (const f of state.files) {
+        const isActive = f.id === state.activeId;
+        const row = document.createElement('div');
+        row.className = `px-4 py-3 flex items-center gap-3 cursor-pointer transition ${isActive ? 'bg-indigo-50/80 border-l-4 border-indigo-600' : 'hover:bg-slate-50 border-l-4 border-transparent'}`;
+        row.innerHTML = `
+          <div class="w-8 h-8 rounded-lg ${isActive ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'} flex items-center justify-center shrink-0">
+            <i data-lucide="${f.engine.icon}" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</span>
+              ${f.dirty ? '<span class="w-1.5 h-1.5 rounded-full bg-indigo-600 shrink-0" title="Modified"></span>' : ''}
+            </div>
+            <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+              <span>${formatBytes(f.size)}</span>
+              <span>&bull;</span>
+              <span class="truncate">${f.engine.id.toUpperCase()}</span>
+            </div>
+          </div>
+          <button type="button" data-remove-id="${f.id}" class="remove-file-btn p-1 text-slate-400 hover:text-rose-600 rounded-md transition" title="Remove file">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.remove-file-btn')) return;
+          state.activeId = f.id;
+          renderAll();
+        });
+        row.querySelector('.remove-file-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeFile(f.id);
+        });
+        list.appendChild(row);
+      }
+    }
+
+    function removeFile(id) {
+      const idx = state.files.findIndex((f) => f.id === id);
+      if (idx === -1) return;
+      if (state.files[idx].previewUrl) URL.revokeObjectURL(state.files[idx].previewUrl);
+      state.files.splice(idx, 1);
+      if (state.activeId === id) {
+        state.activeId = state.files[0] ? state.files[0].id : null;
+      }
+      renderAll();
+    }
+
+    function renderActiveEditor() {
+      const rec = getActive();
+      if (!rec) return;
+
+      // Header
+      $('activeFileName').textContent = rec.name;
+      const badge = $('activeEngineBadge');
+      badge.textContent = rec.engine.label;
+      badge.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${rec.engine.badge}`;
+      $('activeFileIcon').innerHTML = `<i data-lucide="${rec.engine.icon}" class="w-6 h-6"></i>`;
+      $('activeFileMetaLine').innerHTML = `
+        <span>${formatBytes(rec.size)}</span>
+        <span>&bull;</span>
+        <span>${escapeHtml(rec.type)}</span>
+        ${rec.dirty ? '<span class="text-indigo-600 font-semibold">&bull; Unsaved edits</span>' : ''}
+      `;
+
+      // Image Preview
+      const previewWrap = $('imagePreviewWrap');
+      if (rec.previewUrl) {
+        previewWrap.classList.remove('hidden');
+        const img = $('imagePreviewEl');
+        img.src = rec.previewUrl;
+        img.onload = () => {
+          $('imageDimensionsText').textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+        };
+      } else {
+        previewWrap.classList.add('hidden');
+      }
+
+      // ZIP Tab & Banner Visibility
+      const isZip = rec.engine.id === 'zip';
+      $('zipTabBtn').classList.toggle('hidden', !isZip);
+      $('zipScopeBanner').classList.toggle('hidden', !isZip);
+      if (!isZip && state.activeTab === 'zip') {
+        switchTab('datetime');
+      }
+      if (isZip) {
+        $('zipEntryCountPill').textContent = String(rec.zipEntries.length);
+        const scopeNames = {
+          recursive: 'Every subfile & subfolder (Recursive)',
+          zip_only: 'ZIP archive only (subfiles untouched)',
+          custom: `Custom (${rec.zipEntries.filter((e) => e.selected).length} of ${rec.zipEntries.length} selected)`,
+        };
+        $('zipScopeLabel').textContent = rec.zipScope ? scopeNames[rec.zipScope] : 'Will ask when you change date or export';
+        $('zipDeepMetadataToggle').checked = rec.zipDeepMetadata;
+        renderZipTree(rec);
+      }
+
+      // Populate Inputs
+      const m = rec.meta;
+      $('inputCreatedDate').value = m.createdDate || '';
+      $('inputModifiedDate').value = m.modifiedDate || '';
+      $('inputDigitizedDate').value = m.digitizedDate || '';
+      $('inputLat').value = m.lat ?? '';
+      $('inputLng').value = m.lng ?? '';
+      $('inputAlt').value = m.alt ?? '';
+      $('inputLocationName').value = m.locationName || '';
+      $('inputTitle').value = m.title || '';
+      $('inputAuthor').value = m.author || '';
+      $('inputSubject').value = m.subject || '';
+      $('inputKeywords').value = m.keywords || '';
+      $('inputSoftware').value = m.software || '';
+      $('inputCopyright').value = m.copyright || '';
+      $('inputCameraMake').value = m.cameraMake || '';
+      $('inputCameraModel').value = m.cameraModel || '';
+      $('inputComment').value = m.comment || '';
+
+      $('dmsReadout').textContent = formatDmsPreview(m.lat, m.lng, m.alt);
+
+      // Location support banner
+      const locNote = $('locationSupportNote');
+      const locText = $('locationSupportText');
+      if (rec.engine.id === 'jpeg') {
+        locNote.className = 'rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-800 flex items-start gap-2.5';
+        locText.textContent = 'Native GPS Support: Latitude, Longitude, and Altitude are written directly into JPEG EXIF GPS tags.';
+      } else if (rec.engine.id === 'png') {
+        locNote.className = 'rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-xs text-teal-800 flex items-start gap-2.5';
+        locText.textContent = 'PNG Text Tag Support: Coordinates and location name are embedded as PNG tEXt metadata chunks.';
+      } else if (rec.engine.id === 'zip') {
+        locNote.className = 'rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-800 flex items-start gap-2.5';
+        locText.textContent = 'ZIP Deep-Rewrite: If Recursive/Custom mode and Deep-Rewrite are enabled, GPS tags will be applied to nested JPEG/PNG photos inside the archive.';
+      } else {
+        locNote.className = 'rounded-xl bg-slate-100 border border-slate-200 p-3.5 text-xs text-slate-700 flex items-start gap-2.5';
+        locText.textContent = `Standard ${rec.engine.id.toUpperCase()} headers do not have native GPS fields; coordinates will be preserved in your session and available for batch sync to photos.`;
+      }
+
+      renderInspectorAndScripts(rec);
+    }
+
+    function renderZipTree(rec) {
+      const box = $('zipTreeContainer');
+      box.innerHTML = '';
+      if (!rec.zipEntries.length) {
+        box.innerHTML = '<div class="p-4 text-xs text-slate-400 text-center">This ZIP archive is empty.</div>';
+        return;
+      }
+      for (const entry of rec.zipEntries) {
+        const row = document.createElement('label');
+        row.className = 'px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 cursor-pointer text-xs';
+        const depth = Math.max(0, entry.path.replace(/\/$/, '').split('/').length - 1);
+        const padLeft = depth * 16;
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0" style="padding-left: ${padLeft}px">
+            <input type="checkbox" ${entry.selected ? 'checked' : ''} class="zip-entry-cb w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 shrink-0" />
+            <i data-lucide="${entry.dir ? 'folder' : 'file'}" class="w-4 h-4 ${entry.dir ? 'text-amber-500' : 'text-slate-400'} shrink-0"></i>
+            <span class="font-mono text-slate-800 truncate">${escapeHtml(entry.path)}</span>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400 shrink-0">${entry.date.toLocaleString()}</span>
+        `;
+        row.querySelector('.zip-entry-cb').addEventListener('change', (e) => {
+          entry.selected = e.target.checked;
+          rec.zipScope = 'custom';
+          rec.dirty = true;
+          renderActiveEditor();
+        });
+        box.appendChild(row);
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderInspectorAndScripts(rec) {
+      const tbody = $('rawInspectorBody');
+      tbody.innerHTML = '';
+      const entries = Object.entries(rec.raw);
+      if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="2" class="px-3.5 py-3 text-slate-400">No raw metadata entries parsed.</td></tr>';
+      } else {
+        for (const [k, v] of entries) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td class="px-3.5 py-2 text-slate-500 font-medium">${escapeHtml(k)}</td><td class="px-3.5 py-2 text-slate-800 break-all">${escapeHtml(v)}</td>`;
+          tbody.appendChild(tr);
+        }
+      }
+
+      // Generate OS Timestamp commands
+      const dMod = fromDateTimeLocal(rec.meta.modifiedDate) || new Date();
+      const dCr = fromDateTimeLocal(rec.meta.createdDate) || dMod;
+      const pad = (n) => String(n).padStart(2, '0');
+      const touchFmt = `${dMod.getFullYear()}${pad(dMod.getMonth() + 1)}${pad(dMod.getDate())}${pad(dMod.getHours())}${pad(dMod.getMinutes())}.${pad(dMod.getSeconds())}`;
+      const safeName = rec.name.replace(/"/g, '\\"');
+      $('unixCmdPre').textContent = `touch -t ${touchFmt} "${safeName}"`;
+
+      const psCr = `${dCr.getFullYear()}-${pad(dCr.getMonth() + 1)}-${pad(dCr.getDate())} ${pad(dCr.getHours())}:${pad(dCr.getMinutes())}:${pad(dCr.getSeconds())}`;
+      const psMd = `${dMod.getFullYear()}-${pad(dMod.getMonth() + 1)}-${pad(dMod.getDate())} ${pad(dMod.getHours())}:${pad(dMod.getMinutes())}:${pad(dMod.getSeconds())}`;
+      $('winCmdPre').textContent = `$f = Get-Item "${safeName}"; $f.CreationTime = "${psCr}"; $f.LastWriteTime = "${psMd}"`;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('border-indigo-600', active);
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-slate-500', !active);
+      });
+      document.querySelectorAll('.tab-panel').forEach((p) => {
+        p.classList.toggle('hidden', p.id !== 'panel-' + tabName);
+      });
+    }
+
+    // =========================================================================
+    // ZIP Scope Modal Logic
+    // =========================================================================
+    function openZipScopeModal(actionAfter = null) {
+      const rec = getActive();
+      if (!rec || rec.engine.id !== 'zip') return;
+      state.pendingZipAction = actionAfter;
+      const filesCount = rec.zipEntries.filter((e) => !e.dir).length;
+      const dirsCount = rec.zipEntries.filter((e) => e.dir).length;
+      $('zipModalCountText').textContent = `${filesCount} subfile${filesCount === 1 ? '' : 's'} & ${dirsCount} subfolder${dirsCount === 1 ? '' : 's'}`;
+
+      const currentVal = rec.zipScope || 'recursive';
+      document.querySelectorAll('input[name="zipScopeRadio"]').forEach((r) => {
+        r.checked = r.value === currentVal;
+      });
+      $('zipScopeModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeZipScopeModal() {
+      $('zipScopeModal').classList.add('hidden');
+      state.pendingZipAction = null;
+    }
+
+    // =========================================================================
+    // Exporting / Downloading
+    // =========================================================================
+    async function buildModifiedBytes(rec, strip = false) {
+      const id = rec.engine.id;
+      if (id === 'jpeg') return writeJpegMeta(rec.buffer, rec.meta, strip);
+      if (id === 'png') return writePngMeta(rec.buffer, rec.meta, strip);
+      if (id === 'pdf') return await writePdfMeta(rec.buffer, rec.meta, strip);
+      if (id === 'office') return await writeOfficeMeta(rec.buffer, rec.meta, strip);
+      if (id === 'mp3') return writeMp3Meta(rec.buffer, rec.meta, strip);
+      if (id === 'mp4') return writeMp4Meta(rec.buffer, rec.meta);
+      if (id === 'zip') return await writeZipMeta(rec, strip);
+      return new Uint8Array(rec.buffer);
+    }
+
+    function triggerDownload(uint8, filename, mimeType) {
+      const blob = new Blob([uint8], { type: mimeType || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function exportActiveFile(strip = false) {
+      const rec = getActive();
+      if (!rec) return;
+
+      // If ZIP and user hasn't chosen a scope yet, ask first!
+      if (rec.engine.id === 'zip' && !rec.zipScope && !strip) {
+        openZipScopeModal('export');
+        return;
+      }
+
+      try {
+        const bytes = await buildModifiedBytes(rec, strip);
+        const outName = strip ? `stripped_${rec.name}` : rec.name;
+        triggerDownload(bytes, outName, rec.type);
+        rec.dirty = false;
+        renderFileList();
+        renderActiveEditor();
+        showToast(strip ? `Stripped metadata & downloaded ${outName}` : `Saved metadata & downloaded ${outName}`, 'success');
+      } catch (err) {
+        showToast(`Export error: ${err.message}`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    function bindInput(id, field, isDate = false) {
+      $(id).addEventListener('input', (e) => {
+        const rec = getActive();
+        if (!rec) return;
+        rec.meta[field] = e.target.value;
+        rec.dirty = true;
+        if (field === 'lat' || field === 'lng' || field === 'alt') {
+          $('dmsReadout').textContent = formatDmsPreview(rec.meta.lat, rec.meta.lng, rec.meta.alt);
+        }
+        if (isDate) {
+          renderInspectorAndScripts(rec);
+          // If it's a ZIP file and scope hasn't been chosen yet, prompt the user!
+          if (rec.engine.id === 'zip' && !rec.zipScope && !rec.zipDateChanged) {
+            rec.zipDateChanged = true;
+            openZipScopeModal('dateChange');
+          }
+        }
+        renderFileList();
+      });
+    }
+
+    // Bind all metadata inputs
+    bindInput('inputCreatedDate', 'createdDate', true);
+    bindInput('inputModifiedDate', 'modifiedDate', true);
+    bindInput('inputDigitizedDate', 'digitizedDate', true);
+    bindInput('inputLat', 'lat');
+    bindInput('inputLng', 'lng');
+    bindInput('inputAlt', 'alt');
+    bindInput('inputLocationName', 'locationName');
+    bindInput('inputTitle', 'title');
+    bindInput('inputAuthor', 'author');
+    bindInput('inputSubject', 'subject');
+    bindInput('inputKeywords', 'keywords');
+    bindInput('inputSoftware', 'software');
+    bindInput('inputCopyright', 'copyright');
+    bindInput('inputCameraMake', 'cameraMake');
+    bindInput('inputCameraModel', 'cameraModel');
+    bindInput('inputComment', 'comment');
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // File Upload triggers
+    const openPicker = () => $('fileInput').click();
+    $('addFilesTopBtn').addEventListener('click', openPicker);
+    $('heroUploadBtn').addEventListener('click', (e) => { e.stopPropagation(); openPicker(); });
+    $('miniAddBtn').addEventListener('click', openPicker);
+    $('heroDropzone').addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      openPicker();
+    });
+    $('fileInput').addEventListener('change', (e) => {
+      handleFileList(e.target.files);
+      e.target.value = '';
+    });
+
+    // Drag & drop on window/dropzones
+    ['heroDropzone', 'miniDropzone'].forEach((dzId) => {
+      const el = $(dzId);
+      ['dragenter', 'dragover'].forEach((evt) => {
+        el.addEventListener(evt, (e) => { e.preventDefault(); el.classList.add('drop-active'); });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        el.addEventListener(evt, (e) => { e.preventDefault(); el.classList.remove('drop-active'); });
+      });
+      el.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) handleFileList(e.dataTransfer.files);
+      });
+    });
+
+    // Sample Dropdown & Hero Sample Buttons
+    $('sampleMenuBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('sampleMenu').classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#sampleDropdownWrap')) $('sampleMenu').classList.add('hidden');
+    });
+    document.querySelectorAll('.sample-item').forEach((btn) => {
+      btn.addEventListener('click', () => loadSample(btn.dataset.sample));
+    });
+    $('heroSampleZipBtn').addEventListener('click', (e) => { e.stopPropagation(); loadSample('zip'); });
+    $('heroSampleJpgBtn').addEventListener('click', (e) => { e.stopPropagation(); loadSample('jpg'); });
+
+    // Date Presets
+    document.querySelectorAll('.date-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rec = getActive();
+        if (!rec) return;
+        const preset = btn.dataset.datePreset;
+        if (preset === 'now') {
+          const now = toDateTimeLocal(new Date());
+          rec.meta.createdDate = now;
+          rec.meta.modifiedDate = now;
+          rec.meta.digitizedDate = now;
+        } else if (preset === 'sync') {
+          rec.meta.modifiedDate = rec.meta.createdDate;
+          rec.meta.digitizedDate = rec.meta.createdDate;
+        } else if (preset === 'minus1y') {
+          const base = fromDateTimeLocal(rec.meta.createdDate) || new Date();
+          base.setFullYear(base.getFullYear() - 1);
+          const shifted = toDateTimeLocal(base);
+          rec.meta.createdDate = shifted;
+          rec.meta.modifiedDate = shifted;
+          rec.meta.digitizedDate = shifted;
+        }
+        rec.dirty = true;
+        renderActiveEditor();
+        renderFileList();
+        if (rec.engine.id === 'zip' && !rec.zipScope) {
+          rec.zipDateChanged = true;
+          openZipScopeModal('dateChange');
+        }
+      });
+    });
+
+    // Location Presets & Clear GPS
+    document.querySelectorAll('.loc-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rec = getActive();
+        if (!rec) return;
+        rec.meta.lat = btn.dataset.lat;
+        rec.meta.lng = btn.dataset.lng;
+        rec.meta.alt = btn.dataset.alt;
+        rec.meta.locationName = btn.dataset.name;
+        rec.dirty = true;
+        renderActiveEditor();
+        renderFileList();
+      });
+    });
+
+    $('clearGpsBtn').addEventListener('click', () => {
+      const rec = getActive();
+      if (!rec) return;
+      rec.meta.lat = '';
+      rec.meta.lng = '';
+      rec.meta.alt = '';
+      rec.meta.locationName = '';
+      rec.dirty = true;
+      renderActiveEditor();
+      renderFileList();
+      showToast('GPS location cleared for this file', 'info');
+    });
+
+    // ZIP Controls & Modal
+    $('openZipScopeModalBtn').addEventListener('click', () => openZipScopeModal(null));
+    $('closeZipModalBtn').addEventListener('click', closeZipScopeModal);
+    $('cancelZipModalBtn').addEventListener('click', closeZipScopeModal);
+
+    $('confirmZipModalBtn').addEventListener('click', () => {
+      const rec = getActive();
+      if (!rec) return;
+      const chosen = document.querySelector('input[name="zipScopeRadio"]:checked')?.value || 'recursive';
+      rec.zipScope = chosen;
+      if (chosen === 'recursive') {
+        rec.zipEntries.forEach((e) => { e.selected = true; });
+      } else if (chosen === 'zip_only') {
+        rec.zipEntries.forEach((e) => { e.selected = false; });
+      }
+      const nextAction = state.pendingZipAction;
+      closeZipScopeModal();
+      renderActiveEditor();
+
+      if (chosen === 'custom') {
+        switchTab('zip');
+        showToast('Pick the exact subfiles & subfolders to update', 'info');
+      } else if (nextAction === 'export') {
+        exportActiveFile(false);
+      } else {
+        showToast(
+          chosen === 'recursive'
+            ? 'Date & time will update EVERY subfile & subfolder in the ZIP'
+            : 'Date & time will update ONLY the ZIP archive itself',
+          'success'
+        );
+      }
+    });
+
+    $('zipSelectAllBtn').addEventListener('click', () => {
+      const rec = getActive();
+      if (!rec) return;
+      rec.zipEntries.forEach((e) => { e.selected = true; });
+      rec.zipScope = 'recursive';
+      rec.dirty = true;
+      renderActiveEditor();
+    });
+
+    $('zipSelectNoneBtn').addEventListener('click', () => {
+      const rec = getActive();
+      if (!rec) return;
+      rec.zipEntries.forEach((e) => { e.selected = false; });
+      rec.zipScope = 'zip_only';
+      rec.dirty = true;
+      renderActiveEditor();
+    });
+
+    $('zipDeepMetadataToggle').addEventListener('change', (e) => {
+      const rec = getActive();
+      if (!rec) return;
+      rec.zipDeepMetadata = e.target.checked;
+      rec.dirty = true;
+    });
+
+    // Action Buttons
+    $('saveDownloadBtn').addEventListener('click', () => exportActiveFile(false));
+    $('stripMetaBtn').addEventListener('click', () => exportActiveFile(true));
+    $('clearAllBtn').addEventListener('click', () => {
+      state.files.forEach((f) => { if (f.previewUrl) URL.revokeObjectURL(f.previewUrl); });
+      state.files = [];
+      state.activeId = null;
+      renderAll();
+    });
+
+    // Batch Operations
+    $('batchApplyDatesBtn').addEventListener('click', () => {
+      const active = getActive();
+      if (!active) return;
+      for (const f of state.files) {
+        f.meta.createdDate = active.meta.createdDate;
+        f.meta.modifiedDate = active.meta.modifiedDate;
+        f.meta.digitizedDate = active.meta.digitizedDate;
+        f.dirty = true;
+      }
+      renderAll();
+      showToast(`Synced Date & Time across all ${state.files.length} files`, 'success');
+    });
+
+    $('batchExportZipBtn').addEventListener('click', async () => {
+      const bundle = new JSZip();
+      for (const f of state.files) {
+        if (f.engine.id === 'zip' && !f.zipScope) f.zipScope = 'recursive';
+        const bytes = await buildModifiedBytes(f, false);
+        const dMod = fromDateTimeLocal(f.meta.modifiedDate) || new Date();
+        bundle.file(f.name, bytes, { date: dMod });
+        f.dirty = false;
+      }
+      const out = await bundle.generateAsync({ type: 'uint8array' });
+      triggerDownload(out, 'metaforge_batch_export.zip', 'application/zip');
+      renderAll();
+      showToast(`Exported ${state.files.length} modified files as ZIP`, 'success');
+    });
+
+    // Copy OS Commands
+    document.querySelectorAll('.copy-cmd-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const text = $(btn.dataset.copyTarget).textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast('Command copied to clipboard', 'success');
+      });
+    });
+
+    // Init Icons
+    if (window.lucide) lucide.createIcons();
+  </script>
+
+<script>if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});});}</script>
+</body>
+</html>
