@@ -1,9 +1,7 @@
-const CACHE_NAME = 'pwa-page-174eb3d0';
+const CACHE_NAME = 'pwa-page-63565';
 const ASSETS = [
   "./",
   "./LyricFlow Studio — 1_1 Lyric Video Maker (10).html",
-  "./requirements.txt",
-  "./server.py",
   "./pwa-icon-192.png",
   "./pwa-icon-512.png",
   "./manifest.webmanifest"
