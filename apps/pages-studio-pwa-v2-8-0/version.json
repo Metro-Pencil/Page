@@ -1,0 +1,5 @@
+{
+  "version": "v2.8.0",
+  "cache": "gh-pages-runner-v2.8.0",
+  "notes": "Added per-folder Fine-Grained Token & external repo overrides with direct branch-root uploads to main (no apps/ folder)."
+}
