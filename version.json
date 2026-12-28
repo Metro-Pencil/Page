@@ -1,5 +1,5 @@
 {
-  "version": "v2.7.0",
-  "cache": "gh-pages-runner-v2.7.0",
-  "notes": "Added automatic GitHub workspace pull on startup/connect plus manual Pull button to sync apps across phone and computer."
+  "version": "v2.8.0",
+  "cache": "gh-pages-runner-v2.8.0",
+  "notes": "Added per-folder Fine-Grained Token & external repo overrides with direct branch-root uploads to main (no apps/ folder)."
 }
